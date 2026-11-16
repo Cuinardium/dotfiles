@@ -1,0 +1,117 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import Quickshell.Widgets
+
+import qs.components
+import qs.style
+
+import "../../services/launcher/FuzzyMatch.js" as Fuzzy
+
+// One launcher result. Roles come from Launcher.model; the selection
+// background is the list's sliding highlight, not drawn here.
+Item {
+    id: root
+
+    required property int index
+    required property string key
+    required property string icon
+    required property string title
+    required property string titleIndices
+    required property string subtitle
+    required property bool actionable
+
+    property bool selected: false
+
+    signal clicked
+
+    StateLayer {
+        radius: Tokens.appearance.rounding.small
+        effectColor: Theme.primary
+        acceptsWheel: false
+        onClicked: root.clicked()
+    }
+
+    RowLayout {
+        anchors.fill: parent
+        anchors.leftMargin: Tokens.appearance.spacing.smaller
+        anchors.rightMargin: Tokens.appearance.spacing.small
+        spacing: Tokens.appearance.spacing.small
+
+        Item {
+            Layout.preferredWidth: 40
+            Layout.preferredHeight: 40
+
+            IconImage {
+                anchors.fill: parent
+                anchors.margins: 4
+                visible: root.icon.startsWith("image://")
+                source: visible ? root.icon : ""
+                mipmap: true
+            }
+
+            MaterialIcon {
+                anchors.centerIn: parent
+                visible: root.icon.startsWith("material:")
+                text: visible ? root.icon.slice("material:".length) : ""
+                color: root.selected ? Theme.primary : Theme.on_surface_variant
+                font.pointSize: Tokens.appearance.fontSize.larger
+            }
+
+            // Clipboard images: a rounded thumbnail, decoded small.
+            ClippingRectangle {
+                anchors.fill: parent
+                visible: root.icon.startsWith("file://")
+                radius: Tokens.appearance.rounding.extraSmall
+                color: Qt.alpha(Theme.primary, 0.12)
+
+                Image {
+                    id: thumb
+                    anchors.fill: parent
+                    source: parent.visible ? root.icon : ""
+                    sourceSize.width: 80
+                    sourceSize.height: 80
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                }
+
+                // The preview can fail (image selection read while the source
+                // went away); fall back to a generic icon.
+                MaterialIcon {
+                    anchors.centerIn: parent
+                    visible: thumb.status === Image.Error
+                    text: "image"
+                    color: Theme.on_surface_variant
+                }
+            }
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 1
+
+            StyledText {
+                Layout.fillWidth: true
+                // Matched letters in bold primary; on the selected row the
+                // whole title is already primary, so the bold carries it.
+                textFormat: Text.StyledText
+                text: Fuzzy.highlight(root.title, root.titleIndices ? root.titleIndices.split(",").map(Number) : [], Theme.primary)
+                color: !root.actionable ? Theme.on_surface_variant : root.selected ? Theme.primary : Theme.on_surface
+                font.pointSize: Tokens.appearance.fontSize.small
+                font.weight: Font.Medium
+                elide: Text.ElideRight
+                maximumLineCount: 1
+            }
+
+            StyledText {
+                Layout.fillWidth: true
+                text: root.subtitle
+                color: Theme.on_surface_variant
+                font.pointSize: Tokens.appearance.fontSize.smaller
+                elide: Text.ElideRight
+                maximumLineCount: 1
+                visible: text.length > 0
+            }
+        }
+    }
+}

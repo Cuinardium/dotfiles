@@ -15,22 +15,70 @@ PanelWindow {
 
     anchors.bottom: true
 
-    readonly property bool isVisibleOrAnimating: ShellState.menus.runMenu || slidingContainer.y < panel.totalHeight
+    readonly property bool open: ShellState.menus.runMenu
 
-    property int totalWidth: screen.width * 0.4
-    property int totalHeight: screen.height * 0.5 + 10
-    implicitWidth: totalWidth
-    implicitHeight: ShellState.menus.runMenu || slideAnim.running ? totalHeight : 0
+    // Insets from the card's edges to the content: the flares and corner
+    // radius on the sides, breathing room on top, and the bottom kept clear of
+    // the screen edge.
+    readonly property int flareRadius: 64
+    readonly property int cornerRadius: 32
+    readonly property int sideInset: panel.flareRadius + panel.cornerRadius
+    readonly property int topInset: 32
+    readonly property int bottomInset: 20
+    // Part of the bottom inset that sits below the screen edge, so the
+    // slide's overshoot doesn't open a gap under the card.
+    readonly property int overshoot: 10
+
+    readonly property int totalWidth: screen.width * 0.4
+    readonly property real chrome: panel.topInset + panel.bottomInset
+    // The window is sized for the tallest card (8 rows) and the card grows
+    // inside it, so resizing never reconfigures the layer surface.
+    readonly property real maxHeight: content.maxHeight + panel.chrome - panel.overshoot
+
+    property real cardHeight: content.wantedHeight + panel.chrome
+    // Content changes resize the card; opening doesn't (it starts at size).
+    Behavior on cardHeight {
+        enabled: panel.open && !slideAnim.running
+        Anim {
+            type: Anim.DefaultSpatial
+        }
+    }
+
+    // 0 = hidden below the edge, 1 = shown. Driven separately from the
+    // height so a resize mid-slide doesn't restart the slide.
+    property real shown: panel.open ? 1 : 0
+    Behavior on shown {
+        Anim {
+            id: slideAnim
+            type: Anim.SlowSpatial
+        }
+    }
+
+    readonly property bool isVisibleOrAnimating: panel.open || panel.shown > 0
+
+    implicitWidth: panel.totalWidth
+    implicitHeight: panel.isVisibleOrAnimating ? panel.maxHeight : 0
 
     exclusionMode: ExclusionMode.Ignore
     focusable: true
     color: "transparent"
-    visible: isVisibleOrAnimating
+    visible: panel.isVisibleOrAnimating
+
+    // Clicks above the card go through to whatever is under it (and count as
+    // outside for the grab).
+    mask: Region {
+        item: card
+    }
 
     HyprlandFocusGrab {
-        active: ShellState.menus.runMenu
+        active: panel.open
         windows: [panel]
         onCleared: ShellState.menus.runMenu = false
+    }
+
+    onOpenChanged: {
+        if (panel.open)
+            content.focusInput();
     }
 
     Item {
@@ -41,34 +89,28 @@ PanelWindow {
         Keys.onEscapePressed: ShellState.menus.runMenu = false
 
         Item {
-            id: slidingContainer
+            id: card
             width: panel.totalWidth
-            height: panel.totalHeight
+            height: panel.cardHeight
             anchors.horizontalCenter: parent.horizontalCenter
-            // Slides up from below: totalHeight = hidden, -2 = visible (slight overshoot)
-            y: ShellState.menus.runMenu ? 10 : panel.totalHeight
-
-            Behavior on y {
-                Anim {
-                    id: slideAnim
-                    type: Anim.SlowSpatial
-                }
-            }
+            y: parent.height - panel.shown * (panel.cardHeight - panel.overshoot)
 
             BottomFlaredBackground {
                 anchors.fill: parent
-                flareRadius: 64
-                cornerRadius: 32
+                flareRadius: panel.flareRadius
+                cornerRadius: panel.cornerRadius
                 effectColor: Theme.background
                 alpha: 0.48
             }
 
             RunPanelContent {
+                id: content
+                animate: panel.open && panel.shown === 1
                 anchors.fill: parent
-                anchors.leftMargin: 64 + 32
-                anchors.rightMargin: 64 + 32
-                anchors.topMargin: 32
-                anchors.bottomMargin: 20
+                anchors.leftMargin: panel.sideInset
+                anchors.rightMargin: panel.sideInset
+                anchors.topMargin: panel.topInset
+                anchors.bottomMargin: panel.bottomInset
             }
         }
     }

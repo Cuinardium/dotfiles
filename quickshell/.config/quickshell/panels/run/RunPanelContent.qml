@@ -1,26 +1,47 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
-import Quickshell.Widgets
 
 import qs.components
 import qs.style
-import qs.services
+import qs.services.launcher
 import qs
 
+// Results above, search pill at the bottom (next to the screen edge the panel
+// grows from), key hints under it. The list takes whatever height the panel
+// currently has, so it follows the panel's resize animation.
 Item {
     id: root
-    anchors.fill: parent
+
+    readonly property real searchGap: Tokens.appearance.spacing.smaller
+    readonly property real hintGap: Tokens.appearance.padding.small
+    readonly property real chromeHeight: root.searchGap + search.implicitHeight + root.hintGap + hint.implicitHeight
+
+    // What the panel sizes itself to.
+    readonly property real wantedHeight: list.wantedHeight + root.chromeHeight
+    readonly property real maxHeight: list.maxHeight + root.chromeHeight
+
+    // List transitions; the panel turns them off until it has slid in.
+    property alias animate: list.animate
+
+    readonly property var hints: ({
+            apps: "↵ open   ·   = calculator   ·   ; clipboard",
+            calc: "↵ copy result   ·   ⌫ back to apps",
+            clipboard: "↵ copy   ·   ⌫ back to apps"
+        })
+
+    function focusInput(): void {
+        search.focusInput();
+    }
 
     Connections {
-        target: ShellState.menus
-        function onRunMenuChanged() {
-            if (ShellState.menus.runMenu) {
-                searchField.text = ""
-                searchField.forceActiveFocus()
-                Applications.search("")
-                appList.currentIndex = 0
-            }
+        target: Launcher
+        function onCleared() {
+            search.text = "";
+            list.reset();
+        }
+        function onTyped(text) {
+            search.text = text;
         }
     }
 
@@ -28,158 +49,32 @@ Item {
         anchors.fill: parent
         spacing: 0
 
-        ListView {
-            id: appList
+        ResultList {
+            id: list
             Layout.fillWidth: true
             Layout.fillHeight: true
-            clip: true
-            spacing: 2
-
-            model: Applications.filteredApps
-
-            preferredHighlightBegin: 0
-            preferredHighlightEnd: height - 56
-            highlightRangeMode: ListView.ApplyRange
-
-            delegate: Rectangle {
-                id: delegateItem
-                required property var modelData
-                required property int index
-
-                width: ListView.view.width
-                height: 56
-                radius: Tokens.appearance.rounding.small
-                color: ListView.isCurrentItem ? Qt.alpha(Theme.primary, 0.12) : "transparent"
-                property bool selected: ListView.isCurrentItem
-
-                StateLayer {
-                    id: stateLayer
-                    effectColor: Theme.primary
-                    onClicked: {
-                        if (Applications.launch(delegateItem.index)) {
-                            ShellState.menus.runMenu = false
-                            searchField.text = ""
-                        }
-                    }
-                }
-
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 8
-                    anchors.rightMargin: 12
-                    anchors.topMargin: 8
-                    anchors.bottomMargin: 8
-                    spacing: 12
-
-                    Rectangle {
-                        Layout.preferredWidth: 40
-                        Layout.preferredHeight: 40
-                        radius: 20
-                        color: "transparent"
-                        clip: true
-
-                        IconImage {
-                            anchors.fill: parent
-                            anchors.margins: 4
-                            source: delegateItem.modelData.icon ? ("image://icon/" + delegateItem.modelData.icon) : ""
-                            mipmap: true
-                        }
-                    }
-
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 1
-
-                        StyledText {
-                            Layout.fillWidth: true
-                            text: delegateItem.modelData.name
-                            color: delegateItem.selected ? Theme.primary : Theme.on_surface
-                            font.pointSize: Tokens.appearance.fontSize.small
-                            font.weight: Font.Medium
-                            elide: Text.ElideRight
-                        }
-
-                        StyledText {
-                            Layout.fillWidth: true
-                            text: delegateItem.modelData.genericName || ""
-                            color: Theme.on_surface_variant
-                            font.pointSize: Tokens.appearance.fontSize.smaller
-                            elide: Text.ElideRight
-                            visible: text.length > 0
-                        }
-                    }
-                }
-            }
+            emptyText: Launcher.mode === "clipboard" && Launcher.query === "" ? "Clipboard is empty" : "No results"
+            onActivated: index => Launcher.activate(index)
         }
 
-        Rectangle {
+        SearchField {
+            id: search
             Layout.fillWidth: true
-            Layout.preferredHeight: 44
-            Layout.bottomMargin: 8
-            Layout.topMargin: 8
-            radius: Tokens.appearance.rounding.full
-            color: Qt.alpha(Theme.primary, 0.12)
+            Layout.preferredHeight: implicitHeight
+            Layout.topMargin: root.searchGap
+            list: list
+        }
 
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 14
-                anchors.rightMargin: 14
-                spacing: 8
-
-                MaterialIcon {
-                    text: "search"
-                    color: Theme.primary
-                    verticalAlignment: Text.AlignVCenter
-                }
-
-                TextInput {
-                    id: searchField
-                    Layout.fillWidth: true
-                    verticalAlignment: TextInput.AlignVCenter
-                    color: Theme.on_surface_variant
-                    font.pixelSize: Tokens.appearance.fontSize.large
-                    font.family: Tokens.appearance.fontFamily.sans
-                    clip: true
-                    focus: true
-
-                    StyledText {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "Search apps..."
-                        color: Theme.on_surface_variant
-                        visible: !parent.text
-                    }
-
-                    onTextChanged: {
-                        Applications.search(text)
-                        appList.currentIndex = 0
-                    }
-
-                    Keys.onDownPressed: { appList.incrementCurrentIndex(); (event) => event.accepted = true }
-                    Keys.onUpPressed: { appList.decrementCurrentIndex(); (event) => event.accepted = true }
-                    Keys.onTabPressed: { appList.incrementCurrentIndex(); (event) => event.accepted = true }
-                    Keys.onBacktabPressed: { appList.decrementCurrentIndex(); (event) => event.accepted = true }
-                    Keys.onReturnPressed: { 
-                        if (Applications.launch(appList.currentIndex)) {
-                            ShellState.menus.runMenu = false
-                            searchField.text = ""
-                        }
-
-                        (event) => event.accepted = true 
-                    }
-                }
-
-                MaterialIcon {
-                    text: "close"
-                    color: Theme.on_surface_variant
-                    verticalAlignment: Text.AlignVCenter
-                    visible: searchField.text.length > 0
-
-                    StateLayer {
-                        onClicked: searchField.text = ""
-                    }
-                }
-            }
+        StyledText {
+            id: hint
+            Layout.fillWidth: true
+            Layout.topMargin: root.hintGap
+            horizontalAlignment: Text.AlignHCenter
+            // The calc row in apps mode copies instead of opening.
+            text: Launcher.mode === "apps" && list.currentItem?.key === "calc" ? "↵ copy result   ·   = calculator   ·   ; clipboard" : root.hints[Launcher.mode] ?? ""
+            color: Theme.on_surface_variant
+            font.pointSize: Tokens.appearance.fontSize.smaller
+            opacity: 0.8
         }
     }
-
 }
