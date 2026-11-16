@@ -3,90 +3,124 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 
-import Quickshell.Hyprland
+import Quickshell
 
-import qs
+import qs.bar.widgets.agents
 import qs.components
+import qs.services
 import qs.style
 import qs.style.motions
 
-Loader {
+// Robot + one glyph per running agent. The robot toggles the agents
+// workspace and beeps while any agent needs you; each glyph shows what its
+// agent is doing and jumps to it. Right click anywhere: list + "New agent".
+StyledRect {
     id: root
-    property var workspace: Hyprland.workspaces.values.find(w => w.name === "special:agents")
-    active: workspace !== undefined
+
+    readonly property int maxGlyphs: 5
+    readonly property var shown: Agents.agents.slice(0, root.maxGlyphs)
+    readonly property int overflow: Math.max(0, Agents.agents.length - root.maxGlyphs)
+
+    property bool menuOpen: false
+
     Layout.alignment: Qt.AlignVCenter
-    // Hyprland no expone bien esta propiedad para special workspaces
-    readonly property bool isFocused: (Hyprland.focusedMonitor?.lastIpcObject.specialWorkspace?.name ?? "") === "special:agents"
-    // Monitor dueno del workspace de agentes (machine.json / agentsMonitor)
-    readonly property string agentsMonitor: MachineConfig.agentsMonitor
+    implicitHeight: 32
+    implicitWidth: row.implicitWidth
+    clip: true
+    // The whole pill lights up while the workspace is open, like the robot
+    // alone used to.
+    color: Agents.workspaceOpen ? Qt.alpha(Theme.primary, 0.24) : Qt.alpha(Theme.background, 0.24)
 
-    // Este es para opencode
-    property bool hasNativeUrgentWindow: root.workspace?.urgent ?? false
-    // Este es para claude code
-    property bool hasTaggedUrgentWindow: root.workspace?.toplevels.values.map(v => v.lastIpcObject.tags.includes("urgent*")).includes(true) ?? false
-    property bool isUrgent: hasNativeUrgentWindow || hasTaggedUrgentWindow
-
-    Connections {
-        target: Hyprland
-        function onRawEvent(event) {
-            if (event.name === "activespecialv2" || (event.name === "custom" && (event.data === "claude-urgent" || event.data === "pi-urgent"))) {
-                Hyprland.refreshToplevels();
-                Hyprland.refreshMonitors();
-            }
-        }
+    Behavior on implicitWidth {
+        Anim { type: Anim.DefaultSpatial }
     }
 
-    sourceComponent: StyledRect {
-        implicitWidth: 32
-        implicitHeight: 32
+    Row {
+        id: row
 
-        color: root.isFocused ? Qt.alpha(Theme.primary, 0.24) : Qt.alpha(Theme.background, 0.24)
+        anchors.verticalCenter: parent.verticalCenter
+        // With glyphs every icon sits in a 24px slot; the padding keeps the
+        // ends as far from the pill's edge as the icons are from each other.
+        leftPadding: root.shown.length > 0 ? 3 : 0
+        rightPadding: root.shown.length > 0 ? 4 : 0
 
-        Behavior on color {
-            ColorAnimation {
-                duration: Tokens.appearance.animDurations.expressiveFastEffects
-                easing.type: Easing.Bezier
-                easing.bezierCurve: Tokens.appearance.curves.standard
+        // The robot: unchanged look and behaviour, always there as the entry
+        // point (toggle / launch), even with no agent running.
+        Item {
+            // A 32px circle alone; next to glyphs it takes the same 24px slot
+            // they do, so all the gaps between icons match.
+            implicitWidth: root.shown.length > 0 ? 24 : 32
+            implicitHeight: 32
+
+            Behavior on implicitWidth {
+                Anim { type: Anim.DefaultSpatial }
             }
-        }
 
-        MaterialIcon {
-            id: icon
-            text: "robot_2"
-            color: Theme.primary
-            anchors.centerIn: parent
-            fill: root.isFocused ? 1 : 0
+            MaterialIcon {
+                id: robot
 
-            Behavior on color {
-                enabled: !root.isUrgent
-                ColorAnimation {
-                    duration: Tokens.appearance.animDurations.expressiveFastEffects
+                readonly property bool beeping: Agents.needsAttention || Agents.workspaceUrgent
+
+                anchors.centerIn: parent
+                text: "robot_2"
+                color: Theme.primary
+                fill: Agents.workspaceOpen ? 1 : 0
+
+                BeepMotion {
+                    running: robot.beeping
+                    target: robot
                 }
             }
 
-            BeepMotion {
-                running: root.isUrgent
-                target: icon
+            StateLayer {
+                anchors.fill: parent
+                effectColor: Theme.primary
+                radius: Tokens.appearance.rounding.full
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+
+                onClicked: mouse => {
+                    if (mouse.button === Qt.RightButton)
+                        root.menuOpen = !root.menuOpen;
+                    else
+                        Agents.toggleWorkspace();
+                }
             }
         }
 
-        StateLayer {
-            anchors.fill: parent
-            effectColor: Theme.primary
-            radius: Tokens.appearance.rounding.full
+        Repeater {
+            // Keyed by address so a state change updates the glyph in place
+            // instead of recreating it (and replaying its entry animation).
+            model: ScriptModel {
+                values: root.shown
+                objectProp: "address"
+            }
 
-            onClicked: {
-                if (!root.workspace)
-                    return;
-
-                // Hyprland reasigna el special workspace al monitor con foco cada
-                // vez que se togglea (y arrastra todas las ventanas). Lo anclamos
-                // al monitor dueno del special, igual que el bind SUPER + A.
-                if (root.agentsMonitor !== "" && Hyprland.focusedMonitor?.name !== root.agentsMonitor)
-                    Hyprland.dispatch(`hl.dsp.focus({ monitor = "${root.agentsMonitor}" })`);
-
-                Hyprland.dispatch("hl.dsp.workspace.toggle_special('agents')");
+            AgentGlyph {
+                onMenuRequested: root.menuOpen = !root.menuOpen
             }
         }
+
+        StyledText {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: root.overflow > 0
+            leftPadding: Tokens.appearance.padding.smaller
+            text: `+${root.overflow}`
+            color: Theme.outline
+            font.pointSize: Tokens.appearance.fontSize.small
+        }
+    }
+
+    Connections {
+        target: Agents
+
+        function onMenuRequested(): void {
+            root.menuOpen = !root.menuOpen;
+        }
+    }
+
+    AgentsMenu {
+        anchorItem: root
+        open: root.menuOpen
+        onCloseRequested: root.menuOpen = false
     }
 }

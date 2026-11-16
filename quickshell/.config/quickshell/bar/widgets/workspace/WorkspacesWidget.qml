@@ -21,7 +21,9 @@ Item {
     property real activePillWidth: 0
     property bool activePillExists: false  // hay algún pill enfocado en este monitor
 
-    property var workspaces: Hyprland.workspaces.values.filter((w) => w.name !== "special:agents")
+    // Special workspaces (agents, scratchpads...) are toggled, not navigated, so
+    // they never get a pill; the agents one has its own widget.
+    property var workspaces: Hyprland.workspaces.values.filter((w) => !w.name.startsWith("special:"))
 
     // --- Fondo contenedor ---
     StyledRect {
