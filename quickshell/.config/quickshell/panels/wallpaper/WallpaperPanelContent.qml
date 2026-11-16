@@ -10,6 +10,7 @@ import qs.components
 import qs.services
 import qs.style
 import qs.style.motions
+import "../../util/KeyedSync.js" as KeyedSync
 
 /**
  * Folder tabs, a grid of the folder's images, and a footer with the palette
@@ -31,7 +32,8 @@ import qs.style.motions
  * already taken from the feed, oldest to newest, and grows at the end: moving
  * or scrolling into the last row fetches more for the target's orientation
  * (without applying anything), as does `f` or the footer, and switching to an
- * empty feed. Opening the panel never fetches by itself. A fetch shows up as
+ * empty feed. Opening the panel never fetches by itself. How much to fetch
+ * and when an automatic fetch waits are the Wallpapers service's call. A fetch shows up as
  * shimmering placeholders right away, each turning into its image as soon as
  * that image lands; the tab shows a progress bar (FetchBar) and the grid's
  * footer a got/asked count, so fetches running on other feeds stay visible.
@@ -54,44 +56,16 @@ Item {
 
     // --- targets -------------------------------------------------------------
 
-    function orientationOf(screen: var): string {
-        return screen.height > screen.width ? "portrait" : "landscape";
-    }
-
-    // [{ label, icon, monitors: [names] }]. Orientation entries only when the
-    // setup actually mixes orientations; nothing to choose on a single screen.
-    readonly property var targets: {
-        const screens = Quickshell.screens;
-        const list = [{ label: qsTr("This monitor"), icon: "monitor", monitors: [root.screenName] }];
-        if (screens.length < 2)
-            return list;
-        const byOrientation = { landscape: [], portrait: [] };
-        for (const s of screens)
-            byOrientation[root.orientationOf(s)].push(s.name);
-        if (byOrientation.landscape.length && byOrientation.portrait.length) {
-            list.push({ label: qsTr("Landscape"), icon: "crop_landscape", monitors: byOrientation.landscape });
-            list.push({ label: qsTr("Portrait"), icon: "crop_portrait", monitors: byOrientation.portrait });
-        }
-        list.push({ label: qsTr("All"), icon: "select_all", monitors: screens.map(s => s.name) });
-        return list;
-    }
+    readonly property var targets: Wallpapers.targetsFor(root.screenName)
     property int targetIndex: 0
     readonly property var target: root.targets[Math.min(root.targetIndex, root.targets.length - 1)]
-
     // Orientation of what we're picking for, or "" when the target mixes both.
-    readonly property string targetOrientation: {
-        const kinds = new Set(Quickshell.screens
-            .filter(s => root.target.monitors.includes(s.name))
-            .map(s => root.orientationOf(s)));
-        return kinds.size === 1 ? [...kinds][0] : "";
-    }
+    readonly property string targetOrientation: Wallpapers.targetOrientation(root.target)
 
     // --- folders and images --------------------------------------------------
 
     // Library folders, then slideshow feeds (images already taken from them).
-    // `key` tells them apart: a folder and a feed can share a name.
-    readonly property var sources: Wallpapers.folders.map(f => Object.assign({ feed: false, key: "dir:" + f.name }, f))
-        .concat(Wallpapers.feeds.map(f => Object.assign({ feed: true, key: "feed:" + f.name }, f)))
+    readonly property var sources: Wallpapers.sources
 
     // Tab keys, folders and feeds apart. Reassigned only when the set of tabs
     // changes, so the tab delegates aren't rebuilt for every image a fetch
@@ -119,18 +93,12 @@ Item {
     readonly property var folder: root.folderIndex >= 0 ? root.sources[root.folderIndex] : null
     readonly property bool isFeed: root.folder?.feed ?? false
 
-    // Images still on their way for this feed: one placeholder each, after
-    // the real ones. Each arrival takes the first placeholder's place.
-    readonly property int pending: root.isFeed ? Wallpapers.fetchPending(root.folder.name) : 0
-    readonly property bool fetchingHere: root.isFeed && Wallpapers.isFetching(root.folder.name)
+    // The folder's images, then a placeholder ({ skeleton: i }) per image a
+    // fetch still has on its way.
+    readonly property var images: Wallpapers.imagesOf(root.folder)
     readonly property int realCount: root.folder?.images.length ?? 0
-    readonly property var images: {
-        const real = root.folder?.images ?? [];
-        const skeletons = [];
-        for (let i = 0; i < root.pending; i++)
-            skeletons.push({ skeleton: i });
-        return real.concat(skeletons);
-    }
+    readonly property int pending: root.images.length - root.realCount
+    readonly property bool fetchingHere: root.isFeed && Wallpapers.isFetching(root.folder.name)
 
     readonly property var current: root.images[grid.currentIndex] ?? null
     readonly property var selected: root.current && root.current.skeleton === undefined ? root.current : null
@@ -143,30 +111,12 @@ Item {
     // The chip picked here, or -1 for "whatever set-theme picks now".
     property int seedChoice: -1
     readonly property int shownSeed: root.seedChoice >= 0 ? root.seedChoice : (root.palette?.chosen ?? -1)
-    // Applying passes a seed only when it differs from what set-theme would do.
-    readonly property bool seedChanged: !!root.palette && root.seedChoice >= 0 && root.seedChoice !== root.palette.chosen
+    // Whether applying would pin (or unpin) a seed.
+    readonly property bool seedChanged: Wallpapers.seedChanges(root.selectedPath, root.seedChoice)
 
-    // Ask for the palette after the selection settles: arrowing through the
-    // grid shouldn't queue a matugen run per image passed.
     onSelectedPathChanged: {
         root.seedChoice = -1;
-        paletteDelay.restart();
-    }
-
-    Timer {
-        id: paletteDelay
-        interval: 180
-        onTriggered: Wallpapers.requestPalette(root.selectedPath)
-    }
-
-    Connections {
-        target: Wallpapers
-
-        // A pin dropped the cached entry: fetch it again if it's on display.
-        function onPalettesChanged() {
-            if (root.open && Wallpapers.palettes[root.selectedPath] === undefined)
-                paletteDelay.restart();
-        }
+        Wallpapers.showPalette(root.selectedPath);
     }
 
     function cycleSeed(step: int): void {
@@ -194,8 +144,7 @@ Item {
     function applySelected(): void {
         if (!root.selected)
             return;
-        const seed = !root.seedChanged ? -1 : root.seedChoice === root.palette.auto ? "auto" : root.seedChoice;
-        Wallpapers.apply(root.selected.path, root.target.monitors, seed);
+        Wallpapers.apply(root.selected.path, root.target, root.seedChoice);
         root.seedChoice = -1;
     }
 
@@ -204,50 +153,18 @@ Item {
         if (!root.folder)
             return;
         if (root.isFeed)
-            Wallpapers.applyFromFeed(root.folder.name, root.target.monitors);
+            Wallpapers.applyFromFeed(root.folder.name, root.target);
         else
-            Wallpapers.random(root.folder.name, root.target.monitors);
+            Wallpapers.random(root.folder.name, root.target);
     }
 
-    // Orientations to fetch for: the target's, or both when it mixes them.
-    readonly property var fetchRatios: root.targetOrientation ? [root.targetOrientation] : ["landscape", "portrait"]
-
-    // About two rows' worth, split between the orientations asked for.
-    function fetchMore(): void {
-        if (!root.isFeed || root.fetchingHere)
+    // More images for this feed. `auto` for triggers the user didn't name
+    // (reaching the end, an empty feed): those wait out a fetch that just came
+    // back empty, and only run while the picker is up.
+    function fetchMore(auto: bool): void {
+        if (!root.isFeed || (auto && !root.open))
             return;
-        const total = Math.max(4, grid.columns * 2);
-        Wallpapers.fetch(root.folder.name, root.fetchRatios, Math.ceil(total / root.fetchRatios.length));
-    }
-
-    // How long an automatic fetch waits after one that brought nothing.
-    readonly property int autoFetchBackoffMs: 20000
-
-    // Whether this feed is in that wait, for the footer. Date.now() isn't
-    // reactive, so a clock ticks while there is a wait to end.
-    property double _now: Date.now()
-    readonly property double _failedAt: root.isFeed ? Wallpapers.fetchFailedAt[root.folder.name] ?? 0 : 0
-    readonly property bool backingOff: root._now - root._failedAt < root.autoFetchBackoffMs
-
-    on_FailedAtChanged: root._now = Date.now()
-
-    Timer {
-        interval: 1000
-        repeat: true
-        running: root.open && root.backingOff
-        onTriggered: root._now = Date.now()
-    }
-
-    // The automatic trigger (reaching the end, an empty feed): same as `f`,
-    // but it backs off after a fetch that came back empty, so scrolling around
-    // the end of a dry feed doesn't hammer the daemon.
-    function autoFetch(): void {
-        if (!root.open || !root.isFeed || root.fetchingHere)
-            return;
-        const failedAt = Wallpapers.fetchFailedAt[root.folder.name] ?? 0;
-        if (Date.now() - failedAt < root.autoFetchBackoffMs)
-            return;
-        root.fetchMore();
+        Wallpapers.fetchMore(root.folder.name, root.target, grid.columns, auto);
     }
 
     function inLastRow(index: int): bool {
@@ -266,7 +183,7 @@ Item {
             root._followArrival = true;
         }
         if (root.isFeed && root.inLastRow(grid.currentIndex))
-            root.autoFetch();
+            root.fetchMore(true);
     }
 
     function keepSelected(): void {
@@ -314,7 +231,7 @@ Item {
         // targetIndex is kept on purpose: the target chosen last time stays.
         root.seedChoice = -1;
         root.forceActiveFocus();
-        const key = feed ? "feed:" + feed : "";
+        const key = feed ? Wallpapers.feedKey(feed) : "";
         // Cheap (~0.5s, headers only), so always re-read: new files show up.
         // Keep showing the previous listing meanwhile; the very first open has
         // none, so it selects once the listing arrives.
@@ -324,7 +241,7 @@ Item {
             root._selectOnLoad = true;
             root._wantedKey = key;
         }
-        Wallpapers.refreshLibraryIfStale(true);
+        Wallpapers.refreshForPicker();
     }
 
     Connections {
@@ -354,7 +271,7 @@ Item {
         // made here, though: opening the panel never fetches on its own.
         if (root.isFeed && root.realCount === 0 && !root._opening) {
             root._followArrival = true;
-            root.autoFetch();
+            root.fetchMore(true);
         }
     }
 
@@ -426,28 +343,7 @@ Item {
             if (!imageModel.get(i).isSkeleton)
                 realBefore++;
         }
-
-        const wanted = items.map(root._key);
-        const keep = new Set(wanted);
-        for (let i = imageModel.count - 1; i >= 0; i--) {
-            if (!keep.has(root._rowKey(imageModel.get(i))))
-                imageModel.remove(i);
-        }
-        for (let i = 0; i < wanted.length; i++) {
-            if (i < imageModel.count && root._rowKey(imageModel.get(i)) === wanted[i])
-                continue;
-            let from = -1;
-            for (let j = i + 1; j < imageModel.count; j++) {
-                if (root._rowKey(imageModel.get(j)) === wanted[i]) {
-                    from = j;
-                    break;
-                }
-            }
-            if (from >= 0)
-                imageModel.move(from, i, 1);
-            else
-                imageModel.insert(i, root._row(items[i]));
-        }
+        KeyedSync.sync(imageModel, items, root._key, root._rowKey, root._row);
 
         // Asked for more by moving past the end (or into an empty feed): the
         // selection goes to the first image that lands.
@@ -509,7 +405,7 @@ Item {
         case Qt.Key_F:
             // On the newest image (or none): follow to the first new one.
             root._followArrival = grid.currentIndex >= root.realCount - 1;
-            root.fetchMore();
+            root.fetchMore(false);
             break;
         case Qt.Key_S:
             root.keepSelected();
@@ -536,21 +432,21 @@ Item {
             separatorBefore: root.folderTabs.length
             current: root.folderKey
             animate: root.open
-            labelFor: key => key.slice(key.indexOf(":") + 1)
+            labelFor: key => Wallpapers.sourceName(key)
             iconFor: key => {
-                if (!key.startsWith("feed:"))
+                const feed = Wallpapers.feedOf(key);
+                if (!feed)
                     return null;
-                const fetching = Wallpapers.isFetching(key.slice(5));
+                const fetching = Wallpapers.isFetching(feed);
                 return { name: fetching ? "cloud_download" : "cloud", filled: fetching, active: fetching };
             }
             // A fetch on this feed, visible from any tab: what landed so far,
             // with a sweep while it waits on the rest.
             progressFor: key => {
-                if (!key.startsWith("feed:"))
+                const feed = Wallpapers.feedOf(key);
+                if (!feed)
                     return null;
-                const name = key.slice(5);
-                const p = Wallpapers.fetchProgress[name] ?? null;
-                return { running: Wallpapers.isFetching(name), progress: p && p.asked > 0 ? p.got / p.asked : 0 };
+                return { running: Wallpapers.isFetching(feed), progress: Wallpapers.fetchFraction(feed) };
             }
             onPicked: key => {
                 root.folderKey = key;
@@ -618,7 +514,7 @@ Item {
             // Scrolling (wheel or drag) to the bottom of a feed asks for more.
             // Only a user's movement: a refresh or a keyboard scroll landing at
             // the end doesn't (keys have their own trigger, in afterMove).
-            onAtYEndChanged: if (grid.atYEnd && grid.moving) root.autoFetch()
+            onAtYEndChanged: if (grid.atYEnd && grid.moving) root.fetchMore(true)
 
             // One phase for every placeholder, offset by its position, so the
             // shimmer reads as a single sweep across the grid.
@@ -699,7 +595,7 @@ Item {
                 readonly property bool isSelected: GridView.isCurrentItem
                 readonly property var showingOn: cell.isSkeleton ? [] : Wallpapers.monitorsShowing(cell.modelData.path)
                 readonly property bool otherOrientation: !cell.isSkeleton && root.targetOrientation !== ""
-                    && (Wallpapers.isPortrait(cell.modelData) ? "portrait" : "landscape") !== root.targetOrientation
+                    && Wallpapers.orientationOf(cell.modelData) !== root.targetOrientation
 
                 width: grid.cellWidth
                 height: grid.cellHeight
@@ -866,7 +762,7 @@ Item {
                 visible: height > 0
 
                 readonly property var progress: root.isFeed ? Wallpapers.fetchProgress[root.folder.name] ?? null : null
-                readonly property bool backingOff: root.isFeed && !root.fetchingHere && root.backingOff
+                readonly property bool backingOff: root.isFeed && !root.fetchingHere && Wallpapers.backingOff(root.folder.name)
 
                 Rectangle {
                     id: footerPill
@@ -884,8 +780,7 @@ Item {
                     FetchBar {
                         anchors.fill: parent
                         running: root.fetchingHere
-                        progress: gridFooter.progress && gridFooter.progress.asked > 0
-                            ? gridFooter.progress.got / gridFooter.progress.asked : 0
+                        progress: root.isFeed ? Wallpapers.fetchFraction(root.folder.name) : 0
                         trackColor: Qt.alpha(Theme.primary, 0.06)
                         fillColor: Qt.alpha(Theme.primary, 0.16)
                         sweepColor: Qt.alpha(Theme.primary, 0.14)
@@ -930,7 +825,7 @@ Item {
                         acceptsWheel: false
                         onClicked: {
                             root._followArrival = true;
-                            root.fetchMore();
+                            root.fetchMore(false);
                             root.forceActiveFocus();
                         }
                     }
@@ -951,7 +846,7 @@ Item {
                     return "";
                 const s = root.selected;
                 return `${root.baseName(s.path)}  ·  ${s.width}×${s.height}`
-                    + (root.target.monitors.includes(Wallpapers.primary) ? "" : "  ·  " + qsTr("theme stays (not the primary monitor)"));
+                    + (Wallpapers.rethemes(root.target) ? "" : "  ·  " + qsTr("theme stays (not the primary monitor)"));
             }
         }
 

@@ -191,7 +191,7 @@ the launcher (a "Wallpapers" result, see
    it didn't need the `slideshow pool --json` the risks section hoped for, and
    slideshow itself is untouched:
    - `wallpaper fetch <feed> [--ratio r]... [--count N]` takes images into
-     `$XDG_RUNTIME_DIR/wallpaper/feed/<feed>/` (newest kept, 40 per feed, never
+     `~/.cache/wallpaper/feed/<feed>/` (newest kept, 40 per feed, never
      one on screen) and prints the paths. `wallpaper library` reports that
      directory as `feedDir`, so the picker never hardcodes it.
    - `wallpaper feed <feed> [TARGET]` takes one per orientation the target
@@ -200,18 +200,23 @@ the launcher (a "Wallpapers" result, see
      screen) into `rotation/` as `feed-<feed>-<id>.<ext>`.
    - `wallpaper library` now also lists feeds and their cached images, so the
      picker's feed tabs are just another listing.
-   - In the picker: a "fetch new" tile leads each feed grid (Enter or click,
-     also `f`), `r` pulls a fresh image straight from the feed and applies it,
-     `s` (or the keep button) saves the selected one.
+   - In the picker: reaching the end of a feed's grid fetches more (so does
+     `f`, or the pill under the grid), `r` pulls a fresh image straight from
+     the feed and applies it, `s` (or the keep button) saves the selected one.
 
 ## Feed UX (settled)
 
-Feed lists read **oldest → newest** and end with a "fetch new" tile, so a feed
-tab opens on its newest image at the bottom and fetched images are appended
-just above the tile — nothing the reader is looking at moves.
+Feed lists read **oldest → newest**, so a feed tab opens on its newest image
+at the bottom and fetched images are appended after it — nothing the reader is
+looking at moves.
 
-Fetching is **always explicit**: the tile (Enter/click) or `f`. Infinite scroll
-and prefetch on open were both tried and dropped. The grid model is a `ListModel`
+Fetching is explicit (`f`, the pill under the grid) or triggered by reaching
+the end: moving into the last row, scrolling to the bottom, or switching to an
+empty feed. Opening the panel never fetches. An automatic fetch waits 20s after
+one that came back empty, so a dry feed isn't hammered; an explicit one always
+goes. That policy, and how much a fetch asks for (about two rows' worth for the
+target's orientation), live in `services/Wallpapers.qml` (`fetchMore`). Prefetch
+on open was tried and dropped. The grid model is a `ListModel`
 updated by diff, so appended images don't recreate cells or move the view; feed
 caches are pruned only on panel open (`library --prune-feeds`), never mid-browse.
 `r` still pulls a fresh image from the feed and applies it.

@@ -17,9 +17,10 @@ file once every bug is closed.
 | # | Bug | Touched by | Status |
 |---|---|---|---|
 | 1 | Wallpaper picker may select the previous monitor's wallpaper on open | R1, R2 | fixed by R1 (by construction; two-monitor repro not run) |
-| 2 | A queued `keep` is dropped when an apply follows it | R2 | unverified |
+| 2 | A queued `keep` is dropped when an apply follows it | R2 | fixed by R2 (keeps get their own queue; repro not run) |
 | 3 | Optimistic slideshow pause/stop never reverts on failure | — | unverified |
 | 4 | hwmon detection overrides an explicit `thermalPath` | — | unverified |
+| 5 | Opening the wallpaper picker on a feed selects its oldest image, not its newest | — | reproduced |
 
 ## 1. Wallpaper picker selects the wrong monitor's wallpaper
 
@@ -56,8 +57,8 @@ has nothing to supersede it.
 the first `wallpaper set` is still running. The kept file never appears in the
 rotation folder.
 
-**Fix direction:** `keep` gets its own queue, or a non-coalescing slot ahead of
-the apply slot. R2 rewrites this part of the module, so fix it there.
+**Fix (R2):** keeps queue on their own (`Wallpapers._keeps`) and run before
+the coalesced apply slot; only applies supersede each other.
 
 ## 3. Optimistic slideshow pause/stop never reverts
 
@@ -95,3 +96,22 @@ sensor.
 
 **Fix direction:** detect only when `MachineConfig.thermalPath` is empty, and
 put the detected path in a separate property.
+
+## 5. Feed opened from `openFeed` lands on its oldest image
+
+**Where:** `panels/wallpaper/WallpaperPanelContent.qml`, `onFolderKeyChanged`
+and `syncImages()`.
+
+`onFolderKeyChanged` says "a feed opens on its newest image" and sets
+`grid.currentIndex = realCount - 1` right after `syncImages()` refills the
+model (`clear()` + `append()`). The picker still shows the first cell
+selected, scrolled to the top. Most likely the GridView applies the model reset
+on its next layout and resets `currentIndex` to 0 after the handler set it.
+
+**Repro:** `qs ipc call wallpaper openFeed <feed>` with the picker closed. Seen
+before R2 as well (2026-11-16, same result with the pre-R2 code).
+
+**Fix direction:** set the index once the view has laid out the refilled model
+(the refill already waits on `refillDone`; select there), or position by path
+once the model has settled.
+

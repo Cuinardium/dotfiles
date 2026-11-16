@@ -71,5 +71,8 @@ repeat them.
 
 ### Verification
 - `qs log -t 50` must be free of new warnings after a hot reload.
+- `bun test` (from the config root) for the pure `.js` libraries; `tests/load.js`
+  loads a `.pragma library` file without a QML engine. Logic worth testing goes
+  into such a library rather than staying inside a singleton.
 - Exercise the feature through `qs ipc call ...` where possible; check visuals
   with `grim -g "<x>,<y> <w>x<h>"` on the focused monitor.

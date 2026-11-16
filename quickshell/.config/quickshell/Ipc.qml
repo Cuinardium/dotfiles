@@ -121,11 +121,11 @@ Item {
         }
         // monitor: a name, or "" for every monitor.
         function apply(path: string, monitor: string): void {
-            Wallpapers.apply(path, monitor ? [monitor] : []);
+            Wallpapers.apply(path, Wallpapers.targetFor(monitor), -1);
         }
         // folder: a library folder name, e.g. "rotation".
         function random(folder: string): void {
-            Wallpapers.random(folder, []);
+            Wallpapers.random(folder, Wallpapers.targetFor(""));
         }
         // Opens the picker on a slideshow feed's tab.
         function openFeed(name: string): void {

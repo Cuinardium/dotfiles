@@ -4,6 +4,7 @@ import Quickshell
 
 import qs
 import "Calc.js" as Calc
+import "../../util/KeyedSync.js" as KeyedSync
 
 // The launcher's state: mode, query and results. The panel only renders
 // `model` and forwards input here.
@@ -25,8 +26,6 @@ Singleton {
     // Mirrors `results` for the view, updated by diff (by key) so rows that
     // stay keep their delegate and add/remove/move transitions make sense.
     property ListModel model: ListModel {}
-    // Keys in model order, so the diff doesn't call model.get() in a loop.
-    property var modelKeys: []
     // True while the model is replaced wholesale (open, mode switch): the
     // view skips its transitions, which only read well for small changes.
     property bool resetting: false
@@ -204,37 +203,14 @@ Singleton {
     }
 
     function sync(rows): void {
-        const m = root.model;
-        const keys = root.modelKeys;
-        const wanted = new Set(rows.map(r => r.key));
-
-        for (let i = keys.length - 1; i >= 0; i--) {
-            if (!wanted.has(keys[i])) {
-                m.remove(i);
-                keys.splice(i, 1);
-            }
-        }
-        for (let i = 0; i < rows.length; i++) {
-            const r = root.modelRow(rows[i]);
-            if (keys[i] !== r.key) {
-                const from = keys.indexOf(r.key, i + 1);
-                if (from >= 0) {
-                    m.move(from, i, 1);
-                    keys.splice(from, 1);
-                    keys.splice(i, 0, r.key);
-                } else {
-                    m.insert(i, r);
-                    keys.splice(i, 0, r.key);
-                    continue;
-                }
-            }
+        KeyedSync.sync(root.model, rows, r => r.key, row => row.key, root.modelRow, (i, row) => {
             // Same row: only touch what changed (the calc row's title does
             // on every keystroke, app rows mostly don't).
-            const cur = m.get(i);
+            const r = root.modelRow(row);
+            const cur = root.model.get(i);
             for (const role of ["icon", "title", "titleIndices", "subtitle", "actionable"])
                 if (cur[role] !== r[role])
-                    m.setProperty(i, role, r[role]);
-        }
-        root.modelKeys = keys;
+                    root.model.setProperty(i, role, r[role]);
+        });
     }
 }
