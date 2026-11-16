@@ -13,7 +13,7 @@ repeat them.
 | [agents-overhaul.md](agents-overhaul.md) | done (phase 5 dropped with the launcher's windows provider) |
 | [wallpaper-picker.md](wallpaper-picker.md) | done, except thumbnail cache and live preview |
 | [slideshow-picker.md](slideshow-picker.md) | done (wallpaper-picker layout: feed tabs, no search/query/monitor; thumbnails use the new `last_path`) |
-| [known-bugs.md](known-bugs.md) | open: 4 unverified, re-check as each refactor lands |
+| [known-bugs.md](known-bugs.md) | open: #3, #4 |
 
 ## Shared conventions
 

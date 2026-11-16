@@ -203,19 +203,38 @@ Item {
         }
         root.folderKey = source.key;
         root.syncImages();
-        const i = root.images.findIndex(img => img.path === current);
-        grid.currentIndex = i;
-        // Jump, don't animate: the panel is sliding in anyway.
+        root.land(root.images.findIndex(img => img.path === current));
+    }
+
+    // Selects `index` and jumps the view to it (no scroll animation: it's a
+    // tab switch or the panel sliding in). After a refill the GridView applies
+    // the new model on its next layout and resets its currentIndex to 0, so the
+    // landing is applied again once the refill settles, unless the user moved
+    // meanwhile.
+    property int _landIndex: -1
+
+    function land(index: int): void {
+        root._landIndex = root._refilling ? index : -1;
+        root._jumpTo(index);
+    }
+
+    function _jumpTo(index: int): void {
+        grid.currentIndex = index;
         scrollAnim.stop();
-        grid.positionViewAtIndex(i, GridView.Center);
+        if (index >= 0)
+            grid.positionViewAtIndex(index, GridView.Center);
     }
 
     // Lands on `key` if the listing has it, else on the current wallpaper.
     function selectOnOpen(key: string): void {
         root._opening = true;
-        if (key && root.sources.some(s => s.key === key))
+        if (key && root.sources.some(s => s.key === key)) {
+            // Lands even when that tab is already the current one (no
+            // onFolderKeyChanged then): a feed opens on its newest image.
             root.folderKey = key;
-        else
+            root.syncImages();
+            root.land(root.isFeed ? root.realCount - 1 : 0);
+        } else
             root.selectCurrent();
         root._opening = false;
     }
@@ -266,7 +285,7 @@ Item {
         root.syncImages();
         // Feed lists read oldest→newest, so a feed opens on its newest image.
         root._followArrival = false;
-        grid.currentIndex = root.isFeed ? root.realCount - 1 : 0;
+        root.land(root.isFeed ? root.realCount - 1 : 0);
         // Switching to an empty feed is asking for its images. Only a switch
         // made here, though: opening the panel never fetches on its own.
         if (root.isFeed && root.realCount === 0 && !root._opening) {
@@ -296,7 +315,13 @@ Item {
     Timer {
         id: refillDone
         interval: 100
-        onTriggered: root._refilling = false
+        onTriggered: {
+            root._refilling = false;
+            const i = root._landIndex;
+            root._landIndex = -1;
+            if (i > 0 && grid.currentIndex === 0)
+                root._jumpTo(i);
+        }
     }
 
     onImagesChanged: root.syncImages()

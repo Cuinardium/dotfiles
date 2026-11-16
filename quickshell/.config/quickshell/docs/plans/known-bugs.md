@@ -20,7 +20,9 @@ file once every bug is closed.
 | 2 | A queued `keep` is dropped when an apply follows it | R2 | fixed by R2 (keeps get their own queue; repro not run) |
 | 3 | Optimistic slideshow pause/stop never reverts on failure | — | unverified |
 | 4 | hwmon detection overrides an explicit `thermalPath` | — | unverified |
-| 5 | Opening the wallpaper picker on a feed selects its oldest image, not its newest | — | reproduced |
+| 5 | Opening the wallpaper picker on a feed selects its oldest image, not its newest | — | fixed (verified on screen) |
+| 6 | Spamming the slideshow picker's toggle leaves it closed for ~1s | — | fixed (verified by IPC) |
+| 7 | Wallpaper grid reorders after a fetch, moving the selection | — | fixed (unit-tested; not watched live) |
 
 ## 1. Wallpaper picker selects the wrong monitor's wallpaper
 
@@ -111,7 +113,33 @@ on its next layout and resets `currentIndex` to 0 after the handler set it.
 **Repro:** `qs ipc call wallpaper openFeed <feed>` with the picker closed. Seen
 before R2 as well (2026-11-16, same result with the pre-R2 code).
 
-**Fix direction:** set the index once the view has laid out the refilled model
-(the refill already waits on `refillDone`; select there), or position by path
-once the model has settled.
+**Fix:** two causes. After a refill the GridView applies the new model on its
+next layout and resets `currentIndex` to 0, so `land()` re-applies the index
+when `refillDone` fires (unless the user moved). And when the picker was
+already on that feed, `folderKey` didn't change and nothing selected at all:
+`selectOnOpen` now lands explicitly.
+
+## 6. Slideshow picker won't reopen right after closing
+
+**Where:** `panels/slideshow/SlideshowPanel.qml`, `WlrLayershell.keyboardFocus`.
+
+Toggling it closed and open again within the slide-out (~650ms) left it
+closed. Only this panel takes exclusive keyboard focus, and it dropped it the
+moment it closed. Switching a mapped layer surface's keyboard mode makes
+Hyprland move focus, which cleared the grab of the reopen and closed it.
+
+**Fix:** the exclusive focus is held through the slide-out, and dropped at
+once only when another panel opens (so that one gets the keyboard).
+
+## 7. Wallpaper grid reorders after a fetch
+
+**Where:** `services/Wallpapers.qml`, the `library` listing.
+
+A fetch appends images in the order they land, and its takes run in
+parallel. The listing that follows every fetch sorts feed images by mtime,
+which is not that order, so swapping it in moved cells under the selection.
+
+**Fix:** `_keepOrder` merges each re-listing into the order already shown
+(`util/StableOrder.js`, tested): images that stay keep their place, new ones
+go last. A restart (or the next boot's empty cache) shows the CLI's order.
 

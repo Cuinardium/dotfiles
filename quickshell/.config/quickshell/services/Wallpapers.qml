@@ -5,6 +5,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs
+import "../util/StableOrder.js" as StableOrder
 
 /**
  * Wallpaper library and what is on screen, for the picker.
@@ -469,6 +470,19 @@ Singleton {
     // Listed at startup so the first open only waits on image decodes.
     Component.onCompleted: root._refreshLibrary(false)
 
+    // A re-listing in the order the grid already shows: the CLI lists feed
+    // images by mtime, but a fetch appends them as they land (parallel takes
+    // finish out of order), so swapping the listing in as is moved images
+    // under the selection. Images keep their place; new ones go last. (Tabs
+    // follow their key, so the sources themselves can take the new order.)
+    function _keepOrder(previous: var, next: var): var {
+        const old = new Map(previous.map(s => [s.name, s]));
+        return next.map(s => {
+            const before = old.get(s.name);
+            return before ? Object.assign({}, s, { images: StableOrder.merge(before.images, s.images, img => img.path) }) : s;
+        });
+    }
+
     // hyprpaper.conf blocks: wallpaper { monitor = X  path = Y  ... }
     function _parseConf(text: string): var {
         const result = {};
@@ -591,8 +605,8 @@ Singleton {
                         root._libraryText = this.text;
                         const data = JSON.parse(this.text);
                         root.feedCache = (data.feedDir ?? "").replace(/\/+$/, "");
-                        root.folders = data.folders;
-                        root.feeds = data.feeds ?? [];
+                        root.folders = root._keepOrder(root.folders, data.folders ?? []);
+                        root.feeds = root._keepOrder(root.feeds, data.feeds ?? []);
                         root.libraryUpdated();
                     }
                 } catch (e) {
