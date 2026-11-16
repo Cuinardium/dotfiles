@@ -52,7 +52,7 @@ Item {
     IpcHandler {
         target: "launcher"
 
-        // mode: "apps" | "calc" | "clipboard"
+        // mode: "apps" | "calc" | "clipboard" | "agents"
         function open(mode: string): void {
             if (ipcRoot.launcherMode(mode))
                 Launcher.show(mode);
@@ -70,11 +70,12 @@ Item {
         function activate(index: int): void {
             Launcher.activate(index >= 0 ? index : Launcher.selected);
         }
-        // JSON {"open", "mode", "query", "selected", "results": [titles]}.
+        // JSON {"open", "mode", "step", "query", "selected", "results": [titles]}.
         function state(): string {
             return JSON.stringify({
                 open: Launcher.open,
                 mode: Launcher.mode,
+                step: Launcher.mode === "agents" ? AgentsLaunch.step : "",
                 query: Launcher.query,
                 selected: Launcher.selected,
                 results: Launcher.results.slice(0, 10).map(r => r.title)
@@ -83,9 +84,9 @@ Item {
     }
 
     function launcherMode(mode: string): bool {
-        const ok = ["apps", "calc", "clipboard"].includes(mode);
+        const ok = ["apps", "calc", "clipboard", "agents"].includes(mode);
         if (!ok)
-            console.warn(`Ipc: unknown launcher mode "${mode}" (expected apps | calc | clipboard)`);
+            console.warn(`Ipc: unknown launcher mode "${mode}" (expected apps | calc | clipboard | agents)`);
         return ok;
     }
 
@@ -208,8 +209,10 @@ Item {
             }
         }
         // kind: "claude" | "opencode" | "pi"; dir: "" for the newest agent's.
-        function launch(kind: string, dir: string): void {
-            Agents.launch(kind, dir);
+        // prompt (optional) becomes the session's first message, mode (optional,
+        // ZER0|READ|WRITE|EXECUTE) declares the 0rwx mode up front.
+        function launch(kind: string, dir: string, prompt: string, mode: string): void {
+            Agents.launch(kind, dir, prompt, mode);
         }
     }
 }

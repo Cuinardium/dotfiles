@@ -16,7 +16,7 @@ import "../../util/KeyedSync.js" as KeyedSync
 Singleton {
     id: root
 
-    // "apps" | "calc" | "clipboard"
+    // "apps" | "calc" | "clipboard" | "agents"
     property string mode: "apps"
     property string query: ""
     property var results: []
@@ -33,7 +33,8 @@ Singleton {
     // Typed as the first character in apps mode, they switch mode.
     readonly property var prefixes: ({
             "=": "calc",
-            ";": "clipboard"
+            ";": "clipboard",
+            ">": "agents"
         })
 
     // Mode to open in, consumed when the panel opens; "" means apps.
@@ -47,12 +48,19 @@ Singleton {
     // Text to put in the search field as if typed (IPC, scripts).
     signal typed(string text)
 
+    // The rows don't depend on the query, so typing must not reset the
+    // selection: the agent prompt step holds the message in the field while
+    // the rows stay the mode choices.
+    readonly property bool rowsFixed: root.mode === "agents" && AgentsLaunch.step === "prompt"
+
     onOpenChanged: {
         if (!root.open)
             return;
         root.mode = root.pendingMode || "apps";
         root.pendingMode = "";
         root.query = "";
+        if (root.mode === "agents")
+            AgentsLaunch.begin();
         root.refresh(true);
         root.cleared();
     }
@@ -76,6 +84,23 @@ Singleton {
         function onRevisionChanged() {
             if (root.open && root.mode === "clipboard")
                 root.refresh();
+        }
+    }
+
+    Connections {
+        target: AgentsLaunch
+        function onRevisionChanged() {
+            if (root.open && root.mode === "agents")
+                root.refresh();
+        }
+
+        // Step 1 -> step 2 (or back): different rows, and the field goes from
+        // "which project" to "first message".
+        function onStepChanged() {
+            if (!root.open || root.mode !== "agents")
+                return;
+            root.refresh(true);
+            root.cleared();
         }
     }
 
@@ -104,10 +129,15 @@ Singleton {
     }
 
     // Takes the search field's text and returns what the field should show:
-    // a leading prefix in apps mode switches mode and is eaten.
+    // a leading prefix switches mode from apps (or is eaten when already in
+    // that mode), so the prefix itself never reaches the search.
     function input(text: string): string {
-        if (root.mode === "apps" && text.length > 0 && root.prefixes[text[0]]) {
-            root.mode = root.prefixes[text[0]];
+        const mode = text.length > 0 ? (root.prefixes[text[0]] ?? "") : "";
+        // A prefix typed in apps switches mode. The same prefix typed while
+        // already in that mode (a pasted or IPC query) is a stray character:
+        // eat it instead of letting it become part of the search.
+        if (mode !== "" && (root.mode === "apps" || root.mode === mode)) {
+            root.mode = mode;
             text = text.slice(1);
             root.query = text;
             root.refresh(true);
@@ -118,10 +148,12 @@ Singleton {
         return text;
     }
 
-    // Backspace on an empty query: back to apps.
+    // Backspace on an empty query: one step back in the agent flow, else to apps.
     function leaveMode(): bool {
         if (root.mode === "apps")
             return false;
+        if (root.mode === "agents" && AgentsLaunch.back())
+            return true;
         root.setMode("apps");
         return true;
     }
@@ -129,16 +161,21 @@ Singleton {
     function setMode(mode: string): void {
         root.mode = mode;
         root.query = "";
+        if (mode === "agents")
+            AgentsLaunch.begin();
         root.refresh(true);
         root.cleared();
     }
 
     // Runs a row's action and closes; false (panel stays) when it has none.
+    // A row can ask to stay open (the agent flow's project step hands over to
+    // its prompt step instead of launching).
     function activate(index: int): bool {
         const row = root.results[index];
         if (!row || !row.activate)
             return false;
-        ShellState.close("run");
+        if (!row.keepOpen)
+            ShellState.close("run");
         row.activate();
         return true;
     }
@@ -176,6 +213,11 @@ Singleton {
             if (reset)
                 Clipboard.refresh();
             rows = Clipboard.search(root.query);
+        } else if (root.mode === "agents") {
+            // zoxide is only worth re-reading for the project step.
+            if (reset && AgentsLaunch.step === "dir")
+                AgentsLaunch.refresh();
+            rows = AgentsLaunch.search(root.query);
         } else {
             rows = Apps.search(root.query);
             if (Calc.looksLikeMath(root.query))

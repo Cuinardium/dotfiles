@@ -17,8 +17,8 @@ docs/plans/         plans for upcoming features
 ## Shortcuts and IPC
 
 Global shortcuts (bind with `hl.dsp.global("quickshell:<name>")`):
-`toggle-bar`, `toggle-power-menu`, `toggle-run-menu`, `toggle-notifications`,
-`clear-notifications`.
+`toggle-bar`, `toggle-power-menu`, `toggle-run-menu`, `toggle-clipboard`,
+`toggle-agents-launcher`, `toggle-notifications`, `clear-notifications`.
 
 Scripts can drive the shell with `qs ipc call <target> <function> [args]`
 (`qs ipc show` lists everything):
@@ -31,6 +31,43 @@ Scripts can drive the shell with `qs ipc call <target> <function> [args]`
 | `privacy` | `status` (JSON of apps using mic/camera, and whether the screen is shared) |
 
 Panels open on the monitor that has focus when they open.
+
+## Launcher: agent picker
+
+The launcher has a fourth mode, `agents` (`>` as the first character of a
+query, or `SUPER + CTRL + A`), with two steps:
+
+1. **project** — directories ranked by `zoxide query --list --score`, plus the
+directories of running agents (the bar launches without a shell, so zoxide
+never saw those) and `$HOME`. An empty query puts the dir an agent was started
+in last first, else `$HOME`, so `>` + `↵` always works. `c` / `p` / `o` before
+the name picks Claude Code / pi / OpenCode (default: the last used).
+2. **first message** — the chosen dir (row 0 launches without a mode), then the
+four 0rwx modes. Type the message, `↑↓` to a mode, `↵`. `⌫` on an empty field
+goes back to step 1.
+
+```
+> dotfiles              ↵  →  "revisá el workflow"  ↑↓  ↵     (no mode: the agent asks)
+> c dotfiles            ↵  →  ↑↓ WRITE  ↵                        (picks Claude Code in step 1)
+```
+
+**No terminal is opened**: the terminal used to be only supplying `$PWD`, so
+there is no leftover window to go back and close.
+
+### Why the mode is a per-launch choice, not a setting
+
+The [0rwx contract](../ai/.config/ai/0rwx.md) has every session start in
+`MODE: UNSET`, only the user setting it, and the agent never persisting it. So
+the picker never remembers a mode: remembering `EXECUTE` would be the tool
+raising your permission on a session you didn't consciously set. Choosing a row
+sends it as the first message (`modo WRITE: revisá el workflow`), which §1 of the
+contract accepts; an empty mode sends nothing extra and the agent asks as usual.
+
+`services/launcher/AgentsLaunch.qml` owns both steps;
+`~/.cache/launcher-agents.json` remembers the last kind and the dirs actually
+used for agents (zoxide ranks where you `cd`, not where you open agents). The
+bar's right-click agents menu also has "New agent in another project…" to open
+this mode. See [docs/plans/agents-launcher.md](docs/plans/agents-launcher.md).
 
 ## Machine-local display config
 
@@ -88,3 +125,6 @@ can't (inline reply, default action, progress updates).
 `services/Agents.qml` lists the running agents and their state from Hyprland window tags
 (protocol in [hyprland/README.md](../hyprland/README.md#agent-state-window-tags)); the bar's
 `AgentWidget` shows one glyph per agent. `qs ipc call agents list|menu|toggle|focusNext|launch`.
+New agents can be started from the launcher's `>` mode without a terminal
+(see above), or with `qs ipc call launcher toggle agents` /
+`qs ipc call agents launch <kind> <dir> [prompt] [mode]`.

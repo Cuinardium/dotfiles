@@ -35,6 +35,12 @@ Item {
     }
 
     GlobalShortcut {
+        name: "toggle-agents-launcher"
+        description: "Open the launcher's agent picker"
+        onPressed: Launcher.toggle("agents")
+    }
+
+    GlobalShortcut {
         name: "toggle-notifications"
         description: "Open the notifications panel"
         onPressed: ShellState.toggle("notifications")

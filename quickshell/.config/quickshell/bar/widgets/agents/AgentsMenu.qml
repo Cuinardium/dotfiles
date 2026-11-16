@@ -4,6 +4,7 @@ import QtQuick
 
 import qs.components
 import qs.services
+import qs.services.launcher
 
 // Right-click menu of the agents widget: every running agent with what it is
 // doing and for how long, then entries to start a new one in the newest
@@ -34,6 +35,7 @@ PopupMenu {
             rows.push({ separator: true });
 
         const dir = Agents.lastDir.replace(/\/+$/, "").split("/").pop() || "~";
+        rows.push({ key: "choose:", icon: "smart_toy", text: qsTr("New agent in another project…") });
         for (const kind of Agents.kinds)
             rows.push({ key: `launch:${kind}`, icon: "add", text: qsTr("New %1 in %2").arg(Agents.kindNames[kind]).arg(dir) });
         return rows;
@@ -43,6 +45,9 @@ PopupMenu {
         const [action, value] = [key.slice(0, key.indexOf(":")), key.slice(key.indexOf(":") + 1)];
         if (action === "focus")
             Agents.focus(Agents.agents.find(a => a.address === value));
+        else if (action === "choose")
+            // Let the popup finish closing before the panel takes the grab.
+            Qt.callLater(() => Launcher.show("agents"));
         else if (action === "launch")
             Agents.launch(value, Agents.lastDir);
     }

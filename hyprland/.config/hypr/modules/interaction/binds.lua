@@ -124,6 +124,8 @@ end
 
 hl.bind(mainMod .. "+ A", toggleAgents)
 hl.bind(mainMod .. "+ SHIFT + A", hl.dsp.window.move({ workspace = "special:" .. agentsWsName }))
+-- Nuevo agente sin terminal: picker de proyectos (zoxide) en el launcher.
+hl.bind(mainMod .. "+ CTRL + A", hl.dsp.global("quickshell:toggle-agents-launcher"))
 
 --------------------------
 ----    WALLPAPER     ----

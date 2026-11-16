@@ -18,9 +18,9 @@ StyledRect {
     readonly property var placeholders: ({
             apps: "Search apps",
             calc: "Type an expression",
-            clipboard: "Search clipboard"
+            clipboard: "Search clipboard",
+            agents: "Project for a new agent"
         })
-
     function focusInput(): void {
         input.forceActiveFocus();
     }
@@ -52,20 +52,23 @@ StyledRect {
 
             StyledText {
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.placeholders[Launcher.mode] ?? ""
+                text: Launcher.mode === "agents" && AgentsLaunch.step === "prompt" ? "First message (optional)" : (root.placeholders[Launcher.mode] ?? "")
                 color: Theme.on_surface_variant
                 visible: !input.text
             }
 
             onTextChanged: {
-                // A leading "=" or ";" switches mode and is eaten; setting
+                // A leading ">", "=" or ";" switches mode and is eaten; setting
                 // the text re-enters here with the remainder.
                 const shown = Launcher.input(input.text);
                 if (shown !== input.text) {
                     input.text = shown;
                     return;
                 }
-                root.list.reset();
+                // Rows that don't follow the query (the agent prompt step) keep
+                // the selection: you pick a mode, then type, then Enter.
+                if (!Launcher.rowsFixed)
+                    root.list.reset();
             }
 
             Keys.onPressed: event => {

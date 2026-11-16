@@ -109,6 +109,13 @@ focused on the second monitor therefore destroys the layout of the agent windows
 If `agents_monitor` is `nil` or the output is unplugged, it degrades to the plain
 Hyprland behaviour instead of doing nothing.
 
+`SUPER + CTRL + A` opens the launcher's agent picker (`>` mode): pick a project
+(ranked by zoxide, last one first), type the first message, optionally pick the
+0rwx mode (ZER0/READ/WRITE/EXECUTE, sent as `modo <MODE>: …`), and
+`agent-launch` starts the agent there directly — no terminal has to be opened
+first, and no leftover terminal window has to be closed. See
+[quickshell/README.md](../quickshell/README.md#launcher-agent-picker).
+
 ## Agent state: window tags
 
 Agents (Claude Code, OpenCode, pi) run in kitty windows of class `agent`, started by

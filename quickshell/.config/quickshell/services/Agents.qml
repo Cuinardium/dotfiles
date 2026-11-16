@@ -184,10 +184,30 @@ Singleton {
             Hyprland.dispatch(`hl.dsp.window.close({ window = "address:${agent.address}" })`);
     }
 
-    function launch(kind: string, dir: string): void {
+    // Start an agent window directly: no terminal, no leftover window.
+    // `prompt` (optional) becomes the session's first message. `mode` (optional,
+    // one of the 0rwx modes) is sent as the first message's declaration, which
+    // is what the mode contract accepts from the user; an empty mode leaves the
+    // session in UNSET so the agent asks, as it always does.
+    function launch(kind: string, dir: string, prompt: string, mode: string): void {
         if (!root.kinds.includes(kind))
             return;
-        Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/agent-launch", kind, dir || root.lastDir]);
+        const args = [Quickshell.env("HOME") + "/.local/bin/agent-launch", kind, dir || root.lastDir];
+        const task = (prompt ?? "").trim();
+        const chosen = mode ?? "";
+        let text = task;
+        if (chosen !== "")
+            text = task === "" ? `modo ${chosen}` : `modo ${chosen}: ${task}`;
+        if (text !== "") {
+            args.push("--");
+            // opencode takes the initial prompt as a flag; claude and pi take
+            // it as a positional message.
+            if (kind === "opencode")
+                args.push("--prompt", text);
+            else
+                args.push(text);
+        }
+        Quickshell.execDetached(args);
     }
 
     // Asks the bar widget to toggle its agents menu (IPC / keybinds).

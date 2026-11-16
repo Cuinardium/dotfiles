@@ -24,10 +24,17 @@ Item {
     // List transitions; the panel turns them off until it has slid in.
     property alias animate: list.animate
 
+    // The apps hint is also used for the calc row in apps mode, so it lives in
+    // one place: `> agents` is the way into the agent picker from here.
+    readonly property string appsHint: "↵ open   ·   = calculator   ·   ; clipboard   ·   > agents"
+
     readonly property var hints: ({
-            apps: "↵ open   ·   = calculator   ·   ; clipboard",
+            apps: root.appsHint,
             calc: "↵ copy result   ·   ⌫ back to apps",
-            clipboard: "↵ copy   ·   ⌫ back to apps"
+            clipboard: "↵ copy   ·   ⌫ back to apps",
+            agents: AgentsLaunch.step === "prompt"
+                ? "↑↓ mode   ·   ↵ launch   ·   ⌫ back to projects"
+                : "↵ pick project (last one first)   ·   c|p|o <project>"
         })
 
     function focusInput(): void {
@@ -71,7 +78,7 @@ Item {
             Layout.topMargin: root.hintGap
             horizontalAlignment: Text.AlignHCenter
             // The calc row in apps mode copies instead of opening.
-            text: Launcher.mode === "apps" && list.currentItem?.key === "calc" ? "↵ copy result   ·   = calculator   ·   ; clipboard" : root.hints[Launcher.mode] ?? ""
+            text: Launcher.mode === "apps" && list.currentItem?.key === "calc" ? root.appsHint : root.hints[Launcher.mode] ?? ""
             color: Theme.on_surface_variant
             font.pointSize: Tokens.appearance.fontSize.smaller
             opacity: 0.8

@@ -10,19 +10,21 @@ import qs.style.motions
 Item {
     id: root
 
-    // "apps" | "calc" | "clipboard"
+    // "apps" | "calc" | "clipboard" | "agents"
     required property string mode
 
     readonly property bool chip: root.mode !== "apps"
     readonly property var icons: ({
             apps: "search",
             calc: "calculate",
-            clipboard: "content_paste"
+            clipboard: "content_paste",
+            agents: "smart_toy"
         })
     readonly property var labels: ({
             apps: "",
             calc: "Calc",
-            clipboard: "Clipboard"
+            clipboard: "Clipboard",
+            agents: "Agents"
         })
 
     readonly property int pad: Tokens.appearance.padding.normal
