@@ -28,7 +28,13 @@ Column {
                 icon: "power_settings_new",
                 action: Session.poweroff
             },
-        ]
+        ].concat(Session.canRebootToFirmware ? [
+            {
+                // Reboot into the UEFI/BIOS setup
+                icon: "developer_board",
+                action: Session.rebootToFirmware
+            },
+        ] : [])
 
         // ── Rectangle como raíz directa, sin Item wrapper ──────
         delegate: Rectangle {
