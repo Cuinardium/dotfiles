@@ -11,6 +11,9 @@ Singleton {
         precision: SystemClock.Minutes
     }
 
+    // Ticks once a minute; read it in a binding to refresh relative times.
+    readonly property date now: clock.date
+
     readonly property string date: {
         Qt.formatDateTime(clock.date, "ddd d MMM")
     }

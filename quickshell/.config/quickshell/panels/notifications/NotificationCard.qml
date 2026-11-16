@@ -5,14 +5,27 @@ import Quickshell.Services.Notifications
 import qs.style
 import qs.components
 
-// One notification card. Height is driven by inner content + 24px vertical padding.
-// Background color switches to error tint when urgency === Critical.
+// One notification card: header, body, actions, reply field and progress.
+// Height is driven by inner content + 24px vertical padding. Background
+// switches to an error tint when urgency === Critical. Swipe sideways (or the
+// close button) to dismiss; click the body to activate.
 Item {
     id: root
 
     required property Notification notification
+    // Toasts cap the body length; the panel shows everything.
+    property bool compact: false
+    readonly property alias replyOpen: reply.open
+
+    signal dismissed()
+    // Body clicked: the owner runs the default action / focuses the sender.
+    signal activated()
 
     readonly property bool isCritical: notification !== null && notification.urgency === NotificationUrgency.Critical
+    readonly property real progress: {
+        const value = root.notification?.hints?.value;
+        return typeof value === "number" ? Math.max(0, Math.min(100, value)) / 100 : -1;
+    }
 
     property real _heightFactor: 1.0
     implicitHeight: (inner.implicitHeight + 24) * _heightFactor
@@ -30,6 +43,7 @@ Item {
             swipeX = 0
             _lastDragX = 0
             _heightFactor = 1.0
+            reply.open = false
         }
     }
 
@@ -45,6 +59,11 @@ Item {
             : Qt.alpha(Theme.primary, 0.12)
     }
 
+    // Under the content so buttons and links take their own clicks first.
+    TapHandler {
+        onTapped: root.activated()
+    }
+
     // ── Content column ───────────────────────────────────────────────────────
     // Anchored left/right/top with 12px margins; bottom is left free so the
     // card's implicitHeight can grow with the content instead of clipping it.
@@ -58,84 +77,50 @@ Item {
         }
         spacing: 4
 
-        // ── Header row: [warning icon?] [app name ···] [✕] ─────────────────
-        RowLayout {
+        CardHeader {
             Layout.fillWidth: true
-            spacing: 6
+            notification: root.notification
+            isCritical: root.isCritical
+            onCloseClicked: root.swipeOut(1)
+        }
 
-            // Warning icon — only visible for Critical urgency
-            MaterialIcon {
-                visible: root.isCritical
-                text: "warning"
-                color: Theme.error
-                font.pointSize: Tokens.appearance.fontSize.small
-            }
+        CardBody {
+            Layout.fillWidth: true
+            notification: root.notification
+            compact: root.compact
+        }
 
-            // App name — elides if too long, turns red on Critical
-            StyledText {
-                Layout.fillWidth: true
-                text: root.notification ? root.notification.appName : ""
+        CardActions {
+            Layout.fillWidth: true
+            Layout.topMargin: 4
+            notification: root.notification
+            replyOpen: reply.open
+            onReplyToggled: reply.open = !reply.open
+        }
+
+        InlineReply {
+            id: reply
+            Layout.fillWidth: true
+            notification: root.notification
+            onCloseRequested: reply.open = false
+        }
+
+        // Download-style progress from the `value` hint.
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.topMargin: 4
+            Layout.preferredHeight: 3
+            visible: root.progress >= 0
+            radius: Tokens.appearance.rounding.full
+            color: Qt.alpha(Theme.primary, 0.2)
+
+            Rectangle {
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                width: parent.width * Math.max(0, root.progress)
+                radius: parent.radius
                 color: root.isCritical ? Theme.error : Theme.primary
-                font.pointSize: Tokens.appearance.fontSize.smaller
-                elide: Text.ElideRight
-            }
-
-            // Dismiss button — fixed 20×20 hit target wrapping the close icon
-            Item {
-                implicitWidth: 20
-                implicitHeight: 20
-
-                MaterialIcon {
-                    anchors.centerIn: parent
-                    text: "close"
-                    color: Theme.error
-                    font.pointSize: Tokens.appearance.fontSize.small
-                }
-
-                StateLayer {
-                    radius: Tokens.appearance.rounding.full
-                    onClicked: {
-                        swipeOutAnim.to = root.width * 1.5
-                        swipeOutAnim.start()
-                    }
-                }
-            }
-        }
-
-        // ── Summary — main notification title, always present ───────────────
-        StyledText {
-            Layout.fillWidth: true
-            text: root.notification ? root.notification.summary : ""
-            color: Theme.on_surface
-            font.pointSize: Tokens.appearance.fontSize.normal
-            wrapMode: Text.WordWrap
-        }
-
-        // ── Body — optional detail text, may contain HTML markup ────────────
-        StyledText {
-            Layout.fillWidth: true
-            visible: root.notification ? root.notification.body !== "" : false
-            text: root.notification ? root.notification.body : ""
-            color: Theme.on_surface_variant
-            font.pointSize: Tokens.appearance.fontSize.small
-            wrapMode: Text.WordWrap
-            textFormat: Text.StyledText  // allows <b>, <i>, links from the sender
-        }
-
-        // ── Actions — pill buttons, hidden when app sends no actions ─────────
-        // Flow wraps buttons to next line if they overflow the card width.
-        Flow {
-            Layout.fillWidth: true
-            visible: root.notification ? (root.notification.hasActionIcons && root.notification.actions.length > 0) : false
-            spacing: Tokens.appearance.spacing.smaller
-
-            Repeater {
-                model: root.notification ? root.notification.actions : null
-
-                NotificationActionButton {
-                    required property NotificationAction modelData
-                    action: modelData
-                }
             }
         }
     }
@@ -152,8 +137,7 @@ Item {
         onActiveChanged: {
             if (!active) {
                 if (Math.abs(root._lastDragX) > root.width * 0.35) {
-                    swipeOutAnim.to = root._lastDragX > 0 ? root.width * 1.5 : -root.width * 1.5
-                    swipeOutAnim.start()
+                    root.swipeOut(root._lastDragX > 0 ? 1 : -1)
                 } else {
                     snapBackAnim.start()
                 }
@@ -170,8 +154,6 @@ Item {
         easing.type: Easing.OutBack
         easing.overshoot: 0.8
     }
-
-    signal dismissed()
 
     NumberAnimation {
         id: swipeOutAnim
@@ -198,13 +180,22 @@ Item {
     Timer {
         id: dismissTimer
         repeat: false
-        onTriggered: {
-            swipeOutAnim.to = root.width * 1.5
-            swipeOutAnim.start()
-        }
+        onTriggered: root.swipeOut(1)
+    }
+
+    // direction: 1 = right, -1 = left
+    function swipeOut(direction) {
+        if (swipeOutAnim.running || collapseAnim.running)
+            return
+        swipeOutAnim.to = root.width * 1.5 * direction
+        swipeOutAnim.start()
     }
 
     function startDismiss(delay) {
+        if (delay <= 0) {
+            root.swipeOut(1)
+            return
+        }
         dismissTimer.interval = delay
         dismissTimer.start()
     }

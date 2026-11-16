@@ -47,4 +47,26 @@ Item {
             onClicked: ShellState.menus.notificationsOpen = !ShellState.menus.notificationsOpen
         }
     }
+
+    // Count badge once there's more than one; the beep already says "some".
+    Rectangle {
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.rightMargin: -2
+        anchors.topMargin: -2
+        visible: Notifications.count > 1
+        implicitWidth: Math.max(14, badgeLabel.implicitWidth + 6)
+        implicitHeight: 14
+        radius: Tokens.appearance.rounding.full
+        color: Theme.primary
+
+        StyledText {
+            id: badgeLabel
+            anchors.centerIn: parent
+            text: Notifications.count > 99 ? "99+" : Notifications.count
+            color: Theme.on_primary
+            font.pointSize: Tokens.appearance.fontSize.smaller - 3
+            font.weight: Font.DemiBold
+        }
+    }
 }

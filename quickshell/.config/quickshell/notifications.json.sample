@@ -1,0 +1,7 @@
+{
+    "rules": [
+        { "app": "agents", "toast": "brief" },
+        { "app": "opencode", "toast": "brief" },
+        { "app": "Hyprshot", "toast": "brief", "history": false }
+    ]
+}

@@ -1,67 +1,118 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
-import Quickshell.Services.Notifications;
+import Quickshell.Hyprland
+import Quickshell.Services.Notifications
 import qs
+import qs.services
+import qs.style
 import qs.style.motions
 
+// Stack of up to Toasts.maxVisible cards in the top-right corner, newest on
+// top. The window is a fixed column; the mask keeps clicks outside the cards
+// going to whatever is underneath.
 PanelWindow {
     id: toast
 
     anchors.top: true
     anchors.right: true
 
-    readonly property bool shouldShow: ShellState.currentNotification !== null && !ShellState.menus.notificationsOpen
-
-    // Holds the last non-null notification so the card keeps rendering it
-    // during the slide-out animation (currentNotification is nulled immediately on dismiss).
-    property Notification _lastNotification: null
-
-    Connections {
-        target: ShellState
-        function onCurrentNotificationChanged() {
-            if (ShellState.currentNotification !== null)
-                toast._lastNotification = ShellState.currentNotification
-        }
-    }
+    readonly property bool shouldShow: Toasts.toasts.length > 0 && !ShellState.menus.notificationsOpen
 
     property int cardWidth: 320
     property int cardMargin: 48
+    property int rightMargin: 24
 
     implicitWidth: cardWidth
-    implicitHeight: card.implicitHeight + cardMargin * 2
+    implicitHeight: Math.round(screen.height * 0.8)
 
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
-    visible: shouldShow || slider.x < cardWidth
+    // Stay up until the last card has slid out.
+    visible: shouldShow || list.count > 0 || list.removing
+    // Keyboard only while a reply field is open (the grab below delivers it).
+    focusable: Toasts.replying
+
+    mask: Region {
+        item: hitArea
+    }
+
+    HyprlandFocusGrab {
+        active: Toasts.replying && toast.visible
+        windows: [toast]
+        onCleared: Toasts.replying = false
+    }
 
     Item {
-        anchors.fill: parent
-        clip: true
+        id: hitArea
+        x: toast.cardMargin
+        y: toast.cardMargin
+        width: toast.cardWidth - toast.cardMargin - toast.rightMargin
+        height: Math.min(list.contentHeight, toast.height - toast.cardMargin)
+    }
 
-        Item {
-            id: slider
-            width: toast.cardWidth
-            height: parent.height
-            x: toast.shouldShow ? 0 : toast.cardWidth
+    ListView {
+        id: list
 
-            onXChanged: if (x >= toast.cardWidth && !toast.shouldShow) toast._lastNotification = null
+        property bool removing: false
 
-            Behavior on x {
-                Anim { id: slideAnim; type: Anim.DefaultSpatial }
+        x: toast.cardMargin
+        y: toast.cardMargin
+        width: toast.cardWidth - toast.cardMargin - toast.rightMargin
+        height: toast.height - toast.cardMargin
+        interactive: false
+        spacing: Tokens.appearance.spacing.smaller
+
+        // Over any card pauses every timer; the mask limits it to the cards.
+        HoverHandler {
+            onHoveredChanged: Toasts.hovered = hovered
+        }
+
+        model: ScriptModel {
+            values: toast.shouldShow ? Toasts.toasts : []
+        }
+
+        add: Transition {
+            ParallelAnimation {
+                Anim { property: "x"; from: list.width + toast.rightMargin; to: 0; type: Anim.DefaultSpatial }
+                Anim { property: "opacity"; from: 0; to: 1; type: Anim.StandardSmall }
             }
-
-            NotificationCard {
-                id: card
-                anchors {
-                    left: parent.left
-                    right: parent.right
-                    top: parent.top
-                    margins: toast.cardMargin
-                    rightMargin: 24
+        }
+        remove: Transition {
+            SequentialAnimation {
+                PropertyAction { target: list; property: "removing"; value: true }
+                ParallelAnimation {
+                    Anim { property: "x"; to: list.width + toast.rightMargin; type: Anim.Standard }
+                    Anim { property: "opacity"; to: 0; type: Anim.Standard }
                 }
-                notification: toast._lastNotification
-                onDismissed: ShellState.dismissToast()
+                PropertyAction { target: list; property: "removing"; value: false }
+            }
+        }
+        // Also finishes an add transition a quick burst interrupted, which
+        // would otherwise leave that card half faded or off to the side.
+        displaced: Transition {
+            ParallelAnimation {
+                Anim { property: "y"; type: Anim.DefaultSpatial }
+                Anim { property: "x"; to: 0; type: Anim.DefaultSpatial }
+                Anim { property: "opacity"; to: 1; type: Anim.StandardSmall }
+            }
+        }
+
+        delegate: NotificationCard {
+            id: card
+            required property Notification modelData
+            width: list.width
+            notification: modelData
+            compact: true
+
+            onActivated: {
+                Toasts.remove(card.modelData);
+                Notifications.activate(card.modelData);
+            }
+            onReplyOpenChanged: Toasts.replying = card.replyOpen
+            Component.onDestruction: {
+                if (card.replyOpen)
+                    Toasts.replying = false;
             }
         }
     }

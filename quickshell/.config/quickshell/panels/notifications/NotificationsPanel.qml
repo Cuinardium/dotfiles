@@ -36,14 +36,24 @@ PanelWindow {
         onCleared: ShellState.menus.notificationsOpen = false
     }
 
+    Connections {
+        target: ShellState.menus
+        function onNotificationsOpenChanged() {
+            if (ShellState.menus.notificationsOpen) {
+                content.reset()
+                keyRoot.forceActiveFocus()
+            }
+        }
+    }
+
     Item {
+        id: keyRoot
         anchors.fill: parent
         clip: true
         focus: true
 
         Keys.onEscapePressed: ShellState.menus.notificationsOpen = false
-        onVisibleChanged: if (ShellState.menus.notificationsOpen)
-            forceActiveFocus()
+        Keys.onPressed: event => content.handleKey(event)
 
         Item {
             id: slidingContainer
@@ -69,6 +79,7 @@ PanelWindow {
             }
 
             NotificationsPanelContent {
+                id: content
                 anchors.fill: parent
                 // Inset content past the flare curves so nothing bleeds outside the shape.
                 // Top/bottom match flareRadius (the diagonal zones at each end).
