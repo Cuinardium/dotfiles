@@ -14,7 +14,7 @@ Singleton {
         "android-studio":      { title: "Android Studio",            icon: "󰀴" },
         "jetbrains-idea":      { title: "IntelliJ IDEA",             icon: "" },
         "neovim":              { title: "Neovim",                    icon: "" },
-        "discord":             { title: "Discord",                   icon: "" },
+        "vesktop":             { title: "Discord",                   icon: "" },
         "mpv":                 { title: "MPV",                       icon: "" },
         "spotify":             { title: "Spotify",                   icon: "󰓇" },
         "libreoffice-base":    { title: "LibreOffice Base",          icon: "" },

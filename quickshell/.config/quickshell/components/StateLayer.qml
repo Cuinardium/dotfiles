@@ -14,12 +14,22 @@ Item {
     // --- Theming & Tokens ---
     property color effectColor: Theme.outline
     property int radius: Tokens.appearance.rounding.normal
+    property alias acceptedButtons: mouseArea.acceptedButtons
+    readonly property alias hovered: mouseArea.containsMouse
+    // Off for layers inside a scrolling view (a grid cell, a list row): the
+    // MouseArea would otherwise swallow the wheel and the view never scrolls.
+    property bool acceptsWheel: true
 
     // --- Forwarded Signals ---
     signal clicked(var mouse)
     signal pressed(var mouse)
     signal released(var mouse)
     signal wheeled(var wheel)
+
+    // Only the ripple needs clipping to the rounded shape (the hover layer has
+    // its own radius), so the offscreen mask layers exist only while a ripple
+    // is visible instead of permanently for every StateLayer in the shell.
+    readonly property bool _rippleVisible: ripple.opacity > 0
 
     // Visual Effects Container — clips hover and ripple to rounded shape
     Rectangle {
@@ -28,13 +38,13 @@ Item {
         radius: root.radius
         color: "black"
         opacity: 0
-        layer.enabled: true
+        layer.enabled: root._rippleVisible
     }
 
     Item {
         id: effectContainer
         anchors.fill: parent
-        layer.enabled: true
+        layer.enabled: root._rippleVisible
         layer.effect: MultiEffect {
             maskEnabled: true
             maskSource: maskRect
@@ -104,6 +114,10 @@ Item {
         }
 
         onWheel: wheel => {
+            if (!root.acceptsWheel) {
+                wheel.accepted = false;
+                return;
+            }
             root.wheeled(wheel);
         }
     }

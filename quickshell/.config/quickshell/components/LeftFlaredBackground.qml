@@ -1,8 +1,11 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Shapes
 import qs.style
 
-Canvas {
+// Panel glued to the left screen edge: flares into the edge at the top and
+// bottom, rounded corners on the right.
+Shape {
     id: background
     anchors.fill: parent
 
@@ -14,35 +17,49 @@ Canvas {
 
     // ---------------------
 
-    onWidthChanged: requestPaint()
-    onHeightChanged: requestPaint()
-    onEffectColorChanged: requestPaint()
+    readonly property real f: flareRadius
+    readonly property real r: cornerRadius
 
-    onPaint: {
-        var ctx = getContext("2d");
-        ctx.reset();
-        ctx.fillStyle = effectColor;
-        ctx.globalAlpha = alpha;
+    preferredRendererType: Shape.CurveRenderer
 
-        var w = width;
-        var h = height;
-        var f = flareRadius;
-        var r = cornerRadius;
+    ShapePath {
+        fillColor: Qt.alpha(background.effectColor, background.alpha)
+        strokeWidth: -1
 
-        ctx.beginPath();
+        startX: 0
+        startY: 0
 
-        // Your original math
-        ctx.moveTo(0, 0);
-        ctx.quadraticCurveTo(0, f, f, f);
-        ctx.lineTo(w - r, f);
-        ctx.arcTo(w, f, w, f + r, r);
-        ctx.lineTo(w, h - f - r);
-        ctx.arcTo(w, h - f, w - r, h - f, r);
-        ctx.lineTo(f, h - f);
-        ctx.quadraticCurveTo(0, h - f, 0, h);
-        ctx.lineTo(0, 0);
-
-        ctx.closePath();
-        ctx.fill();
+        // Top flare
+        PathQuad {
+            controlX: 0
+            controlY: background.f
+            x: background.f
+            y: background.f
+        }
+        PathLine { x: background.width - background.r; y: background.f }
+        // Top-right corner
+        PathArc {
+            x: background.width
+            y: background.f + background.r
+            radiusX: background.r
+            radiusY: background.r
+        }
+        PathLine { x: background.width; y: background.height - background.f - background.r }
+        // Bottom-right corner
+        PathArc {
+            x: background.width - background.r
+            y: background.height - background.f
+            radiusX: background.r
+            radiusY: background.r
+        }
+        PathLine { x: background.f; y: background.height - background.f }
+        // Bottom flare
+        PathQuad {
+            controlX: 0
+            controlY: background.height - background.f
+            x: 0
+            y: background.height
+        }
+        PathLine { x: 0; y: 0 }
     }
 }

@@ -1,8 +1,11 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Shapes
 import qs.style
 
-Canvas {
+// Panel glued to the bottom screen edge: flat bottom that flares out into the
+// edge on both sides, rounded top corners.
+Shape {
     id: background
     anchors.fill: parent
 
@@ -14,55 +17,54 @@ Canvas {
 
     // ---------------------
 
-    onWidthChanged: requestPaint()
-    onHeightChanged: requestPaint()
-    onEffectColorChanged: requestPaint()
+    readonly property real f: flareRadius
+    readonly property real r: cornerRadius
 
-    onPaint: {
-        var ctx = getContext("2d");
-        ctx.reset();
-        ctx.fillStyle = effectColor;
-        ctx.globalAlpha = alpha;
+    preferredRendererType: Shape.CurveRenderer
 
-        var w = width;
-        var h = height;
-        var f = flareRadius;
-        var r = cornerRadius;
-
-        ctx.beginPath();
+    ShapePath {
+        fillColor: Qt.alpha(background.effectColor, background.alpha)
+        strokeWidth: -1
 
         // Start at the absolute bottom-left
-        ctx.moveTo(0, h);
+        startX: 0
+        startY: background.height
 
-        // 1. Bottom-Left Flare
-        // Control point (f, h) forces it to start sideways along the bottom edge,
-        // smoothly curving upward to end perfectly vertical at (f, h - f)
-        ctx.quadraticCurveTo(f, h, f, h - f);
-
-        // 2. Left Edge
-        ctx.lineTo(f, r);
-
-        // 3. Top-Left Corner
-        ctx.arcTo(f, 0, f + r, 0, r);
-
-        // 4. Top Edge
-        ctx.lineTo(w - f - r, 0);
-
-        // 5. Top-Right Corner
-        ctx.arcTo(w - f, 0, w - f, r, r);
-
-        // 6. Right Edge
-        ctx.lineTo(w - f, h - f);
-
-        // 7. Bottom-Right Flare
-        // From straight down, control point (w - f, h) smoothly bends it
-        // sideways to lay flat against the bottom-right edge
-        ctx.quadraticCurveTo(w - f, h, w, h);
-
+        // 1. Bottom-left flare: leaves the bottom edge sideways and ends vertical
+        PathQuad {
+            controlX: background.f
+            controlY: background.height
+            x: background.f
+            y: background.height - background.f
+        }
+        // 2. Left edge
+        PathLine { x: background.f; y: background.r }
+        // 3. Top-left corner
+        PathArc {
+            x: background.f + background.r
+            y: 0
+            radiusX: background.r
+            radiusY: background.r
+        }
+        // 4. Top edge
+        PathLine { x: background.width - background.f - background.r; y: 0 }
+        // 5. Top-right corner
+        PathArc {
+            x: background.width - background.f
+            y: background.r
+            radiusX: background.r
+            radiusY: background.r
+        }
+        // 6. Right edge
+        PathLine { x: background.width - background.f; y: background.height - background.f }
+        // 7. Bottom-right flare: bends from vertical to lie flat on the bottom edge
+        PathQuad {
+            controlX: background.width - background.f
+            controlY: background.height
+            x: background.width
+            y: background.height
+        }
         // 8. Seal the bottom edge back to start
-        ctx.lineTo(0, h);
-
-        ctx.closePath();
-        ctx.fill();
+        PathLine { x: 0; y: background.height }
     }
 }

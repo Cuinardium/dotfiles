@@ -1,8 +1,11 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Shapes
 import qs.style
 
-Canvas {
+// Panel glued to the right screen edge: flares into the edge at the top and
+// bottom, rounded corners on the left.
+Shape {
     id: background
     anchors.fill: parent
 
@@ -14,34 +17,51 @@ Canvas {
 
     // ---------------------
 
-    onWidthChanged: requestPaint()
-    onHeightChanged: requestPaint()
-    onEffectColorChanged: requestPaint()
+    readonly property real f: flareRadius
+    readonly property real r: cornerRadius
 
-    onPaint: {
-        var ctx = getContext("2d");
-        ctx.reset();
-        ctx.fillStyle = effectColor;
-        ctx.globalAlpha = alpha;
+    preferredRendererType: Shape.CurveRenderer
 
-        var w = width;
-        var h = height;
-        var f = flareRadius;
-        var r = cornerRadius;
+    ShapePath {
+        fillColor: Qt.alpha(background.effectColor, background.alpha)
+        strokeWidth: -1
 
-        ctx.beginPath();
+        startX: background.width
+        startY: 0
 
-        ctx.moveTo(w, 0);
-        ctx.quadraticCurveTo(w, f, w - f, f);
-        ctx.lineTo(r, f);
-        ctx.arcTo(0, f, 0, f + r, r);
-        ctx.lineTo(0, h - f - r);
-        ctx.arcTo(0, h - f, r, h - f, r);
-        ctx.lineTo(w - f, h - f);
-        ctx.quadraticCurveTo(w, h - f, w, h);
-        ctx.lineTo(w, 0);
-
-        ctx.closePath();
-        ctx.fill();
+        // Top flare
+        PathQuad {
+            controlX: background.width
+            controlY: background.f
+            x: background.width - background.f
+            y: background.f
+        }
+        PathLine { x: background.r; y: background.f }
+        // Top-left corner (path runs counter-clockwise on this side)
+        PathArc {
+            x: 0
+            y: background.f + background.r
+            radiusX: background.r
+            radiusY: background.r
+            direction: PathArc.Counterclockwise
+        }
+        PathLine { x: 0; y: background.height - background.f - background.r }
+        // Bottom-left corner
+        PathArc {
+            x: background.r
+            y: background.height - background.f
+            radiusX: background.r
+            radiusY: background.r
+            direction: PathArc.Counterclockwise
+        }
+        PathLine { x: background.width - background.f; y: background.height - background.f }
+        // Bottom flare
+        PathQuad {
+            controlX: background.width
+            controlY: background.height - background.f
+            x: background.width
+            y: background.height
+        }
+        PathLine { x: background.width; y: 0 }
     }
 }
