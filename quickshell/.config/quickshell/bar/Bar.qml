@@ -51,8 +51,10 @@ Scope {
 
             Loader {
                 anchors.fill: parent
-                anchors.leftMargin: Tokens.appearance.padding.larger
-                anchors.rightMargin: Tokens.appearance.padding.larger
+                // Matches Hyprland's gaps_out (left/right = 10) so the outer pills
+                // line up with the window borders.
+                anchors.leftMargin: Tokens.appearance.padding.normal
+                anchors.rightMargin: Tokens.appearance.padding.normal
 
                 sourceComponent: isPrimary ? primaryBarContent : secondaryBarContent
                 property var monitorBridge: bar.hyprland_monitor
@@ -74,7 +76,6 @@ Scope {
 
             RowLayout {
                 anchors.left: parent.left
-                anchors.leftMargin: Tokens.appearance.padding.small
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Tokens.appearance.spacing.larger
 
@@ -100,12 +101,12 @@ Scope {
             }
 
             RowLayout {
-                anchors.rightMargin: Tokens.appearance.padding.small
                 anchors.right: parent.right
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
                 spacing: Tokens.appearance.spacing.small
 
+                PrivacyWidget {}
                 ConnectivityWidget {}
                 NotificationButton {}
                 ClockWidget {}
@@ -123,14 +124,12 @@ Scope {
 
             WorkspacesWidget {
                 anchors.left: parent.left
-                anchors.leftMargin: Tokens.appearance.padding.medium
                 anchors.verticalCenter: parent.verticalCenter
                 monitor: secondaryRoot.localMonitor
             }
 
             ClockWidget {
                 showDate: false
-                anchors.rightMargin: Tokens.appearance.padding.large
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
             }

@@ -21,4 +21,8 @@ Scope {
     Shortcuts {
         id: shortcuts
     }
+
+    Ipc {
+        id: ipc
+    }
 }

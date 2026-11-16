@@ -1,7 +1,6 @@
 pragma Singleton
 import QtQuick
 import Quickshell
-import Quickshell.Services.Notifications
 
 Singleton {
     id: root
@@ -12,30 +11,14 @@ Singleton {
         property bool powerMenu: false
         property bool runMenu: false
         property bool notificationsOpen: false
+        property bool quickSettings: false
+        property bool wallpaper: false
+        property bool slideshow: false
+        // Feed tab to select on the picker's next open ("" = current folder).
+        property string wallpaperFeed: ""
     }
 
-    property Notification currentNotification: null
-    property bool _autoDismissToast: false
-
-    function showToast(notification, autoDismiss) {
-        // dismiss previous before replacing — otherwise timer fires on new one and old one is never dismissed
-        if (_autoDismissToast && currentNotification) currentNotification.dismiss()
-        currentNotification = notification
-        _autoDismissToast = autoDismiss ?? false
-        toastTimer.restart()
-    }
-
-    function dismissToast() {
-        if (_autoDismissToast && currentNotification) currentNotification.dismiss()
-        currentNotification = null
-        _autoDismissToast = false
-        toastTimer.stop()
-    }
-
-    Timer {
-        id: toastTimer
-        interval: 5000
-        repeat: false
-        onTriggered: root.dismissToast()
-    }
+    // Quick settings sub-page ("wifi" | "bluetooth") to show on the next open;
+    // the panel consumes it and resets it.
+    property string quickSettingsPage: ""
 }
