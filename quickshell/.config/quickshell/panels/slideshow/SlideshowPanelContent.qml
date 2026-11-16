@@ -262,13 +262,16 @@ Item {
 
         // --- feeds and options ---
 
-        FeedTabs {
+        TabStrip {
             id: tabs
             Layout.fillWidth: true
             Layout.preferredHeight: implicitHeight
-            names: root.feedNames
+            tabs: root.feedNames
             current: root.feedName
             animate: root.animate
+            // Opening a feed twice is allowed; the dot makes it a choice, not
+            // a surprise.
+            dotFor: name => Slideshow.openCount(name) > 0 || Slideshow.starting.some(p => p.feed === name)
             // Dimmed while the keys drive the cards.
             opacity: root.area === "feeds" ? 1 : 0.55
             onPicked: name => {

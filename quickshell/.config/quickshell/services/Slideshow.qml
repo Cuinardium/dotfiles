@@ -175,7 +175,7 @@ Singleton {
         onExited: exitCode => {
             const list = exitCode === 0 ? root._parse(feedsOut.text, "feeds") : null;
             if (list) {
-                // feeds.toml rarely changes: don't rebuild FeedTabs on open.
+                // feeds.toml rarely changes: don't rebuild the feed tabs on open.
                 if (feedsOut.text !== root._feedsText) {
                     root._feedsText = feedsOut.text;
                     root.feeds = list;

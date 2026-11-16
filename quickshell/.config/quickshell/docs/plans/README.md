@@ -54,8 +54,9 @@ repeat them.
   `Anim.StandardSmall` / `expressiveFastEffects`.
 - Text/icon swaps: `SwapMotion`. Attention: `BeepMotion` (keep it; it's part of
   the identity). Busy: the scale pulse used in `VocalinuxWidget`.
-- Selection highlights slide between items (like
-  `WorkspaceSlidingBackground`) instead of snapping.
+- Selection highlights slide between items instead of snapping:
+  `components/SlidingPill`, used by `TabStrip` (scrolling tabs) and
+  `ChipGroup` (choices; `filled` for a segmented control).
 
 ### Interaction
 - `HyprlandFocusGrab` closes a panel on outside click; `Esc` closes (a panel

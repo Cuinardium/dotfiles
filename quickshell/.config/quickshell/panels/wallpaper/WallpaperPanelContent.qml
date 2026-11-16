@@ -525,265 +525,36 @@ Item {
         spacing: Tokens.appearance.spacing.small
 
         // --- folder tabs ---------------------------------------------------
-        // A plain Flickable + Row instead of a ListView: a ListView resets its
-        // currentIndex and scroll whenever its model array is replaced, which
-        // happened on every listing and every image a fetch brought in, and
-        // left the pill on one tab and the highlighted label on another. Here
-        // both read root.folderKey, and the delegates only rebuild when the set
-        // of tabs changes (folderTabs/feedTabs).
-        Item {
-            id: tabStrip
+        // Library folders, then feeds. Tracked by key: `sources` is rebuilt on
+        // every listing and every image a fetch brings in, while the tab set
+        // (folderTabs/feedTabs) only changes when tabs come or go.
+        TabStrip {
             Layout.fillWidth: true
             Layout.preferredHeight: 36
             Layout.maximumHeight: 36
-
-            readonly property bool overflowing: tabRow.width > tabFlick.width + 1
-            // How far the edges fade when there's more to scroll to.
-            readonly property real fadeWidth: 36
-
-            // The selected tab's item, found by key: no index can go stale.
-            readonly property Item currentTab: {
-                const key = root.folderKey;
-                const kids = tabRow.children;
-                for (let i = 0; i < kids.length; i++) {
-                    if (kids[i].tabKey === key)
-                        return kids[i];
-                }
-                return null;
+            tabs: root.folderTabs.concat(root.feedTabs)
+            separatorBefore: root.folderTabs.length
+            current: root.folderKey
+            animate: root.open
+            labelFor: key => key.slice(key.indexOf(":") + 1)
+            iconFor: key => {
+                if (!key.startsWith("feed:"))
+                    return null;
+                const fetching = Wallpapers.isFetching(key.slice(5));
+                return { name: fetching ? "cloud_download" : "cloud", filled: fetching, active: fetching };
             }
-
-            // Brings the selected tab into view, clear of the faded edges.
-            function reveal(animate: bool): void {
-                const t = tabStrip.currentTab;
-                if (!t)
-                    return;
-                const max = Math.max(0, tabRow.width - tabFlick.width);
-                const from = tabScroll.running ? tabScroll.to : tabFlick.contentX;
-                let x = from;
-                if (t.x - tabStrip.fadeWidth < x)
-                    x = t.x - tabStrip.fadeWidth;
-                else if (t.x + t.width + tabStrip.fadeWidth > x + tabFlick.width)
-                    x = t.x + t.width + tabStrip.fadeWidth - tabFlick.width;
-                x = Math.max(0, Math.min(x, max));
-                if (x === from)
-                    return;
-                tabScroll.stop();
-                if (animate && root.open) {
-                    tabScroll.to = x;
-                    tabScroll.start();
-                } else {
-                    tabFlick.contentX = x;
-                }
+            // A fetch on this feed, visible from any tab: what landed so far,
+            // with a sweep while it waits on the rest.
+            progressFor: key => {
+                if (!key.startsWith("feed:"))
+                    return null;
+                const name = key.slice(5);
+                const p = Wallpapers.fetchProgress[name] ?? null;
+                return { running: Wallpapers.isFetching(name), progress: p && p.asked > 0 ? p.got / p.asked : 0 };
             }
-
-            onCurrentTabChanged: Qt.callLater(tabStrip.reveal, true)
-            onWidthChanged: Qt.callLater(tabStrip.reveal, false)
-
-            Flickable {
-                id: tabFlick
-                anchors.fill: parent
-                contentWidth: tabRow.width
-                contentHeight: height
-                flickableDirection: Flickable.HorizontalFlick
-                boundsBehavior: Flickable.StopAtBounds
-                // Wheel and keys scroll it (WheelHandler below, reveal());
-                // dragging would only fight the tabs' clicks.
-                interactive: false
-                clip: true
-
-                onContentWidthChanged: Qt.callLater(tabStrip.reveal, false)
-
-                // Fade whichever edge has tabs hidden past it.
-                layer.enabled: tabStrip.overflowing
-                layer.effect: MultiEffect {
-                    maskEnabled: true
-                    maskSource: tabFade
-                }
-
-                Anim {
-                    id: tabScroll
-                    target: tabFlick
-                    property: "contentX"
-                    type: Anim.Standard
-                }
-
-                // Slides between tabs. Positioned from the same key the labels
-                // read, so the two can't disagree.
-                Rectangle {
-                    id: pill
-                    readonly property Item tab: tabStrip.currentTab
-                    // No slide in from wherever it last was when it (re)appears.
-                    property bool animate: false
-
-                    visible: pill.tab !== null
-                    x: pill.tab?.x ?? 0
-                    width: pill.tab?.width ?? 0
-                    height: tabStrip.height
-                    radius: Tokens.appearance.rounding.full
-                    color: Qt.alpha(Theme.primary, 0.18)
-
-                    onTabChanged: {
-                        if (!pill.tab)
-                            pill.animate = false;
-                        else if (!pill.animate)
-                            Qt.callLater(() => pill.animate = pill.tab !== null);
-                    }
-
-                    Behavior on x {
-                        enabled: pill.animate
-                        Anim { type: Anim.FastSpatial }
-                    }
-                    Behavior on width {
-                        enabled: pill.animate
-                        Anim { type: Anim.FastSpatial }
-                    }
-                }
-
-                Row {
-                    id: tabRow
-                    height: tabStrip.height
-                    spacing: Tokens.appearance.spacing.smaller
-
-                    Repeater {
-                        model: root.folderTabs
-                        delegate: tabDelegate
-                    }
-
-                    // Library folders on one side, feeds on the other.
-                    Rectangle {
-                        visible: root.folderTabs.length > 0 && root.feedTabs.length > 0
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 1
-                        height: 16
-                        color: Qt.alpha(Theme.on_surface_variant, 0.3)
-                    }
-
-                    Repeater {
-                        model: root.feedTabs
-                        delegate: tabDelegate
-                    }
-                }
-            }
-
-            Rectangle {
-                id: tabFade
-                anchors.fill: tabFlick
-                visible: false
-                layer.enabled: true
-
-                readonly property real edge: Math.min(tabStrip.fadeWidth, width / 4) / Math.max(width, 1)
-
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop {
-                        position: 0
-                        color: tabFlick.contentX <= 0.5 ? "black" : "transparent"
-                    }
-                    GradientStop { position: tabFade.edge; color: "black" }
-                    GradientStop { position: 1 - tabFade.edge; color: "black" }
-                    GradientStop {
-                        position: 1
-                        color: tabFlick.contentX >= tabRow.width - tabFlick.width - 0.5 ? "black" : "transparent"
-                    }
-                }
-            }
-
-            // Vertical wheels scroll the strip sideways too.
-            WheelHandler {
-                target: null
-                enabled: tabStrip.overflowing
-                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                onWheel: event => {
-                    const pixel = event.pixelDelta.x || event.pixelDelta.y;
-                    const delta = pixel !== 0 ? pixel : (event.angleDelta.x || event.angleDelta.y) / 2;
-                    const max = Math.max(0, tabRow.width - tabFlick.width);
-                    tabScroll.stop();
-                    tabFlick.contentX = Math.max(0, Math.min(tabFlick.contentX - delta, max));
-                    event.accepted = true;
-                }
-            }
-
-            Component {
-                id: tabDelegate
-
-                Item {
-                    id: tab
-                    required property string modelData
-                    readonly property string tabKey: tab.modelData
-                    readonly property bool feed: tab.tabKey.startsWith("feed:")
-                    readonly property string name: tab.tabKey.slice(tab.tabKey.indexOf(":") + 1)
-                    readonly property bool current: tab.tabKey === root.folderKey
-                    readonly property bool fetching: tab.feed && Wallpapers.isFetching(tab.name)
-                    readonly property var progress: tab.feed ? Wallpapers.fetchProgress[tab.name] ?? null : null
-
-                    // Sized for the bold label, so selecting a tab doesn't
-                    // nudge the ones after it.
-                    width: tabLabel.width + 2 * Tokens.appearance.padding.larger
-                    height: tabStrip.height
-
-                    TextMetrics {
-                        id: boldName
-                        text: tab.name
-                        font.family: nameText.font.family
-                        font.pointSize: nameText.font.pointSize
-                        font.weight: Font.DemiBold
-                    }
-
-                    Row {
-                        id: tabLabel
-                        anchors.centerIn: parent
-                        width: (tabIcon.visible ? tabIcon.implicitWidth + spacing : 0) + Math.ceil(boldName.advanceWidth)
-                        spacing: 4
-
-                        MaterialIcon {
-                            id: tabIcon
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: tab.feed
-                            text: tab.fetching ? "cloud_download" : "cloud"
-                            fill: tab.fetching ? 1 : 0
-                            color: tab.current || tab.fetching ? Theme.primary : Theme.on_surface_variant
-                            font.pointSize: Tokens.appearance.fontSize.small
-                        }
-                        StyledText {
-                            id: nameText
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: Math.ceil(boldName.advanceWidth)
-                            horizontalAlignment: Text.AlignHCenter
-                            text: tab.name
-                            color: tab.current ? Theme.primary : Theme.on_surface_variant
-                            font.pointSize: Tokens.appearance.fontSize.small
-                            font.weight: tab.current ? Font.DemiBold : Font.Normal
-                        }
-                    }
-
-                    // A fetch on this feed, visible from any tab: what landed
-                    // so far, with a sweep while it waits on the rest.
-                    FetchBar {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        anchors.bottom: parent.bottom
-                        anchors.bottomMargin: 4
-                        width: tabLabel.width
-                        height: 3
-                        running: tab.fetching
-                        progress: tab.progress && tab.progress.asked > 0 ? tab.progress.got / tab.progress.asked : 0
-                        opacity: tab.fetching ? 1 : 0
-                        visible: opacity > 0
-
-                        Behavior on opacity {
-                            Anim { type: Anim.StandardSmall }
-                        }
-                    }
-
-                    StateLayer {
-                        radius: Tokens.appearance.rounding.full
-                        effectColor: Theme.primary
-                        acceptsWheel: false
-                        onClicked: {
-                            root.folderKey = tab.tabKey;
-                            root.forceActiveFocus();
-                        }
-                    }
-                }
+            onPicked: key => {
+                root.folderKey = key;
+                root.forceActiveFocus();
             }
         }
 
@@ -1354,77 +1125,13 @@ Item {
             }
 
             // Target selector (segmented)
-            Rectangle {
+            ChipGroup {
                 visible: root.targets.length > 1
                 Layout.fillHeight: true
-                Layout.preferredWidth: targetRow.implicitWidth + 8
-                radius: Tokens.appearance.rounding.full
-                color: Qt.alpha(Theme.primary, 0.12)
-
-                Rectangle {
-                    id: targetHighlight
-                    readonly property Item current: targetRow.children[root.targetIndex] ?? null
-                    x: 4 + (targetHighlight.current?.x ?? 0)
-                    y: 4
-                    width: targetHighlight.current?.width ?? 0
-                    height: parent.height - 8
-                    radius: Tokens.appearance.rounding.full
-                    color: Theme.primary
-
-                    Behavior on x {
-                        Anim { type: Anim.FastSpatial }
-                    }
-                    Behavior on width {
-                        Anim { type: Anim.FastSpatial }
-                    }
-                }
-
-                Row {
-                    id: targetRow
-                    x: 4
-                    anchors.verticalCenter: parent.verticalCenter
-                    height: parent.height - 8
-
-                    Repeater {
-                        model: root.targets
-
-                        Item {
-                            id: targetItem
-                            required property var modelData
-                            required property int index
-                            readonly property bool active: targetItem.index === root.targetIndex
-
-                            width: targetContent.implicitWidth + 2 * Tokens.appearance.padding.larger
-                            height: targetRow.height
-
-                            Row {
-                                id: targetContent
-                                anchors.centerIn: parent
-                                spacing: 6
-
-                                MaterialIcon {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: targetItem.modelData.icon
-                                    fill: targetItem.active ? 1 : 0
-                                    color: targetItem.active ? Theme.on_primary : Theme.on_surface_variant
-                                    font.pointSize: Tokens.appearance.fontSize.normal
-                                }
-                                StyledText {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: targetItem.modelData.label
-                                    color: targetItem.active ? Theme.on_primary : Theme.on_surface_variant
-                                    font.pointSize: Tokens.appearance.fontSize.small
-                                }
-                            }
-
-                            StateLayer {
-                                radius: Tokens.appearance.rounding.full
-                                effectColor: Theme.primary
-                                onClicked: root.targetIndex = targetItem.index
-                            }
-                        }
-                    }
-                }
+                filled: true
+                options: root.targets
+                current: root.target.label
+                onPicked: label => root.targetIndex = root.targets.findIndex(t => t.label === label)
             }
 
             // Keep: copy the selected feed image into the library.
