@@ -109,20 +109,64 @@ focused on the second monitor therefore destroys the layout of the agent windows
 If `agents_monitor` is `nil` or the output is unplugged, it degrades to the plain
 Hyprland behaviour instead of doing nothing.
 
+## Agent state: window tags
+
+Agents (Claude Code, OpenCode, pi) run in kitty windows of class `agent`, started by
+`agent-launch <claude|opencode|pi> [dir] [-- args]` (the zsh `claude`/`opencode`/`pi`
+functions and the bar's "New agent" entries call it). Their state lives in Hyprland
+window tags, which the Quickshell bar reads:
+
+| Tag | Set by |
+|---|---|
+| `agent-kind:<kind>*` | `agent-kind <kind>` rules in `rules.lua` (from the title); `agent-launch` also sets it static |
+| `agent-dir:<path>` | `agent-launch` |
+| `agent-state:working\|waiting\|done\|error` | `agent-signal` (one at a time) |
+| `urgent*` | `agent-signal`, when the window isn't focused; the `clear urgent` rule drops it on focus |
+
+`agent-signal <state>` is the one entry point the agents' hooks call: Claude's
+`settings.json` hooks, pi's `pi-notifier.ts`, OpenCode's `plugins/agent-signal`. It
+finds the window by title (`$AGENT_TITLE` / `Claude-<id>` / `Pi-<id>`), by OpenCode
+session title (`--session-title`; OpenCode plugins run in the shared `opencode serve`,
+not in the window's process tree), or by pid ancestry, then emits the custom event
+`agent-state` so the bar refreshes.
+
+Tag gotchas (0.56): dispatch tags are literal (`-urgent` does not remove `urgent*`), but a
+rule's `tag = "-urgent"` effect and `match.tag = "urgent"` both cover `urgent*`. Rule
+`title` patterns must match the **whole** title (`"Claude-.*"`, not `"^Claude-"`). Tag text
+may contain spaces and `/`. Drive the bar by hand with
+`hyprctl dispatch "hl.dsp.window.tag({window = 'address:0x…', tag = '+agent-state:waiting'})"`
+plus `hyprctl dispatch "hl.dsp.event('agent-state')"`.
+
 ## Wallpaper
 
-`scripts/randomize-wallpaper.sh` (at `hyprland.start`, and on `SUPER + SHIFT + W`) picks
-an image from `~/Pictures/wallpapers/rotation` — never the one already on screen — applies
-it to every monitor and re-themes the desktop with `set-theme`. Pass a directory as `$1`
-to rotate over something else.
+Everything goes through `wallpaper` (`scripts/.local/bin/wallpaper`, `wallpaper help`):
+the binds, autostart and the Quickshell picker (`SUPER + CTRL + W`).
 
-`~/.config/hypr/hyprpaper.conf` is **generated, not versioned**: the script rewrites it
-from the live monitor list right before starting hyprpaper. hyprpaper has no wildcard
-monitor, so a stale entry silently leaves that output without a wallpaper — that is why
-the config is derived instead of hand-edited. Editing it by hand does nothing, the next
-session overwrites it.
+| Bind | Action |
+|---|---|
+| `SUPER + CTRL + W` | open the picker |
+| `SUPER + SHIFT + W` | `wallpaper random --per-orientation` (from `~/Pictures/wallpapers/rotation`) |
+| `SUPER + SHIFT + F` | `wallpaper feed walls` (slideshow feed) |
+| `SUPER + CTRL + D` | `wallpaper feed walls --prompt` |
+| `SUPER + CTRL + ALT + S` | `wallpaper keep`: save the feed image on screen into `rotation/` |
 
-If hyprpaper is already running the script hot-swaps over its IPC (`~0.1s`). Otherwise it
-writes the config and starts hyprpaper itself, so the first image drawn is already the
-chosen one instead of a leftover (`~0.4s` to first wallpaper on this machine). That is
-also why `hyprpaper` is no longer in `autostart.lua`.
+Feeds are the slideshow daemon's, used as its socket API documents (one-shot
+`take`, lease released after the copy). The picker takes images into
+`~/.cache/wallpaper/feed/<feed>/` without applying them; `wallpaper fetch <feed>`
+does the same from a terminal. Nothing is applied until you pick one.
+
+At `hyprland.start` it picks a random one per orientation, falling back to
+`wallpaper restore` (the last ones) if that fails.
+
+`~/.config/hypr/hyprpaper.conf` is the **single source of truth** and is not
+versioned: every apply rewrites it and then hot-swaps over hyprpaper's IPC, so it
+always matches what is on screen, and a cold `hyprpaper` start comes up on it by
+itself. `wallpaper state` reads it back as JSON. Don't edit it by hand.
+
+If hyprpaper isn't running, `wallpaper` writes the config first and then starts
+it, so the first image drawn is already the chosen one. That is why `hyprpaper`
+is not in `autostart.lua`.
+
+The theme (`set-theme`) follows the **primary monitor's** image (Quickshell's
+`machine.json` `primaryScreen`, or `$WALLPAPER_PRIMARY`): an apply that changes it
+re-themes, one that only touches other monitors doesn't.

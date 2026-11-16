@@ -13,6 +13,8 @@ hl.bind(mainMod .. "+ P",       hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + SHIFT + T", hl.dsp.window.set_prop({ prop = "opaque", value = "toggle" }))
 hl.bind(mainMod .. "+ F",       hl.dsp.window.fullscreen(0))
 hl.bind(mainMod .. "+ Q",       hl.dsp.global("quickshell:toggle-power-menu"))
+hl.bind(mainMod .. "+ N",       hl.dsp.global("quickshell:toggle-notifications"))
+hl.bind(mainMod .. "+ SHIFT + N", hl.dsp.global("quickshell:clear-notifications"))
 
 --------------------------
 ----     PROGRAMS     ----
@@ -24,7 +26,7 @@ hl.bind(mainMod .. "+ M",            hl.dsp.exec_cmd(p.musicterm))
 hl.bind(mainMod .. "+ space",        hl.dsp.global('quickshell:toggle-run-menu'))
 hl.bind(mainMod .. "+ B",            hl.dsp.exec_cmd(p.browser))
 hl.bind(mainMod .. "+ O",            hl.dsp.exec_cmd(p.notes))
-hl.bind(mainMod .. "+ V",            hl.dsp.exec_cmd(p.terminal .. ' --class="clipse" -e clipse'))
+hl.bind(mainMod .. "+ V",            hl.dsp.global('quickshell:toggle-clipboard'))
 
 --------------------------
 ----    NAVIGATION    ----
@@ -126,13 +128,30 @@ hl.bind(mainMod .. "+ SHIFT + A", hl.dsp.window.move({ workspace = "special:" ..
 --------------------------
 ----    WALLPAPER     ----
 --------------------------
-local scriptPath = "/home/cuini/.config/hypr/scripts/"
+-- Todo pasa por `wallpaper` (scripts/.local/bin): registra en hyprpaper.conf y
+-- re-tematiza cuando cambia la imagen del monitor principal.
+local wallpaper = "/home/cuini/.local/bin/wallpaper"
 
-hl.bind(mainMod .. "+ SHIFT + W", hl.dsp.exec_cmd(scriptPath .. 'randomize-wallpaper.sh "/home/cuini/Pictures/wallpapers/rotation/"'))
-hl.bind(mainMod .. "+ SHIFT + F", hl.dsp.exec_cmd(scriptPath .. 'fetch-wallpaper.sh "https://wallhaven.cc/search?categories=110&purity=100&sorting=random&order=desc&ai_art_filter=1"'))
-hl.bind(mainMod .. "+ CTRL + ALT + S", hl.dsp.exec_cmd(scriptPath .. "save-wallpaper.sh"))
-hl.bind(mainMod .. "+ SHIFT + CTRL + ALT + A", hl.dsp.exec_cmd(scriptPath .. "adapt-wallpaper.sh"))
-hl.bind(mainMod .. "+ SHIFT + CTRL + ALT + U", hl.dsp.exec_cmd(scriptPath .. "unadapt-wallpaper.sh"))
+hl.bind(mainMod .. "+ CTRL + W",         hl.dsp.global("quickshell:toggle-wallpaper"))
+hl.bind(mainMod .. "+ SHIFT + W",        hl.dsp.exec_cmd(wallpaper .. " random --per-orientation"))
+hl.bind(mainMod .. "+ SHIFT + F",        hl.dsp.exec_cmd(wallpaper .. " feed walls"))
+hl.bind(mainMod .. "+ CTRL + D",         hl.dsp.exec_cmd(wallpaper .. " feed walls --prompt"))
+-- guarda en rotation/ la imagen del feed que está de fondo
+hl.bind(mainMod .. "+ CTRL + ALT + S",   hl.dsp.exec_cmd(wallpaper .. " keep"))
+
+--------------------------
+----    SLIDESHOW     ----
+--------------------------
+-- Ventana de imágenes que rota sola, y fondo de pantalla, desde feeds de
+-- ~/.config/slideshow/feeds.toml. Los dos consumidores comparten el pool.
+local slideshow = "/home/cuini/.local/bin/slideshow"
+
+-- picker: panel de Quickshell (`slideshow pick` lo abre también, con wofi de fallback)
+hl.bind(mainMod .. "+ CTRL + S",         hl.dsp.global("quickshell:toggle-slideshow"))
+hl.bind(mainMod .. "+ CTRL + N",         hl.dsp.exec_cmd(slideshow .. " next"))
+hl.bind(mainMod .. "+ CTRL + SHIFT + S", hl.dsp.exec_cmd(slideshow .. " stop --all"))
+hl.bind(mainMod .. "+ CTRL + K",         hl.dsp.exec_cmd(slideshow .. " keep"))
+-- el fondo desde feeds va por `wallpaper feed` (sección WALLPAPER)
 
 --------------------------
 ----    MULTIMEDIA    ----
