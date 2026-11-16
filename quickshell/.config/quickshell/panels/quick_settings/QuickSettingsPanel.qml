@@ -1,0 +1,267 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Quickshell
+import Quickshell.Hyprland
+
+import qs
+import qs.components
+import qs.services
+import qs.style
+import qs.style.motions
+
+// Floating card dropping down from under the connectivity pill. Not
+// edge-attached: the bar's zone keeps it off the screen edge, so flares would
+// end in mid-air.
+PanelWindow {
+    id: panel
+
+    screen: Quickshell.screens[0]
+
+    anchors.top: true
+    anchors.right: true
+    margins.right: Tokens.appearance.padding.larger
+    margins.top: Tokens.appearance.padding.smaller
+
+    // Respects the bar's zone (so it opens below it) without reserving one.
+    exclusionMode: ExclusionMode.Normal
+    exclusiveZone: 0
+
+    readonly property bool open: ShellState.menus.quickSettings
+
+    readonly property int padding: Tokens.appearance.padding.normal
+    readonly property int totalWidth: 320
+    readonly property int maxHeight: Math.round(screen.height * 0.7)
+    // How far the card travels while dropping in.
+    readonly property int dropDistance: 16
+
+    // "main" | "wifi" | "bluetooth"
+    property string page: "main"
+    // The last sub-page stays loaded while it slides back out.
+    property string subPage: ""
+
+    readonly property real pageHeight: panel.page === "main" ? mainPage.implicitHeight : (subLoader.item?.implicitHeight ?? 0)
+    property real bodyHeight: Math.min(panel.pageHeight, panel.maxHeight - panel.padding * 2)
+
+    // Content changes resize the card; opening doesn't (it starts at size).
+    Behavior on bodyHeight {
+        enabled: panel.open && card.opacity === 1
+        Anim { type: Anim.DefaultSpatial }
+    }
+
+    readonly property bool isVisibleOrAnimating: panel.open || card.opacity > 0
+
+    implicitWidth: panel.totalWidth
+    implicitHeight: panel.maxHeight
+    focusable: true
+    visible: panel.isVisibleOrAnimating
+    color: "transparent"
+
+    // Clicks below the card go through to whatever is under it (and count as
+    // outside for the grab).
+    mask: Region {
+        item: card
+    }
+
+    // Context menu shared by every row; owned here so it can join the grab.
+    property bool menuOpen: false
+    property var menuHandler: null
+
+    // `menuHandle` (a tray item's dbusmenu) replaces `rows`; its entries trigger
+    // themselves, so it needs no handler.
+    function showMenu(item: Item, x: real, y: real, rows: var, handler: var, menuHandle: var): void {
+        panel.menuOpen = false;
+        if (rows.length === 0 && !menuHandle)
+            return;
+        contextMenu.anchorItem = item;
+        contextMenu.anchorX = x;
+        contextMenu.anchorY = y;
+        contextMenu.rows = rows;
+        contextMenu.menuHandle = menuHandle ?? null;
+        panel.menuHandler = handler;
+        panel.menuOpen = true;
+    }
+
+    function openPage(name: string): void {
+        panel.menuOpen = false;
+        panel.subPage = name;
+        panel.page = name;
+    }
+
+    // Esc peels one layer: menu, then sub-page, then the panel.
+    function back(): void {
+        if (panel.menuOpen)
+            panel.menuOpen = false;
+        else if (panel.page !== "main")
+            panel.page = "main";
+        else
+            ShellState.menus.quickSettings = false;
+    }
+
+    function consumeRequestedPage(): void {
+        const name = ShellState.quickSettingsPage;
+        if (name === "")
+            return;
+        ShellState.quickSettingsPage = "";
+        if (name === "main")
+            panel.page = "main";
+        else if ((name === "wifi" && Network.hasWifi) || (name === "bluetooth" && BluetoothState.available))
+            panel.openPage(name);
+        else
+            console.warn(`QuickSettings: page "${name}" is not available on this machine`);
+    }
+
+    onOpenChanged: {
+        if (panel.open) {
+            panel.page = "main";
+            panel.subPage = "";
+            panel.consumeRequestedPage();
+        } else {
+            panel.menuOpen = false;
+        }
+    }
+
+    Connections {
+        target: ShellState
+
+        function onQuickSettingsPageChanged() {
+            if (panel.open)
+                panel.consumeRequestedPage();
+        }
+    }
+
+    // Scanning drains power: Wi-Fi only scans while its page is visible, and a
+    // Bluetooth scan started from the page stops when leaving it.
+    Binding {
+        target: Network
+        property: "scanRequested"
+        value: panel.open && panel.page === "wifi"
+    }
+
+    onPageChanged: {
+        if (panel.page !== "bluetooth" && BluetoothState.ownScan)
+            BluetoothState.stopScan();
+    }
+
+    HyprlandFocusGrab {
+        active: panel.open
+        windows: [panel].concat(contextMenu.windows)
+        onCleared: ShellState.menus.quickSettings = false
+    }
+
+    Item {
+        anchors.fill: parent
+        clip: true
+        focus: true
+
+        Keys.onEscapePressed: panel.back()
+        onVisibleChanged: if (panel.open)
+            forceActiveFocus()
+
+        Rectangle {
+            id: card
+
+            width: panel.totalWidth
+            height: panel.bodyHeight + panel.padding * 2
+            y: panel.open ? 0 : -panel.dropDistance
+            opacity: panel.open ? 1 : 0
+            radius: Tokens.appearance.rounding.large
+            color: Qt.alpha(Theme.background, 0.48)
+            border.width: 1
+            border.color: Qt.alpha(Theme.outline, 0.2)
+
+            Behavior on y {
+                Anim { type: Anim.DefaultSpatial }
+            }
+            Behavior on opacity {
+                Anim { type: Anim.StandardSmall }
+            }
+
+            Item {
+                id: pages
+
+                x: panel.padding
+                y: panel.padding
+                width: card.width - panel.padding * 2
+                height: panel.bodyHeight
+                clip: true
+
+                MainPage {
+                    id: mainPage
+
+                    width: pages.width
+                    height: pages.height
+                    x: panel.page === "main" ? 0 : -pages.width
+                    opacity: panel.page === "main" ? 1 : 0
+
+                    onPageRequested: name => panel.openPage(name)
+                    onTrayMenuRequested: (tile, item) => panel.showMenu(tile, 0, tile.height + Tokens.appearance.padding.smaller, [], null, item.menu)
+                    onDismissRequested: ShellState.menus.quickSettings = false
+
+                    Behavior on x {
+                        Anim { type: Anim.DefaultSpatial }
+                    }
+                    Behavior on opacity {
+                        Anim { type: Anim.StandardSmall }
+                    }
+                }
+
+                Loader {
+                    id: subLoader
+
+                    width: pages.width
+                    height: pages.height
+                    x: panel.page === "main" ? pages.width : 0
+                    opacity: panel.page === "main" ? 0 : 1
+                    active: panel.subPage !== ""
+                    sourceComponent: panel.subPage === "wifi" ? wifiPage : bluetoothPage
+
+                    Behavior on x {
+                        Anim { type: Anim.DefaultSpatial }
+                    }
+                    Behavior on opacity {
+                        Anim { type: Anim.StandardSmall }
+                    }
+                }
+            }
+        }
+
+        // While the context menu is up, a click anywhere else in the panel
+        // only dismisses it.
+        MouseArea {
+            anchors.fill: parent
+            enabled: panel.menuOpen
+            acceptedButtons: Qt.AllButtons
+            onPressed: panel.menuOpen = false
+        }
+    }
+
+    Component {
+        id: wifiPage
+
+        WifiPage {
+            onBack: panel.back()
+            onContextRequested: (item, x, y, rows, handler) => panel.showMenu(item, x, y, rows, handler, null)
+        }
+    }
+
+    Component {
+        id: bluetoothPage
+
+        BluetoothPage {
+            onBack: panel.back()
+            onContextRequested: (item, x, y, rows, handler) => panel.showMenu(item, x, y, rows, handler, null)
+        }
+    }
+
+    PopupMenu {
+        id: contextMenu
+
+        ownGrab: false
+        // The panel hugs the right screen edge: menus slide back on screen
+        // instead of spilling off it.
+        adjustment: PopupAdjustment.SlideX | PopupAdjustment.FlipY
+        open: panel.menuOpen && panel.open
+        onCloseRequested: panel.menuOpen = false
+        onActivated: key => panel.menuHandler?.(key)
+    }
+}

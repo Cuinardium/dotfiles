@@ -1,0 +1,138 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+
+import qs.components
+import qs.services
+import qs.style
+
+// Radio tiles, default audio devices and per-app volume.
+Flickable {
+    id: root
+
+    signal pageRequested(string page)
+    signal trayMenuRequested(Item tile, var item)
+    signal dismissRequested()
+
+    implicitHeight: content.implicitHeight
+    contentHeight: content.implicitHeight
+    boundsBehavior: Flickable.StopAtBounds
+    clip: root.contentHeight > root.height
+
+    ColumnLayout {
+        id: content
+
+        width: root.width
+        spacing: Tokens.appearance.spacing.smaller
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Tokens.appearance.padding.smaller
+
+            // Machines without a Wi-Fi card (or without NetworkManager) get a
+            // read-only wired status instead.
+            RadioTile {
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                title: Network.hasWifi ? qsTr("Wi-Fi") : Network.statusText
+                detail: Network.activeWifiNetwork?.name ?? ""
+                icon: {
+                    if (!Network.hasWifi)
+                        return Network.icon;
+                    if (!Network.wifiEnabled)
+                        return "wifi_off";
+                    return Network.activeWifiNetwork ? Network.signalIcon(Network.activeWifiNetwork.signalStrength) : "wifi";
+                }
+                active: Network.hasWifi ? Network.wifiEnabled : Network.currentDevice !== null
+                toggleable: Network.hasWifi
+                hasPage: Network.hasWifi
+                onToggled: Network.toggleWifi()
+                onPageRequested: root.pageRequested("wifi")
+            }
+
+            RadioTile {
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                title: qsTr("Bluetooth")
+                detail: BluetoothState.primaryDevice ? BluetoothState.statusText : ""
+                icon: BluetoothState.icon
+                active: BluetoothState.enabled
+                toggleable: BluetoothState.available
+                hasPage: BluetoothState.available
+                onToggled: BluetoothState.toggle()
+                onPageRequested: root.pageRequested("bluetooth")
+            }
+        }
+
+        StyledRect {
+            Layout.fillWidth: true
+            implicitHeight: devices.implicitHeight + 4
+            radius: Tokens.appearance.rounding.small
+            color: Qt.alpha(Theme.primary, 0.12)
+
+            ColumnLayout {
+                id: devices
+
+                anchors.fill: parent
+                anchors.margins: 2
+                spacing: 0
+
+                AudioDeviceRow {
+                    Layout.fillWidth: true
+                    label: qsTr("Output")
+                    icon: "volume_up"
+                    mutedIcon: "volume_off"
+                    muted: Audio.muted
+                    current: Audio.activeSink
+                    devices: Audio.sinks
+                    onMuteToggled: Audio.toggleMute()
+                    onSelected: node => Audio.setDefaultSink(node)
+                }
+
+                AudioDeviceRow {
+                    Layout.fillWidth: true
+                    label: qsTr("Input")
+                    icon: "mic"
+                    mutedIcon: "mic_off"
+                    muted: Audio.sourceMuted
+                    current: Audio.defaultSource
+                    devices: Audio.sources
+                    onMuteToggled: Audio.toggleSourceMute()
+                    onSelected: node => Audio.setDefaultSource(node)
+                }
+            }
+        }
+
+        StyledText {
+            Layout.leftMargin: Tokens.appearance.padding.small
+            visible: Audio.programs.length > 0
+            text: qsTr("Apps")
+            color: Theme.on_surface_variant
+            font.pointSize: Tokens.appearance.fontSize.smaller
+            font.weight: Font.Medium
+        }
+
+        Repeater {
+            model: ScriptModel {
+                values: Audio.programs
+            }
+
+            delegate: AppVolumeRow {
+                required property var modelData
+
+                Layout.fillWidth: true
+                Layout.leftMargin: 2
+                node: modelData
+            }
+        }
+
+        TraySection {
+            Layout.fillWidth: true
+            Layout.topMargin: Tokens.appearance.spacing.smaller - content.spacing
+
+            onMenuRequested: (tile, item) => root.trayMenuRequested(tile, item)
+            onDismissRequested: root.dismissRequested()
+        }
+    }
+}

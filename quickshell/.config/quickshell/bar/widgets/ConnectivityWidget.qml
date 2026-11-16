@@ -1,62 +1,24 @@
 import QtQuick
 import QtQuick.Layouts
 
-import Quickshell.Networking
-import Quickshell.Bluetooth
-import Quickshell.Widgets
-
+import qs
 import qs.components
+import qs.services
 import qs.style
 import qs.style.motions
 
 StyledRect {
     id: root
 
+    readonly property bool panelOpen: ShellState.menus.quickSettings
+
     implicitWidth: layout.implicitWidth + Tokens.appearance.padding.small * 2
     implicitHeight: layout.implicitHeight + Tokens.appearance.padding.small
     Layout.alignment: Qt.AlignVCenter
+    color: root.panelOpen ? Qt.alpha(Theme.primary, 0.24) : Qt.alpha(Theme.background, 0.24)
 
-    // Network
-    readonly property var networkDevices: Networking.devices.values
-    property var currentNetworkDevice: null
-
-    function updateNetworkDevice() {
-        currentNetworkDevice = networkDevices.find(d => d.connected) ?? null
-    }
-
-    Component.onCompleted: updateNetworkDevice()
-    onNetworkDevicesChanged: updateNetworkDevice()
-
-    readonly property bool isWifi: !!currentNetworkDevice && currentNetworkDevice.type === DeviceType.Wifi
-
-    readonly property var activeWifiNetwork: {
-        if (!isWifi) return null
-        return currentNetworkDevice.networks.values.find(n => n.connected) ?? null
-    }
-
-    readonly property string networkIcon: {
-        if (!currentNetworkDevice) return "signal_wifi_off"
-        if (!isWifi) return "lan"
-        const s = activeWifiNetwork?.signalStrength ?? 0
-        if (s > 0.66) return "wifi"
-        if (s > 0.33) return "wifi_2_bar"
-        if (s > 0) return "wifi_1_bar"
-        return "signal_wifi_0_bar"
-    }
-
-    // Bluetooth
-    readonly property BluetoothDevice btDevice: Bluetooth.devices.values.find(d => d.connected)
-    readonly property BluetoothAdapter btAdapter: Bluetooth.adapters.values.find(a => a.enabled)
-    readonly property bool btEnabled: btAdapter ? btAdapter.enabled : false
-    readonly property bool btScanning: btAdapter ? btAdapter.discovering : false
-    readonly property bool btConnected: btDevice ? btDevice.connected : false
-
-    readonly property string btIcon: {
-        if (!btEnabled) return "bluetooth_disabled"
-        if (btConnected) return "bluetooth_connected"
-        if (btScanning) return "bluetooth_searching"
-        return "bluetooth"
-    }
+    Accessible.role: Accessible.Button
+    Accessible.name: qsTr("Quick settings")
 
     RowLayout {
         id: layout
@@ -74,14 +36,14 @@ StyledRect {
                 text: "wifi"
                 fill: 0
                 color: Theme.outline_variant
-                visible: root.isWifi
+                visible: Network.isWifi
             }
 
             MaterialIcon {
                 id: networkFg
-                text: root.networkIcon
-                fill: root.isWifi ? 1 : 0
-                color: root.currentNetworkDevice ? Theme.primary : Theme.outline
+                text: Network.icon
+                fill: Network.isWifi || root.panelOpen ? 1 : 0
+                color: Network.currentDevice ? Theme.primary : Theme.outline
             }
         }
 
@@ -89,17 +51,34 @@ StyledRect {
 
         MaterialIcon {
             id: btIcon
-            text: root.btIcon
-            color: root.btConnected || root.btEnabled ? Theme.primary : Theme.outline_variant
+            text: BluetoothState.icon
+            fill: root.panelOpen ? 1 : 0
             Layout.alignment: Qt.AlignVCenter
+
+            // BeepMotion writes the colour imperatively when it stops; the
+            // Binding restores the on/off colour afterwards.
+            Binding {
+                target: btIcon
+                property: "color"
+                value: BluetoothState.enabled ? Theme.primary : Theme.outline_variant
+                when: !btMotion.running
+                restoreMode: Binding.RestoreBinding
+            }
 
             BeepMotion {
                 id: btMotion
-                running: root.btScanning
+                running: BluetoothState.discovering
                 toColor: Theme.outline_variant
                 minOpacity: 1
                 target: btIcon
             }
         }
+    }
+
+    StateLayer {
+        anchors.fill: parent
+        radius: Tokens.appearance.rounding.full
+        effectColor: Theme.primary
+        onClicked: ShellState.menus.quickSettings = !ShellState.menus.quickSettings
     }
 }

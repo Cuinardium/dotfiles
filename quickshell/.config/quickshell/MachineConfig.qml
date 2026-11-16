@@ -19,6 +19,9 @@ Singleton {
                 property int iconFontSize: 22
                 property string iconSpacing: " "
                 property string thermalPath: ""
+                // Tray items to keep out of quick settings, matched against the
+                // item's id or title (case-insensitive), e.g. ["nm-applet"].
+                property var trayHidden: []
             }
         }
     ]
@@ -31,4 +34,5 @@ Singleton {
     readonly property int iconFontSize: config.iconFontSize
     readonly property string iconSpacing: config.iconSpacing
     readonly property string thermalPath: config.thermalPath
+    readonly property var trayHidden: config.trayHidden ?? []
 }
