@@ -25,10 +25,10 @@ ColumnLayout {
 
     // Collapsed by default every time the panel opens.
     Connections {
-        target: ShellState.menus
+        target: ShellState
 
-        function onQuickSettingsChanged() {
-            if (ShellState.menus.quickSettings)
+        function onAboutToOpen(name: string): void {
+            if (name === "quick")
                 root.expanded = false;
         }
     }

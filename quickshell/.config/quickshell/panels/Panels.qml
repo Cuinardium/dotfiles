@@ -28,32 +28,17 @@ Item {
         return Quickshell.screens.find(s => s.name === name) ?? panelsRoot.fallbackScreen;
     }
 
-    Connections {
-        target: ShellState.menus
+    // Every registered panel, by its ShellState name.
+    readonly property var panels: [powerMenuPanel, runPanel, notificationsPanel, quickSettingsPanel, wallpaperPanel, slideshowPanel]
 
-        function onPowerMenuChanged() {
-            if (ShellState.menus.powerMenu)
-                powerMenuPanel.screen = panelsRoot.focusedScreen();
-        }
-        function onRunMenuChanged() {
-            if (ShellState.menus.runMenu)
-                runPanel.screen = panelsRoot.focusedScreen();
-        }
-        function onNotificationsOpenChanged() {
-            if (ShellState.menus.notificationsOpen)
-                notificationsPanel.screen = panelsRoot.focusedScreen();
-        }
-        function onQuickSettingsChanged() {
-            if (ShellState.menus.quickSettings)
-                quickSettingsPanel.screen = panelsRoot.focusedScreen();
-        }
-        function onWallpaperChanged() {
-            if (ShellState.menus.wallpaper)
-                wallpaperPanel.screen = panelsRoot.focusedScreen();
-        }
-        function onSlideshowChanged() {
-            if (ShellState.menus.slideshow)
-                slideshowPanel.screen = panelsRoot.focusedScreen();
+    Connections {
+        target: ShellState
+
+        // Before the panel sees itself open, so it already knows its screen.
+        function onAboutToOpen(name: string): void {
+            const panel = panelsRoot.panels.find(p => p.name === name);
+            if (panel)
+                panel.screen = panelsRoot.focusedScreen();
         }
     }
 

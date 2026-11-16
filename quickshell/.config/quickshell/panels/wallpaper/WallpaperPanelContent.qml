@@ -308,17 +308,13 @@ Item {
     property bool _selectOnLoad: false
     property string _wantedKey: ""
 
-    onOpenChanged: {
-        if (!root.open)
-            return;
+    // The panel opened (or was asked to again) on `feed`: a feed asked for by
+    // `wallpaper openFeed` (or a bind) wins over the current wallpaper's folder.
+    function opened(feed: string): void {
         // targetIndex is kept on purpose: the target chosen last time stays.
         root.seedChoice = -1;
         root.forceActiveFocus();
-        // A feed asked for by `wallpaper openFeed` (or a bind) wins over the
-        // current wallpaper's folder.
-        const wanted = ShellState.menus.wallpaperFeed;
-        ShellState.menus.wallpaperFeed = "";
-        const key = wanted ? "feed:" + wanted : "";
+        const key = feed ? "feed:" + feed : "";
         // Cheap (~0.5s, headers only), so always re-read: new files show up.
         // Keep showing the previous listing meanwhile; the very first open has
         // none, so it selects once the listing arrives.
@@ -517,9 +513,6 @@ Item {
             break;
         case Qt.Key_S:
             root.keepSelected();
-            break;
-        case Qt.Key_Escape:
-            ShellState.menus.wallpaper = false;
             break;
         default:
             return;

@@ -11,7 +11,7 @@ Item {
     implicitWidth: 32
     implicitHeight: 32
 
-    readonly property bool panelOpen: ShellState.menus.notificationsOpen
+    readonly property bool panelOpen: ShellState.openPanel === "notifications"
     readonly property bool hasNotifications: Notifications.hasNotifications
 
     Rectangle {
@@ -44,7 +44,7 @@ Item {
         StateLayer {
             anchors.fill: parent
             radius: Tokens.appearance.rounding.full
-            onClicked: ShellState.menus.notificationsOpen = !ShellState.menus.notificationsOpen
+            onClicked: ShellState.toggle("notifications")
         }
     }
 

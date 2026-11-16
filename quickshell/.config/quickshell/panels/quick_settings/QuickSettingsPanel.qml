@@ -26,7 +26,8 @@ PanelWindow {
     exclusionMode: ExclusionMode.Normal
     exclusiveZone: 0
 
-    readonly property bool open: ShellState.menus.quickSettings
+    readonly property string name: "quick"
+    readonly property bool open: ShellState.openPanel === panel.name
 
     readonly property int padding: Tokens.appearance.padding.normal
     readonly property int totalWidth: 320
@@ -94,14 +95,13 @@ PanelWindow {
         else if (panel.page !== "main")
             panel.page = "main";
         else
-            ShellState.menus.quickSettings = false;
+            ShellState.close(panel.name);
     }
 
-    function consumeRequestedPage(): void {
-        const name = ShellState.quickSettingsPage;
+    // A page asked for with the open ("" = keep the current one).
+    function showRequestedPage(name: string): void {
         if (name === "")
             return;
-        ShellState.quickSettingsPage = "";
         if (name === "main")
             panel.page = "main";
         else if ((name === "wifi" && Network.hasWifi) || (name === "bluetooth" && BluetoothState.available))
@@ -114,7 +114,6 @@ PanelWindow {
         if (panel.open) {
             panel.page = "main";
             panel.subPage = "";
-            panel.consumeRequestedPage();
         } else {
             panel.menuOpen = false;
         }
@@ -123,9 +122,9 @@ PanelWindow {
     Connections {
         target: ShellState
 
-        function onQuickSettingsPageChanged() {
-            if (panel.open)
-                panel.consumeRequestedPage();
+        function onOpened(name: string, arg: string): void {
+            if (name === panel.name)
+                panel.showRequestedPage(arg);
         }
     }
 
@@ -145,7 +144,7 @@ PanelWindow {
     HyprlandFocusGrab {
         active: panel.open
         windows: [panel].concat(contextMenu.windows)
-        onCleared: ShellState.menus.quickSettings = false
+        onCleared: ShellState.close(panel.name)
     }
 
     Item {
@@ -195,7 +194,7 @@ PanelWindow {
 
                     onPageRequested: name => panel.openPage(name)
                     onTrayMenuRequested: (tile, item) => panel.showMenu(tile, 0, tile.height + Tokens.appearance.padding.smaller, [], null, item.menu)
-                    onDismissRequested: ShellState.menus.quickSettings = false
+                    onDismissRequested: ShellState.close(panel.name)
 
                     Behavior on x {
                         Anim { type: Anim.DefaultSpatial }

@@ -99,7 +99,7 @@ Item {
         if (root.crop !== (f.crop ?? false))
             opts.crop = root.crop;
         Slideshow.start(f.name, opts);
-        ShellState.menus.slideshow = false;
+        ShellState.close("slideshow");
     }
 
     // --- open slideshows ------------------------------------------------------

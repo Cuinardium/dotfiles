@@ -18,15 +18,20 @@ repeat them.
 ## Shared conventions
 
 ### Structure
-- **State** lives in `ShellState` (`menus.*` flags for every panel). Panels never
-  own their open flag; they bind to it and write it back on close.
+- **Panels** are named in `ShellState` (`panelNames`), at most one open at a
+  time. Everything opens, closes and toggles them through `ShellState.open(name,
+  arg)` / `close(name)` / `toggle(name)`; `arg` (a feed, a page...) reaches the
+  panel through `ShellState.opened`. Nobody writes open state directly.
 - **Data** lives in `services/` singletons. UI files never spawn processes or
   parse files directly.
-- **Panels** are registered in `panels/Panels.qml`, which latches each panel's
-  screen to the focused monitor when it opens (see `focusedScreen()`).
-- **Entry points**: every panel gets a `GlobalShortcut` in `Shortcuts.qml`, a
-  `panels` IPC name in `Ipc.qml` (`menuKey()`), and a keybind in
-  `hypr/modules/interaction/binds.lua` when it deserves one.
+- **Adding a panel**: its name in `ShellState.panelNames`, its instance in
+  `panels/Panels.qml` (listed in `panels`, which latches the screen to the
+  focused monitor on open), a `GlobalShortcut` in `Shortcuts.qml`, and a keybind
+  in `hypr/modules/interaction/binds.lua` when it deserves one. IPC
+  (`qs ipc call panels open <name>`) needs nothing.
+- **Edge panels** are a `panels/PanelShell` (window, flared card, slide,
+  collapse, focus grab, Esc, focus on open) given a name, an edge, a size and
+  its `content`. Quick settings, a floating card, uses the registry only.
 - Comments explain *why*, in the same tone as the existing code.
 
 ### Look
@@ -34,18 +39,17 @@ repeat them.
   rounding), 32px round buttons, `MaterialIcon` with `fill` 0 → 1 for "on", 
   `Theme.primary` as the accent, `Theme.error` for off/destructive,
   `Theme.outline(_variant)` for disabled.
-- Panels: edge-attached flared shapes (`Left/Right/BottomFlaredBackground`,
-  add a `TopFlaredBackground` the same way when needed), `Theme.background` at
+- Panels: edge-attached flared shapes (`components/FlaredBackground`, drawn by
+  `PanelShell`; a new edge is one more path there), `Theme.background` at
   0.48 alpha (Hyprland blurs the `quickshell` namespace), inner cards/rows at
   `Qt.alpha(Theme.primary, 0.12)`.
 - Hover/press feedback always through `StateLayer`.
 - Spacing, padding, radii, font sizes only from `Tokens.appearance.*`.
 
 ### Motion
-- Panel open/close: slide along the attached edge with
-  `Behavior on x|y { Anim { type: Anim.SlowSpatial } }`, overshoot compensated
-  by a 2px offset, window size collapsed when closed and not animating
-  (`isVisibleOrAnimating` pattern).
+- Panel open/close: `PanelShell` slides the card out of its edge
+  (`Anim.SlowSpatial` on a 0 → 1 `shown`), with a flat strip past the edge to
+  cover the overshoot, and collapses the window when closed and not animating.
 - Size changes: `Anim.DefaultSpatial`. Small colour/opacity changes:
   `Anim.StandardSmall` / `expressiveFastEffects`.
 - Text/icon swaps: `SwapMotion`. Attention: `BeepMotion` (keep it; it's part of
@@ -54,8 +58,9 @@ repeat them.
   `WorkspaceSlidingBackground`) instead of snapping.
 
 ### Interaction
-- `HyprlandFocusGrab` closes a panel on outside click; `Esc` closes; focus goes
-  to the main input on open.
+- `HyprlandFocusGrab` closes a panel on outside click; `Esc` closes (a panel
+  with layers sets `PanelShell.back` to peel one per press); focus goes to the
+  main input on open (`PanelShell.opened`).
 - Popup menus use `components/PopupMenu` (`PopupWindow` + manual
   `anchor.onAnchoring` + grace period on `onCleared`). Inside a panel that
   already holds a focus grab, set `ownGrab: false` and add the menu to the

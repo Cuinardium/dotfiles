@@ -94,7 +94,7 @@ Item {
         if (!root.newest)
             return;
         Notifications.activate(root.newest);
-        ShellState.menus.notificationsOpen = false;
+        ShellState.close("notifications");
     }
 
     ColumnLayout {
@@ -160,7 +160,7 @@ Item {
                 notification: modelData
                 onActivated: {
                     Notifications.activate(modelData);
-                    ShellState.menus.notificationsOpen = false;
+                    ShellState.close("notifications");
                 }
             }
         }

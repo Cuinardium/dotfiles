@@ -16,7 +16,7 @@ file once every bug is closed.
 
 | # | Bug | Touched by | Status |
 |---|---|---|---|
-| 1 | Wallpaper picker may select the previous monitor's wallpaper on open | R1, R2 | unverified |
+| 1 | Wallpaper picker may select the previous monitor's wallpaper on open | R1, R2 | fixed by R1 (by construction; two-monitor repro not run) |
 | 2 | A queued `keep` is dropped when an apply follows it | R2 | unverified |
 | 3 | Optimistic slideshow pause/stop never reverts on failure | — | unverified |
 | 4 | hwmon detection overrides an explicit `thermalPath` | — | unverified |
@@ -25,7 +25,7 @@ file once every bug is closed.
 
 **Where:** `panels/Panels.qml:50-53` and `panels/wallpaper/WallpaperPanelContent.qml:311-332`, plus `:279`.
 
-Two handlers react to the same `ShellState.menus.wallpaper` change:
+Two handlers react to the same `ShellState.menus.wallpaper` change (before R1):
 
 - `Panels.qml` latches `wallpaperPanel.screen = focusedScreen()`.
 - `WallpaperPanelContent.onOpenChanged` → `selectOnOpen` → `selectCurrent()`,
@@ -38,10 +38,10 @@ lands on the image that is showing on the *other* monitor.
 **Repro:** two monitors with different wallpapers. Open the picker on A and
 close it. Focus B and open it. The highlighted cell should be B's wallpaper.
 
-**Fix direction:** latch the screen *before* the open becomes visible to the
-content. R1's registry does this by construction: it latches, then opens. If
-R1 does not land, `selectCurrent` can take the screen name as an argument from
-the panel, after the latch.
+**Fix (R1):** `ShellState.open` emits `aboutToOpen` before the panel sees
+itself open; `Panels.qml` latches the screen there, and the content only hears
+about the open through `PanelShell.opened`, after both. The two-monitor repro
+above is still worth running once.
 
 ## 2. A queued `keep` is dropped silently
 

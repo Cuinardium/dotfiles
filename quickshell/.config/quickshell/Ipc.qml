@@ -30,38 +30,22 @@ Item {
     IpcHandler {
         target: "panels"
 
-        // name: "power" | "run" | "notifications" | "quick" | "wallpaper" | "slideshow"
+        // name: one of ShellState.panelNames (power | run | notifications | quick | wallpaper | slideshow)
         function toggle(name: string): void {
-            const key = ipcRoot.menuKey(name);
-            if (key)
-                ShellState.menus[key] = !ShellState.menus[key];
+            ShellState.toggle(name);
         }
         function open(name: string): void {
-            const key = ipcRoot.menuKey(name);
-            if (key)
-                ShellState.menus[key] = true;
+            ShellState.open(name, "");
         }
-        // JSON of every panel's open flag, e.g. {"wallpaper":true}
+        // JSON of every panel's open state, e.g. {"wallpaper":true,...}
         function state(): string {
-            const m = ShellState.menus;
-            return JSON.stringify({
-                power: m.powerMenu, run: m.runMenu,
-                notifications: m.notificationsOpen, quick: m.quickSettings,
-                wallpaper: m.wallpaper, slideshow: m.slideshow
-            });
+            return JSON.stringify(ShellState.state());
         }
         function close(name: string): void {
-            const key = ipcRoot.menuKey(name);
-            if (key)
-                ShellState.menus[key] = false;
+            ShellState.close(name);
         }
         function closeAll(): void {
-            ShellState.menus.powerMenu = false;
-            ShellState.menus.runMenu = false;
-            ShellState.menus.notificationsOpen = false;
-            ShellState.menus.quickSettings = false;
-            ShellState.menus.wallpaper = false;
-            ShellState.menus.slideshow = false;
+            ShellState.closeAll();
         }
     }
 
@@ -110,8 +94,7 @@ Item {
 
         // page: "main" | "wifi" | "bluetooth"
         function open(page: string): void {
-            ShellState.quickSettingsPage = page;
-            ShellState.menus.quickSettings = true;
+            ShellState.open("quick", page);
         }
     }
 
@@ -146,8 +129,7 @@ Item {
         }
         // Opens the picker on a slideshow feed's tab.
         function openFeed(name: string): void {
-            ShellState.menus.wallpaperFeed = name;
-            ShellState.menus.wallpaper = true;
+            ShellState.open("wallpaper", name);
         }
     }
 
@@ -156,7 +138,7 @@ Item {
 
         // The picker (what `slideshow pick` calls).
         function open(): void {
-            ShellState.menus.slideshow = true;
+            ShellState.open("slideshow", "");
         }
         // Empty / 0 arguments keep the feed's default (and the focused
         // monitor), like the picker does.
@@ -229,20 +211,5 @@ Item {
         function launch(kind: string, dir: string): void {
             Agents.launch(kind, dir);
         }
-    }
-
-    function menuKey(name: string): string {
-        const keys = {
-            power: "powerMenu",
-            run: "runMenu",
-            notifications: "notificationsOpen",
-            quick: "quickSettings",
-            wallpaper: "wallpaper",
-            slideshow: "slideshow"
-        };
-        const key = keys[name];
-        if (!key)
-            console.warn(`Ipc: unknown panel "${name}" (expected power | run | notifications | quick | wallpaper | slideshow)`);
-        return key ?? "";
     }
 }

@@ -172,9 +172,9 @@ Singleton {
 
     // Everything is in the panel once it's open.
     Connections {
-        target: ShellState.menus
-        function onNotificationsOpenChanged() {
-            if (ShellState.menus.notificationsOpen)
+        target: ShellState
+        function onAboutToOpen(name: string): void {
+            if (name === "notifications")
                 root.clear();
         }
     }

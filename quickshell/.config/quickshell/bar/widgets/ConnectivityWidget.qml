@@ -10,7 +10,7 @@ import qs.style.motions
 StyledRect {
     id: root
 
-    readonly property bool panelOpen: ShellState.menus.quickSettings
+    readonly property bool panelOpen: ShellState.openPanel === "quick"
 
     implicitWidth: layout.implicitWidth + Tokens.appearance.padding.small * 2
     implicitHeight: layout.implicitHeight + Tokens.appearance.padding.small
@@ -79,6 +79,6 @@ StyledRect {
         anchors.fill: parent
         radius: Tokens.appearance.rounding.full
         effectColor: Theme.primary
-        onClicked: ShellState.menus.quickSettings = !ShellState.menus.quickSettings
+        onClicked: ShellState.toggle("quick")
     }
 }

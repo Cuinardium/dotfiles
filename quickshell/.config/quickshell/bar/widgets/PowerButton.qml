@@ -10,7 +10,7 @@ Item {
     implicitHeight: 32
 
     // Estado del menú
-    readonly property bool menuOpen: ShellState.menus.powerMenu
+    readonly property bool menuOpen: ShellState.openPanel === "power"
 
     // El botón en la barra
     Rectangle {
@@ -40,7 +40,7 @@ Item {
         StateLayer {
             anchors.fill: parent
             radius: Tokens.appearance.rounding.full
-            onClicked: ShellState.menus.powerMenu = !ShellState.menus.powerMenu
+            onClicked: ShellState.toggle("power")
         }
     }
 }

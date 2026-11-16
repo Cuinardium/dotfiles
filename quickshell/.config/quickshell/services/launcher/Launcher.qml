@@ -40,7 +40,7 @@ Singleton {
     // Mode to open in, consumed when the panel opens; "" means apps.
     property string pendingMode: ""
 
-    readonly property bool open: ShellState.menus.runMenu
+    readonly property bool open: ShellState.openPanel === "run"
 
     // The query was reset from here (panel opened, mode switched by a
     // shortcut): the search field must drop its text.
@@ -86,12 +86,12 @@ Singleton {
     // already showing it (so one key both opens and dismisses).
     function toggle(mode: string): void {
         if (root.open && root.mode === mode) {
-            ShellState.menus.runMenu = false;
+            ShellState.close("run");
         } else if (root.open) {
             root.setMode(mode);
         } else {
             root.pendingMode = mode;
-            ShellState.menus.runMenu = true;
+            ShellState.open("run", "");
         }
     }
 
@@ -100,7 +100,7 @@ Singleton {
             root.setMode(mode);
         else {
             root.pendingMode = mode;
-            ShellState.menus.runMenu = true;
+            ShellState.open("run", "");
         }
     }
 
@@ -139,7 +139,7 @@ Singleton {
         const row = root.results[index];
         if (!row || !row.activate)
             return false;
-        ShellState.menus.runMenu = false;
+        ShellState.close("run");
         row.activate();
         return true;
     }

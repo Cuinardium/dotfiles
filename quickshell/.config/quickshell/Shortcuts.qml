@@ -19,7 +19,7 @@ Item {
     GlobalShortcut {
         name: "toggle-power-menu"
         description: "Open the power menu"
-        onPressed: ShellState.menus.powerMenu = !ShellState.menus.powerMenu
+        onPressed: ShellState.toggle("power")
     }
 
     GlobalShortcut {
@@ -37,25 +37,25 @@ Item {
     GlobalShortcut {
         name: "toggle-notifications"
         description: "Open the notifications panel"
-        onPressed: ShellState.menus.notificationsOpen = !ShellState.menus.notificationsOpen
+        onPressed: ShellState.toggle("notifications")
     }
 
     GlobalShortcut {
         name: "toggle-quick-settings"
         description: "Open the quick settings panel"
-        onPressed: ShellState.menus.quickSettings = !ShellState.menus.quickSettings
+        onPressed: ShellState.toggle("quick")
     }
 
     GlobalShortcut {
         name: "toggle-wallpaper"
         description: "Open the wallpaper picker"
-        onPressed: ShellState.menus.wallpaper = !ShellState.menus.wallpaper
+        onPressed: ShellState.toggle("wallpaper")
     }
 
     GlobalShortcut {
         name: "toggle-slideshow"
         description: "Open the slideshow picker"
-        onPressed: ShellState.menus.slideshow = !ShellState.menus.slideshow
+        onPressed: ShellState.toggle("slideshow")
     }
 
     GlobalShortcut {

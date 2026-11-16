@@ -17,7 +17,7 @@ PanelWindow {
     anchors.top: true
     anchors.right: true
 
-    readonly property bool shouldShow: Toasts.toasts.length > 0 && !ShellState.menus.notificationsOpen
+    readonly property bool shouldShow: Toasts.toasts.length > 0 && !ShellState.isOpen("notifications")
 
     property int cardWidth: 320
     property int cardMargin: 48

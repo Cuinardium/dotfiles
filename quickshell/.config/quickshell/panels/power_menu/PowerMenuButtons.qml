@@ -58,7 +58,7 @@ Column {
                 radius: Tokens.appearance.rounding.full
                 onClicked: {
                     modelData.action();
-                    ShellState.menus.powerMenu = false;
+                    ShellState.close("power");
                 }
             }
         }
