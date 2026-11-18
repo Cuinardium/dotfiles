@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Images landing in the download directory go to the Wayland clipboard.
+
+Source-agnostic on purpose: the interface is the XDG download directory
+(LocalSend, browsers, anything honoring the contract), never an app's
+private state. pi pastes the result with Ctrl+V (it runs
+`wl-paste --list-types`, accepts png/jpeg/webp/gif natively) and the
+cliphist watchers in hyprland/.../autostart.lua store it for Super+V.
+
+Events: close_write (the writer closed the fd, i.e. the file is complete
+-- LocalSend streams into the final path, so this is race-free) and
+moved_to (Firefox/Chrome finish a download via rename). No polling, no
+idle wakeups: the laptop battery never notices this is running.
+
+Zero dependencies beyond python3 + wl-clipboard: inotify via ctypes,
+so the same file works on Arch and on the Asahi/Fedora laptop.
+"""
+
+import ctypes
+import ctypes.util
+import fcntl
+import os
+import struct
+import subprocess
+import sys
+
+DIR = os.environ.get("SKETCH_DIR", os.path.expanduser("~/Downloads"))
+
+IN_CLOSE_WRITE = 0x08
+IN_MOVED_TO = 0x80
+IN_CLOEXEC = 0x80000
+
+MIME = {
+    "png": "image/png",
+    "jpg": "image/jpeg",
+    "jpeg": "image/jpeg",
+    "webp": "image/webp",
+    "gif": "image/gif",
+}
+# Partial-download leftovers; the real file arrives via moved_to.
+SKIP = {"part", "crdownload", "download"}
+
+
+def copy_to_clipboard(path: str) -> None:
+    ext = path.rsplit(".", 1)[-1].lower() if "." in path else ""
+    if ext in SKIP or ext not in MIME or not os.path.isfile(path):
+        return
+    with open(path, "rb") as f:
+        # wl-copy forks to serve the selection; a new image replaces the
+        # previous one, so a multi-file send ends with the last image.
+        subprocess.run(["wl-copy", "--type", MIME[ext]], stdin=f, check=False)
+
+
+def main() -> None:
+    # Single instance: autostart.lua launches this at login; a duplicate
+    # (e.g. one started by hand) exits here. The lock lives on tmpfs, so
+    # it resets at boot and the post-reboot autostart instance wins.
+    lock_path = os.path.join(
+        os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "localsend-clip.lock"
+    )
+    lock = open(lock_path, "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return
+
+    libc = ctypes.CDLL(ctypes.util.find_library("c") or "libc.so.6", use_errno=True)
+    fd = libc.inotify_init1(IN_CLOEXEC)
+    if fd < 0:
+        sys.exit(f"localsend-clip: inotify_init1: {os.strerror(ctypes.get_errno())}")
+    if libc.inotify_add_watch(
+        ctypes.c_int(fd), DIR.encode(), ctypes.c_uint32(IN_CLOSE_WRITE | IN_MOVED_TO)
+    ) < 0:
+        sys.exit(f"localsend-clip: cannot watch {DIR}: {os.strerror(ctypes.get_errno())}")
+
+    # struct inotify_event { int wd; uint32 mask; uint32 cookie; uint32 len; char name[] }
+    while True:
+        data = os.read(fd, 65536)
+        i = 0
+        while i < len(data):
+            _, mask, _, name_len = struct.unpack_from("iIII", data, i)
+            i += 16
+            name = data[i : i + name_len].split(b"\0")[0].decode("utf-8", "replace")
+            i += name_len
+            if mask & (IN_CLOSE_WRITE | IN_MOVED_TO) and name:
+                copy_to_clipboard(os.path.join(DIR, name))
+
+
+if __name__ == "__main__":
+    main()
