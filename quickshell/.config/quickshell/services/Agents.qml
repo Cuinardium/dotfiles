@@ -23,8 +23,8 @@ Singleton {
     readonly property var kinds: ["claude", "opencode", "pi"]
     readonly property var kindNames: ({ claude: "Claude Code", opencode: "OpenCode", pi: "pi" })
 
-    // { toplevel, address, kind, name, state, rawState, project, dir, label,
-    //   title, icon, urgent, focused }, in creation order. See sinceOf() for
+    // { toplevel, address, kind, name, state, rawState, project, dir, host,
+    //   label, title, icon, urgent, focused }, in creation order. See sinceOf() for
     // timing.
     readonly property var agents: {
         void root._revision;
@@ -98,10 +98,13 @@ Singleton {
         const state = rawState === "" || (rawState === "done" && !urgent) ? "idle" : rawState;
         const dir = root.tagValue(tags, "agent-dir:");
         const project = dir !== "" ? dir.replace(/\/+$/, "").split("/").pop() : "";
+        // Where the agent's server runs, when it isn't this machine (agent-launch
+        // tags OpenCode windows opened in a devbox mirror dir with agent-host:devbox).
+        const host = root.tagValue(tags, "agent-host:");
         // OpenCode's title is "OC | <session>": the session says more than the
         // project. Claude/pi titles are just ids.
         const session = title.startsWith("OC | ") ? title.slice(5) : "";
-        const label = [project, session].filter(s => s !== "").join(" · ");
+        const label = [host, project, session].filter(s => s !== "").join(" · ");
         return {
             toplevel: toplevel,
             address: address,
@@ -110,6 +113,7 @@ Singleton {
             rawState: rawState,
             dir: dir,
             project: project,
+            host: host,
             label: label.length > 40 ? label.slice(0, 39) + "…" : label,
             title: title,
             icon: IconMap.getMatch("agent", title).icon,
@@ -185,19 +189,13 @@ Singleton {
     }
 
     // Start an agent window directly: no terminal, no leftover window.
-    // `prompt` (optional) becomes the session's first message. `mode` (optional,
-    // one of the 0rwx modes) is sent as the first message's declaration, which
-    // is what the mode contract accepts from the user; an empty mode leaves the
-    // session in UNSET so the agent asks, as it always does.
-    function launch(kind: string, dir: string, prompt: string, mode: string): void {
+    // `prompt` becomes the session's first message; pass "" for none (QML turns
+    // a missing string argument into "undefined").
+    function launch(kind: string, dir: string, prompt: string): void {
         if (!root.kinds.includes(kind))
             return;
         const args = [Quickshell.env("HOME") + "/.local/bin/agent-launch", kind, dir || root.lastDir];
-        const task = (prompt ?? "").trim();
-        const chosen = mode ?? "";
-        let text = task;
-        if (chosen !== "")
-            text = task === "" ? `modo ${chosen}` : `modo ${chosen}: ${task}`;
+        const text = prompt.trim();
         if (text !== "") {
             args.push("--");
             // opencode takes the initial prompt as a flag; claude and pi take

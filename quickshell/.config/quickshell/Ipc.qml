@@ -185,11 +185,11 @@ Item {
     IpcHandler {
         target: "agents"
 
-        // JSON list: [{address, kind, state, project, title, urgent, focused, since}]
+        // JSON list: [{address, kind, state, project, dir, host, title, urgent, focused, since}]
         function list(): string {
             return JSON.stringify(Agents.agents.map(a => ({
                 address: a.address, kind: a.kind, state: a.state, project: a.project,
-                title: a.title, urgent: a.urgent, focused: a.focused, since: Agents.sinceOf(a)
+                dir: a.dir, host: a.host, title: a.title, urgent: a.urgent, focused: a.focused, since: Agents.sinceOf(a)
             })));
         }
         // The bar's agents menu: states + "New agent" entries.
@@ -209,10 +209,9 @@ Item {
             }
         }
         // kind: "claude" | "opencode" | "pi"; dir: "" for the newest agent's.
-        // prompt (optional) becomes the session's first message, mode (optional,
-        // ZER0|READ|WRITE|EXECUTE) declares the 0rwx mode up front.
-        function launch(kind: string, dir: string, prompt: string, mode: string): void {
-            Agents.launch(kind, dir, prompt, mode);
+        // prompt: the session's first message, "" for none (ipc needs all three).
+        function launch(kind: string, dir: string, prompt: string): void {
+            Agents.launch(kind, dir, prompt);
         }
     }
 }

@@ -33,7 +33,7 @@ Item {
             calc: "↵ copy result   ·   ⌫ back to apps",
             clipboard: "↵ copy   ·   ⌫ back to apps",
             agents: AgentsLaunch.step === "prompt"
-                ? "↑↓ mode   ·   ↵ launch   ·   ⌫ back to projects"
+                ? "↵ launch   ·   ⌫ back to projects"
                 : "↵ pick project (last one first)   ·   c|p|o <project>"
         })
 

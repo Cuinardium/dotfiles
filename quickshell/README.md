@@ -42,26 +42,17 @@ directories of running agents (the bar launches without a shell, so zoxide
 never saw those) and `$HOME`. An empty query puts the dir an agent was started
 in last first, else `$HOME`, so `>` + `↵` always works. `c` / `p` / `o` before
 the name picks Claude Code / pi / OpenCode (default: the last used).
-2. **first message** — the chosen dir (row 0 launches without a mode), then the
-four 0rwx modes. Type the message, `↑↓` to a mode, `↵`. `⌫` on an empty field
+2. **first message** — the chosen dir and the field for the first
+message. Type it (or leave it empty) and `↵`. `⌫` on an empty field
 goes back to step 1.
 
 ```
-> dotfiles              ↵  →  "revisá el workflow"  ↑↓  ↵     (no mode: the agent asks)
-> c dotfiles            ↵  →  ↑↓ WRITE  ↵                        (picks Claude Code in step 1)
+> dotfiles              ↵  →  "revisá el workflow"  ↵
+> c dotfiles            ↵  →  ↵                       (picks Claude Code in step 1, no first message)
 ```
 
 **No terminal is opened**: the terminal used to be only supplying `$PWD`, so
 there is no leftover window to go back and close.
-
-### Why the mode is a per-launch choice, not a setting
-
-The [0rwx contract](../ai/.config/ai/0rwx.md) has every session start in
-`MODE: UNSET`, only the user setting it, and the agent never persisting it. So
-the picker never remembers a mode: remembering `EXECUTE` would be the tool
-raising your permission on a session you didn't consciously set. Choosing a row
-sends it as the first message (`modo WRITE: revisá el workflow`), which §1 of the
-contract accepts; an empty mode sends nothing extra and the agent asks as usual.
 
 `services/launcher/AgentsLaunch.qml` owns both steps;
 `~/.cache/launcher-agents.json` remembers the last kind and the dirs actually
@@ -127,4 +118,4 @@ can't (inline reply, default action, progress updates).
 `AgentWidget` shows one glyph per agent. `qs ipc call agents list|menu|toggle|focusNext|launch`.
 New agents can be started from the launcher's `>` mode without a terminal
 (see above), or with `qs ipc call launcher toggle agents` /
-`qs ipc call agents launch <kind> <dir> [prompt] [mode]`.
+`qs ipc call agents launch <kind> <dir> <prompt>` (`""` for no prompt).

@@ -65,10 +65,7 @@ StyledRect {
                     input.text = shown;
                     return;
                 }
-                // Rows that don't follow the query (the agent prompt step) keep
-                // the selection: you pick a mode, then type, then Enter.
-                if (!Launcher.rowsFixed)
-                    root.list.reset();
+                root.list.reset();
             }
 
             Keys.onPressed: event => {

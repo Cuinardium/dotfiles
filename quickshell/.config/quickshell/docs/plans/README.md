@@ -11,7 +11,7 @@ repeat them.
 | [launcher-overhaul.md](launcher-overhaul.md) | done (trimmed: fuzzy, polish, calc, clipboard) |
 | [notifications-overhaul.md](notifications-overhaul.md) | done |
 | [agents-overhaul.md](agents-overhaul.md) | done (phase 5 dropped with the launcher's windows provider) |
-| [agents-launcher.md](agents-launcher.md) | done: `>` two-step flow (project → message + 0rwx mode), no terminal needed |
+| [agents-launcher.md](agents-launcher.md) | done: `>` two-step flow (project → first message), no terminal needed |
 | [wallpaper-picker.md](wallpaper-picker.md) | done, except thumbnail cache and live preview |
 | [slideshow-picker.md](slideshow-picker.md) | done (wallpaper-picker layout: feed tabs, no search/query/monitor; thumbnails use the new `last_path`) |
 | [known-bugs.md](known-bugs.md) | open: #3, #4 |

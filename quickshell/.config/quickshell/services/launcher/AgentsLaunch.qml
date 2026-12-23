@@ -13,16 +13,8 @@ import "FuzzyMatch.js" as Fuzzy
 //               running agents (the bar launches without a shell, so zoxide
 //               never saw those) and $HOME. Empty query defaults to the dir an
 //               agent was started in last, else $HOME.
-//   2. prompt — type the first message and, if you already know it, the 0rwx
-//               mode the session starts in. Both are optional: Enter on the
-//               first row launches without either.
-//
-// The mode is never remembered between launches: the 0rwx contract has every
-// session start in UNSET and only the user setting it, so the picker offers
-// the choices per launch instead of choosing for you (a remembered EXECUTE
-// would be the tool silently raising your permission, which §1 and §4 forbid).
-// It travels as the first message ("modo READ: …"), which the contract
-// accepts; nothing is written to disk to carry it.
+//   2. prompt — type the first message (optional: Enter on an empty field
+//               launches without one).
 Singleton {
     id: root
 
@@ -33,23 +25,6 @@ Singleton {
     })
     readonly property var kindNames: ({
         claude: "Claude Code", opencode: "OpenCode", pi: "pi"
-    })
-    // Room for home, which is added even when zoxide never saw it.
-    readonly property var modes: ["ZER0", "READ", "WRITE", "EXECUTE"]
-    // Glyphs this Material Symbols build actually ships (a missing name renders
-    // as nothing, silently): visibility = you see the work, edit = you fix it,
-    // terminal = it runs on its own.
-    readonly property var modeIcons: ({
-        ZER0: "visibility_off",
-        READ: "visibility",
-        WRITE: "edit",
-        EXECUTE: "terminal"
-    })
-    readonly property var modeNotes: ({
-        ZER0: "no lee ni escribe tu trabajo: conversación",
-        READ: "lee todo, no modifica nada",
-        WRITE: "edita archivos, revisás cada diff",
-        EXECUTE: "ciclo completo: comandos, tests, commits"
     })
     readonly property string home: Quickshell.env("HOME") ?? ""
 
@@ -64,8 +39,12 @@ Singleton {
     property string lastKind: cache.lastKind || "pi"
     property bool queued: false
 
-    // `stepChanged()` (the property's own signal) is the transition signal: the
-    // Launcher rebuilds the rows and clears the field.
+    // Assigning `step` is the transition: the Launcher listens to its change
+    // signal, rebuilds the rows and clears the field.
+
+    // Projects come back after days, not hours, so agent launches fade slower
+    // than the apps' frecency.
+    readonly property real halfLifeDays: 10
 
     // Beyond this the zoxide scores are noise; the panel shows 8 rows anyway.
     readonly property int maxDirs: 120
@@ -111,13 +90,10 @@ Singleton {
 
     // --- Public API ---
 
-    // Back to the project step (mode entry, and after a launch).
+    // Back to the project step (entering the launcher mode, and after a launch).
     function begin(): void {
         root.pendingDir = "";
-        if (root.step === "dir")
-            return;
         root.step = "dir";
-        root.stepChanged();
     }
 
     // One step back: the prompt returns to the projects. False when there is
@@ -126,7 +102,6 @@ Singleton {
         if (root.step !== "prompt")
             return false;
         root.step = "dir";
-        root.stepChanged();
         return true;
     }
 
@@ -167,7 +142,7 @@ Singleton {
             if (!matched)
                 continue;
             total += 4 * Math.log1p(Math.max(0, e.zscore));
-            total += 8 * e.frecency;
+            total += 8 * Math.log1p(e.frecency);
             if (e.running)
                 total += 12;
             results.push({ entry: e, indices: indices, score: total });
@@ -193,54 +168,42 @@ Singleton {
         root.pendingDir = e.dir;
         root.pendingKind = kind;
         root.step = "prompt";
-        root.stepChanged();
     }
 
-    // Empty query: the last dir used, else $HOME, first; then the usual order.
+    // Empty query: the last dir used, else $HOME (also when that dir is gone),
+    // first; then the usual order.
     function emptyQuery(): var {
         const list = root.entries.slice();
         list.sort((a, b) => (b.frecency - a.frecency)
             || (Number(b.running) - Number(a.running))
             || (b.zscore - a.zscore));
-        const lead = root.lastDir !== "" ? root.lastDir : root.home;
-        const i = list.findIndex(e => e.dir === lead);
+        let i = list.findIndex(e => e.dir === root.lastDir);
+        if (i < 0)
+            i = list.findIndex(e => e.dir === root.home);
         if (i > 0)
             list.unshift(list.splice(i, 1)[0]);
         return list;
     }
 
-    // --- Step 2: first message + 0rwx mode ---
+    // --- Step 2: first message ---
 
-    // The rows don't depend on the query (the field holds the message), so the
-    // Launcher leaves the selection alone while you type.
+    // A single row: the field holds the message, not a search.
     function promptRows(text: string): var {
         const kind = root.kindNames[root.pendingKind] ?? root.pendingKind;
         const task = text.trim();
-        const rows = [{
+        return [{
             key: "prompt:launch",
             icon: "material:smart_toy",
             title: root.titleOf(root.pendingDir),
             titleIndices: [],
             subtitle: root.pendingDir + "  ·  " + kind + (task === "" ? "" : "  ·  \"" + task + "\""),
-            // No mode chosen: the agent starts in UNSET and asks, as always.
-            activate: () => root.launch("", text)
+            activate: () => root.launch(text)
         }];
-        for (const mode of root.modes) {
-            rows.push({
-                key: "prompt:mode:" + mode,
-                icon: "material:" + root.modeIcons[mode],
-                title: mode,
-                titleIndices: [],
-                subtitle: root.modeNotes[mode],
-                activate: () => root.launch(mode, text)
-            });
-        }
-        return rows;
     }
 
-    function launch(mode: string, text: string): void {
+    function launch(text: string): void {
         root.trackLaunch(root.pendingDir, root.pendingKind);
-        Agents.launch(root.pendingKind, root.pendingDir, text, mode);
+        Agents.launch(root.pendingKind, root.pendingDir, text);
         // The panel closes on activation; a later open starts over at step 1.
         root.pendingDir = "";
         root.step = "dir";
@@ -290,8 +253,10 @@ Singleton {
             const name = root.titleOf(e.dir);
             counts[name] = (counts[name] || 0) + 1;
         }
-        // Never drop a dir with a running agent, even past the cap.
-        const kept = list.filter((e, i) => i < root.maxDirs || running[e.dir]);
+        // Never drop $HOME, a dir with a running agent or one agents were
+        // started in before, even past the cap: zoxide may score them near 0.
+        const kept = list.filter((e, i) => i < root.maxDirs || running[e.dir]
+            || e.dir === root.home || cache.history[e.dir]);
         root.entries = kept.map(e => {
             // Two projects called "front": show enough path to tell them apart.
             const title = counts[root.titleOf(e.dir)] > 1
@@ -339,8 +304,8 @@ Singleton {
         const data = cache.history[dir];
         if (!data)
             return 0;
-        const hours = (Date.now() - data.lastLaunch) / 3600000;
-        return data.launches * Math.exp(-0.05 * hours);
+        const days = (Date.now() - data.lastLaunch) / 86400000;
+        return data.launches * Math.pow(0.5, days / root.halfLifeDays);
     }
 
     function trackLaunch(dir: string, kind: string): void {

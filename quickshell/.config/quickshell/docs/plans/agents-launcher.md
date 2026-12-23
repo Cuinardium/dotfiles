@@ -3,7 +3,7 @@
 Read [README.md](README.md) first for shared conventions.
 
 ## Status
-Done (two steps: project, then first message + 0rwx mode).
+Done (two steps: project, then first message).
 
 ## Problem
 
@@ -32,11 +32,12 @@ the process spawning and parsing, UI files don't).
 ### Step 1 — project
 
 - `zoxide query --list --score` via `Process` + `StdioCollector`, same pattern
-  as `Clipboard.qml`. Parses `"<score> <path>"`, caps at 120, keeps dirs with a
-  running agent even past the cap, and merges `Agents.agents[].dir` because a
+  as `Clipboard.qml`. Parses `"<score> <path>"`, caps at 120, keeps `$HOME`, dirs
+  with a running agent and dirs used for agents before even past the cap, and merges `Agents.agents[].dir` because a
   bar-launched agent never `cd`s into its project. `$HOME` is always added
   (zoxide usually never saw it).
-- Empty query: the dir an agent was started in last, else `$HOME`, first; then
+- Empty query: the dir an agent was started in last, else `$HOME` (also when that
+  dir no longer exists), first; then
   agent frecency, running agents, zoxide score. So `>` + `↵` is a working
   default in two keystrokes.
 - Duplicate basenames (`front` in two repos) show the last two path segments.
@@ -45,27 +46,20 @@ the process spawning and parsing, UI files don't).
 - `c` / `p` / `o` (or the full kind name) before the query overrides the last
   used kind; the kind is shown in every row's subtitle.
 - Agent frecency and the last kind live in `~/.cache/launcher-agents.json`
-  (same shape as the apps' frecency), because zoxide ranks where you `cd`, not
+  (same shape as the apps' frecency, 10-day half-life), because zoxide ranks where you `cd`, not
   where you open agents, and window tags vanish when the last agent closes.
 
-### Step 2 — first message and 0rwx mode
+### Step 2 — first message
 
 The project row hands over to a second step (`keepOpen: true`, so
-`Launcher.activate` doesn't close the panel): row 0 is the chosen dir (launch
-with no mode), rows 1–4 are `ZER0 / READ / WRITE / EXECUTE` with the contract's
-one-line meaning. The field holds the first message; the rows don't follow the
-query, so `Launcher.rowsFixed` stops `SearchField` from resetting the selection
-on every keystroke (pick a mode, type, `↵`). `⌫` on the empty field goes back
+`Launcher.activate` doesn't close the panel): one row, the chosen dir, and the
+field holds the first message (optional). A leading `>` is part of the message
+here, not a mode prefix. `⌫` on the empty field goes back
 (`AgentsLaunch.back()` → `Launcher.leaveMode()`), `⌫` again leaves the mode.
+Entering the mode always starts at step 1, even if the panel was closed at
+step 2.
 
-Nothing is remembered about the mode, on purpose: the 0rwx contract has every
-session start in `MODE: UNSET`, only the user setting it, and the agent never
-persisting it — a remembered `EXECUTE` would be the picker raising your
-permission on a session you didn't set. The chosen row travels as the first
-message (`modo WRITE: <message>`, or `modo READ` alone), which §1 of the
-contract accepts; row 0 sends only the message, so the agent asks as usual.
-
-Activation goes through `Agents.launch(kind, dir, prompt, mode)` →
+Activation goes through `Agents.launch(kind, dir, prompt)` →
 `agent-launch`, which focuses the new `class=agent` window. `claude` and `pi`
 take the first prompt as a positional message, `opencode` as `--prompt`. No
 terminal is created, so there is no leftover window to close and no workspace
@@ -80,18 +74,17 @@ and gains "New agent in another project…", which opens this mode (deferred wit
 | File | Change |
 |---|---|
 | `services/launcher/AgentsLaunch.qml` | new: steps, zoxide + agent dirs + frecency, rows |
-| `services/launcher/Launcher.qml` | `>` prefix, fourth mode, `rowsFixed`, `keepOpen`, step wiring |
-| `services/Agents.qml` | `launch(kind, dir, prompt, mode)` composes the first message |
+| `services/launcher/Launcher.qml` | `>` prefix, fourth mode, `keepOpen`, step wiring |
+| `services/Agents.qml` | `launch(kind, dir, prompt)` passes the first message |
 | `panels/run/{ModeChip,SearchField,RunPanelContent}.qml` | chip, placeholder, per-step hint |
-| `Shortcuts.qml`, `Ipc.qml` | global shortcut, IPC `launch … [mode]`, `step` in `state` |
+| `Shortcuts.qml`, `Ipc.qml` | global shortcut, IPC `launch`, `step` in `state` |
 | `bar/widgets/agents/AgentsMenu.qml` | entry into the picker |
 | `hyprland/.config/hypr/modules/interaction/binds.lua` | `SUPER + CTRL + A` |
 
 ## Gotchas found
 
 - **Material Symbols silently drops unknown names.** `folder_open` and `shield`
-  render as nothing in the shipped font; the mode icons are `visibility_off`,
-  `visibility`, `edit`, `terminal` (all verified on screen). Check a new glyph
+  render as nothing in the shipped font. Check a new glyph
   visually before trusting it.
 - **No `signal stepChanged()`**: `property string step` already generates it,
   and declaring it fails the whole config with "Duplicate signal name".
@@ -102,11 +95,11 @@ and gains "New agent in another project…", which opens this mode (deferred wit
 
 - `qs log -t 50` free of warnings after the QML hot reload.
 - `qs ipc call launcher open agents` → `state` (`step: "dir"`, empty query
-  leads with the last used dir); `activate 0` → `step: "prompt"`, rows are
-  `[<dir>, ZER0, READ, WRITE, EXECUTE]`; `query "…"` keeps `selected`;
-  `activate 3` launches and closes.
+  leads with the last used dir); `activate 0` → `step: "prompt"`, the only
+  row is `<dir>`; `query "…"` sets the message; `activate 0` launches and closes.
+- Close at the prompt step, reopen in apps, `query ">"` → `step: "dir"`.
 - `hyprctl clients -j`: one new window of class `agent`, and
-  `/proc/<pid>/cmdline` shows `--directory <picked>` + `pi 'modo WRITE: …'`, no
+  `/proc/<pid>/cmdline` shows `--directory <picked>` + `pi '<message>'`, no
   extra kitty window.
 - `wtype -k BackSpace` with the panel open goes `prompt` → `dir` → `apps`.
 - `hyprctl reload` picks up the bind; `SUPER + CTRL + A` opens the mode.

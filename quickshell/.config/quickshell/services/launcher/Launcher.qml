@@ -48,11 +48,6 @@ Singleton {
     // Text to put in the search field as if typed (IPC, scripts).
     signal typed(string text)
 
-    // The rows don't depend on the query, so typing must not reset the
-    // selection: the agent prompt step holds the message in the field while
-    // the rows stay the mode choices.
-    readonly property bool rowsFixed: root.mode === "agents" && AgentsLaunch.step === "prompt"
-
     onOpenChanged: {
         if (!root.open)
             return;
@@ -135,8 +130,14 @@ Singleton {
         const mode = text.length > 0 ? (root.prefixes[text[0]] ?? "") : "";
         // A prefix typed in apps switches mode. The same prefix typed while
         // already in that mode (a pasted or IPC query) is a stray character:
-        // eat it instead of letting it become part of the search.
-        if (mode !== "" && (root.mode === "apps" || root.mode === mode)) {
+        // eat it instead of letting it become part of the search. The agent
+        // flow's first message is free text, so there it stays.
+        const freeText = root.mode === "agents" && AgentsLaunch.step === "prompt";
+        if (mode !== "" && !freeText && (root.mode === "apps" || root.mode === mode)) {
+            // The panel may have been closed at the prompt step: start over.
+            // Before the mode changes, so onStepChanged doesn't refresh too.
+            if (mode === "agents")
+                AgentsLaunch.begin();
             root.mode = mode;
             text = text.slice(1);
             root.query = text;
