@@ -16,10 +16,6 @@
 # Delete an entry to fall back to the automatic pick.
 
 
-["lake-studio.png"]
-index = 1
-note = "warm red over the washed-out blue-grey of the lake"
-
 ["minecraft-forest-house.png"]
 index = 1
 note = "foliage green over the misty blue sky"

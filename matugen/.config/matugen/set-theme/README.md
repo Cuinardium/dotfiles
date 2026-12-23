@@ -3,10 +3,11 @@
 Generates a Material You theme from a wallpaper: picks a seed colour, builds a
 16-colour ANSI palette with `dank-gen`, and renders every matugen template.
 
-Called by `randomize-wallpaper.sh` on every wallpaper change, and usable directly:
+Called by the `wallpaper` CLI whenever the primary monitor's image changes, and usable directly:
 
 ```bash
 set-theme ~/Pictures/wallpapers/rotation/train-coast-day.jpg
+set-theme inspect <image> --json   # every candidate seed and the theme it would produce
 ```
 
 ## Why this exists

@@ -54,6 +54,9 @@ class Palette:
     primary_dark: Color
     primary_light: Color
     surface_dark: Color
+    # For previews of what a seed would look like (the Quickshell picker).
+    secondary_dark: Color
+    tertiary_dark: Color
 
     @property
     def preview_colors(self) -> list[Color]:
@@ -81,6 +84,8 @@ def palette(image: Path, source_index: int) -> Palette:
         primary_dark=pick("primary", "dark"),
         primary_light=pick("primary", "light"),
         surface_dark=pick("surface", "dark"),
+        secondary_dark=pick("secondary", "dark"),
+        tertiary_dark=pick("tertiary", "dark"),
     )
 
 

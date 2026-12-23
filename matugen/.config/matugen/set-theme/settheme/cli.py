@@ -1,19 +1,23 @@
 """Command line interface.
 
-`set-theme <image>` stays the primary form: hyprland's randomize-wallpaper.sh
+`set-theme <image>` stays the primary form: the `wallpaper` CLI (scripts/.local/bin)
 invokes it that way, so it must keep working exactly as before.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from . import backend
 from .apply import apply as apply_theme, resolve
 from .backend import BackendError
 from .overrides import Overrides
 from .review import review, write_manifest
+from .selection import is_usable_seed, select
 
 DEFAULT_OVERRIDES = Path.home() / ".config" / "matugen" / "set-theme" / "overrides.toml"
 DEFAULT_REVIEW_DIR = Path.home() / ".cache" / "matugen" / "review"
@@ -52,7 +56,46 @@ def cmd_apply(args) -> int:
     return 0
 
 
+def _inspect_json(image: Path, overrides: Overrides) -> dict:
+    """Every candidate with the theme it would produce, for pickers.
+
+    One matugen dry run per candidate; they're independent processes, so run
+    them side by side (~0.5s total instead of ~0.3s each).
+    """
+    cands = backend.candidates(image)
+    pin = overrides.get(image.name)
+    chosen = select(cands, pin.index if pin else None, pin.note if pin else None)
+    auto = select(cands)
+    with ThreadPoolExecutor(max_workers=len(cands)) as pool:
+        palettes = list(pool.map(lambda i: backend.palette(image, i), range(len(cands))))
+
+    return {
+        "image": str(image),
+        "name": image.name,
+        "chosen": chosen.index,
+        "auto": auto.index,
+        "pinned": pin.index if pin else None,
+        "reason": chosen.reason.value,
+        "candidates": [
+            {
+                "index": i,
+                "seed": color.hex,
+                "hue": color.hue_name,
+                "usable": is_usable_seed(color),
+                "primary": pal.primary_dark.hex,
+                "secondary": pal.secondary_dark.hex,
+                "tertiary": pal.tertiary_dark.hex,
+                "surface": pal.surface_dark.hex,
+            }
+            for i, (color, pal) in enumerate(zip(cands, palettes))
+        ],
+    }
+
+
 def cmd_inspect(args) -> int:
+    if args.json:
+        print(json.dumps(_inspect_json(args.image, _overrides(args))))
+        return 0
     result = resolve(args.image, _overrides(args))
     print(f"{args.image.name}")
     for index, color in enumerate(result.selection.candidates):
@@ -130,6 +173,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("inspect", help="show candidates and the chosen seed")
     p.add_argument("image", type=_image)
+    p.add_argument("--json", action="store_true",
+                   help="machine-readable, with each candidate's resulting theme colours")
     p.set_defaults(func=cmd_inspect)
 
     p = sub.add_parser("review", help="build a review bundle for new wallpapers")

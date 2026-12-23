@@ -1,4 +1,4 @@
-"""Applying a theme: the pipeline randomize-wallpaper.sh drives."""
+"""Applying a theme: the pipeline the `wallpaper` CLI drives."""
 
 from __future__ import annotations
 

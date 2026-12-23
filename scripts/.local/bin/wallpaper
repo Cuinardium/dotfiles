@@ -1,0 +1,707 @@
+#!/usr/bin/env bash
+# The one way to change the wallpaper. Binds, autostart and the Quickshell
+# picker all go through here.
+#
+#   wallpaper set <image> [TARGET] [--no-theme] [--seed <n|auto>]
+#   wallpaper random [dir] [--per-orientation] [TARGET] [--no-theme]
+#   wallpaper feed <feed> [TARGET] [--q <text>|--prompt] [--no-theme]
+#                                               fetch from a slideshow feed and apply
+#   wallpaper fetch <feed> [--ratio landscape|portrait]... [--count N] [--q <text>|--prompt] [--dims]
+#                                               fetch into the feed cache without applying;
+#                                               takes run in parallel, one path per line as
+#                                               each lands (--dims: path<TAB>w<TAB>h)
+#   wallpaper keep [image] [--to <dir>]         save a feed image (default: the ones on
+#                                               screen) into the library
+#   wallpaper restore [--theme]                 re-apply what was last set (autostart)
+#   wallpaper state                             {"primary": "…", "monitors": {"DP-3": "/…"}}
+#   wallpaper library [--prune-feeds] [root]    folders, feeds and their images as JSON
+#
+# TARGET: --monitor <name> (repeatable) | --orientation landscape|portrait | --all (default)
+#
+# Single source of truth: hyprpaper's own config (~/.config/hypr/hyprpaper.conf).
+# Every apply rewrites it and then hot-swaps over IPC, so it always matches what
+# is on screen, and a cold `hyprpaper` start comes up on it with no help. There
+# is no other state file; `state` just parses it.
+#
+# The theme (set-theme/matugen) always follows the primary monitor's image
+# ($WALLPAPER_PRIMARY, else Quickshell's machine.json primaryScreen, else the
+# focused monitor): an apply that changes the primary re-themes, one that only
+# touches other monitors doesn't.
+#
+# --seed pins which of the image's candidate colours seeds the theme (a
+# set-theme override, keyed by file name) before applying; `auto` drops the pin.
+# `set-theme inspect <image> --json` lists the candidates.
+#
+# Feeds come from the slideshow daemon (~/Repos/slideshow, docs/SPEC.md); only
+# those tagged `wallpaper = true` show up as picker tabs. This
+# is just another client of its socket API: `POST /v1/take` deals one leased
+# item per call, which is copied into ~/.cache/wallpaper/feed/<feed>/
+# and the lease released (the SPEC's one-shot wallpaper flow, minus the apply).
+# Each take carries the target monitor's aspect, so the daemon deals the
+# images closest to it first (an ultrawide gets the widest in the bag).
+# The pool itself is never read. Copies are pruned to the newest $FEED_KEEP per
+# feed, never one that is on screen; `keep` copies one into the library.
+set -euo pipefail
+
+ROOT="${WALLPAPER_ROOT:-$HOME/Pictures/wallpapers}"
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprpaper.conf"
+# A feed copy is a holding area for something slideshow only *leases*: once
+# the lease is gone the image is ours to keep or to lose, and losing it at
+# reboot is the honest default. What survives is what `keep` copies into the
+# library. It lives on disk, not in $XDG_RUNTIME_DIR: that tmpfs is RAM (10% of
+# it, per logind) and a few feeds of 40 copies filled it. It still dies with
+# the boot: user-tmpfiles.d/wallpaper.conf empties it at session start, and
+# reset_feed_cache does it too if the dir was written under another boot_id.
+FEED_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/wallpaper"
+FEED_DIR="$FEED_CACHE/feed"
+MACHINE_JSON="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/machine.json"
+LOCK="${XDG_RUNTIME_DIR:-/tmp}/wallpaper.lock"
+IPC_WAIT_MS=2000
+FEED_KEEP=40   # copies kept per feed, for the picker / `keep` / going back
+SLIDESHOW_SOCK="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/slideshow/control.sock"
+TAKE_TIMEOUT_S=60  # an empty pool refills from the network; the SPEC's start_timeout
+
+die() { echo "wallpaper: $*" >&2; exit 1; }
+
+# Empty the feed cache if it was written under another boot (the backstop of
+# the tmpfiles rule). Under flock: two fetches racing on the first run after a
+# reboot must not wipe each other's fresh copies.
+reset_feed_cache() {
+    local boot
+    boot="$(cat /proc/sys/kernel/random/boot_id 2>/dev/null)" || return 0
+    mkdir -p -- "$FEED_CACHE"
+    (
+        flock 9
+        [[ "$(cat -- "$FEED_CACHE/.boot_id" 2>/dev/null)" == "$boot" ]] && exit 0
+        rm -rf -- "$FEED_DIR"
+        printf '%s\n' "$boot" >"$FEED_CACHE/.boot_id"
+    ) 9>"$FEED_CACHE/.boot_lock"
+}
+usage() { sed -n '2,/^set -euo/{/^set -euo/d;s/^# \{0,1\}//;p}' "$0"; }
+
+# --- images ------------------------------------------------------------------
+
+# Mime-based so extensionless downloads count and stray .txt/.mp4 files don't.
+list_images() {
+    find -L "$@" -type f -readable -print0 2>/dev/null \
+        | xargs -0 -r file --mime-type -N -F $'\t' \
+        | awk -F'\t' '{ m = $2; sub(/^ +/, "", m) } m ~ /^image\// { print $1 }' \
+        | sort
+}
+
+is_image() { [[ -f $1 && $(file --mime-type -b -- "$1") == image/* ]]; }
+
+# "W H" of the first frame, or nothing. -ping only reads the header.
+dims() { identify -ping -format '%w %h' "$1[0]" 2>/dev/null || true; }
+
+orientation_of() {
+    local d w h
+    d="$(dims "$1")"
+    [[ -n $d ]] || { echo unknown; return; }
+    read -r w h <<<"$d"
+    (( w >= h )) && echo landscape || echo portrait
+}
+
+# --- monitors ----------------------------------------------------------------
+
+declare -A MON_ORIENT=()
+# w/h as shown: slideshow deals the images closest to it (ultrawide → widest).
+declare -A MON_ASPECT=()
+MON_NAMES=()
+PRIMARY=""
+
+# Rotated outputs (odd transforms) swap axes.
+load_monitors() {
+    local name o focused aspect first_focused=""
+    while IFS=$'\t' read -r name o focused aspect; do
+        MON_NAMES+=("$name")
+        MON_ORIENT[$name]=$o
+        MON_ASPECT[$name]=$aspect
+        [[ $focused == true && -z $first_focused ]] && first_focused=$name
+    done < <(hyprctl -j monitors | jq -r '.[]
+        | (if .transform % 2 == 1 then [.height, .width] else [.width, .height] end) as [$w, $h]
+        | "\(.name)\t\(if $w >= $h then "landscape" else "portrait" end)\t\(.focused)\t\($w / $h)"')
+    ((${#MON_NAMES[@]})) || die "no monitors found"
+
+    PRIMARY="${WALLPAPER_PRIMARY:-}"
+    [[ -z $PRIMARY && -f $MACHINE_JSON ]] && PRIMARY="$(jq -r '.primaryScreen // empty' "$MACHINE_JSON" 2>/dev/null || true)"
+    [[ -n $PRIMARY && -n ${MON_ORIENT[$PRIMARY]:-} ]] || PRIMARY="${first_focused:-${MON_NAMES[0]}}"
+}
+
+# --- the conf (state) --------------------------------------------------------
+
+declare -A CURRENT=()
+
+# Fills CURRENT[monitor]=path from the conf.
+read_conf() {
+    CURRENT=()
+    [[ -f $CONF ]] || return 0
+    local m p
+    while IFS=$'\t' read -r m p; do CURRENT[$m]=$p; done < <(awk '
+        function val(s) { sub(/^[^=]*=[ \t]*/, "", s); sub(/[ \t]+$/, "", s); return s }
+        /^[ \t]*monitor[ \t]*=/ { m = val($0) }
+        /^[ \t]*path[ \t]*=/    { p = val($0) }
+        /^[ \t]*}/              { if (m != "" && p != "") print m "\t" p; m = p = "" }' "$CONF")
+}
+
+# Writes CURRENT back. Atomic, so the Quickshell watcher never reads half a file.
+write_conf() {
+    local m tmp
+    mkdir -p "$(dirname "$CONF")"
+    [[ -L $CONF ]] && rm -f "$CONF"  # never write through a stow symlink
+    tmp="$(mktemp "$CONF.XXXXXX")"
+    {
+        echo "# Written by \`wallpaper\` -- the record of what is on screen. Use the CLI"
+        echo "# instead of editing; \`wallpaper state\` reads this back."
+        echo
+        for m in $(printf '%s\n' "${!CURRENT[@]}" | sort); do
+            printf 'wallpaper {\n    monitor = %s\n    path = %s\n    fit_mode = cover\n}\n\n' "$m" "${CURRENT[$m]}"
+        done
+        echo "splash = false"
+    } >"$tmp"
+    mv -f "$tmp" "$CONF"
+}
+
+# Serialises writers: the picker can fire applies faster than set-theme runs.
+lock() {
+    exec 9>"$LOCK"
+    flock 9
+}
+
+# --- hyprpaper ---------------------------------------------------------------
+
+running() { hyprctl hyprpaper listactive >/dev/null 2>&1; }
+
+ensure_hyprpaper() {
+    running && return 0
+    # One that answers no IPC is a leftover from a dead session; two would
+    # fight over the outputs. Started after the conf is written, so it comes up
+    # on the right image instead of flashing the previous one.
+    pkill -x hyprpaper 2>/dev/null || true
+    # 9>&-: the lock fd must not leak into a daemon that outlives us, or it
+    # holds the flock forever and every later `wallpaper` call blocks on it.
+    setsid -f hyprpaper >/dev/null 2>&1 </dev/null 9>&-
+    local deadline=$(( $(date +%s%3N) + IPC_WAIT_MS ))
+    until running; do
+        (( $(date +%s%3N) < deadline )) || die "hyprpaper IPC not answering after ${IPC_WAIT_MS}ms"
+        sleep 0.02
+    done
+}
+
+# apply <mon=path>...: record in the conf, then show. Re-themes if the primary
+# monitor's image changed (or always, with FORCE_THEME=1), unless NO_THEME=1.
+NO_THEME=0
+FORCE_THEME=0
+apply() {
+    local pair before
+    read_conf
+    before="${CURRENT[$PRIMARY]:-}"
+    for pair in "$@"; do CURRENT[${pair%%=*}]=${pair#*=}; done
+    write_conf
+    ensure_hyprpaper
+    for pair in "$@"; do
+        hyprctl hyprpaper wallpaper "${pair%%=*},${pair#*=},cover" >/dev/null
+        echo "$pair"
+    done
+    ((NO_THEME)) && return 0
+    local now="${CURRENT[$PRIMARY]:-}"
+    if [[ -n $now ]] && { ((FORCE_THEME)) || [[ $now != "$before" ]]; }; then
+        set-theme "$now"
+    fi
+}
+
+# --- target parsing ----------------------------------------------------------
+
+TARGETS=()
+POSITIONAL=()
+PER_ORIENTATION=0
+SEED=""
+QUERY=""
+PROMPT=0
+parse_target_args() {
+    local orient="" mons=()
+    while (($#)); do
+        case $1 in
+            --monitor) mons+=("${2:?--monitor needs a name}"); shift ;;
+            --orientation) orient="${2:?--orientation needs landscape|portrait}"; shift ;;
+            --all) ;;  # the default, accepted for explicitness
+            --no-theme) NO_THEME=1 ;;
+            --per-orientation) PER_ORIENTATION=1 ;;
+            --seed) SEED="${2:?--seed needs an index or auto}"; shift ;;
+            --q) QUERY="${2:?--q needs a search term}"; shift ;;
+            --prompt|-p) PROMPT=1 ;;
+            -*) die "unknown option $1" ;;
+            *) POSITIONAL+=("$1") ;;
+        esac
+        shift
+    done
+    load_monitors
+    local m
+    if ((${#mons[@]})); then
+        for m in "${mons[@]}"; do
+            [[ -n ${MON_ORIENT[$m]:-} ]] || die "no monitor named $m"
+            TARGETS+=("$m")
+        done
+    elif [[ -n $orient ]]; then
+        [[ $orient == landscape || $orient == portrait ]] || die "orientation must be landscape or portrait"
+        for m in "${MON_NAMES[@]}"; do [[ ${MON_ORIENT[$m]} == "$orient" ]] && TARGETS+=("$m"); done
+        ((${#TARGETS[@]})) || die "no $orient monitor connected"
+    else
+        TARGETS=("${MON_NAMES[@]}")
+    fi
+}
+
+# --- commands ----------------------------------------------------------------
+
+cmd_set() {
+    parse_target_args "$@"
+    ((${#POSITIONAL[@]} == 1)) || die "usage: wallpaper set <image> [TARGET] [--no-theme]"
+    local img m pairs=()
+    img="$(readlink -f -- "${POSITIONAL[0]}")" || die "no such file: ${POSITIONAL[0]}"
+    is_image "$img" || die "not an image: $img"
+    [[ -z $SEED || $SEED == auto || $SEED =~ ^[0-9]+$ ]] || die "--seed must be an index or auto"
+    lock
+    if [[ $SEED == auto ]]; then
+        # Not pinned is already auto; set-theme says so on stderr, which is fine.
+        set-theme override unset "$(basename -- "$img")" >/dev/null 2>&1 || true
+    elif [[ -n $SEED ]]; then
+        set-theme override set "$(basename -- "$img")" "$SEED" --note "picked in the wallpaper picker" >/dev/null
+    fi
+    # Setting the image that is already there still re-themes: it's how you
+    # get the palette back after a set-theme override change. Only when the
+    # primary is a target, though: the theme never follows other monitors.
+    for m in "${TARGETS[@]}"; do
+        pairs+=("$m=$img")
+        [[ $m == "$PRIMARY" ]] && FORCE_THEME=1
+    done
+    apply "${pairs[@]}"
+}
+
+cmd_random() {
+    parse_target_args "$@"
+    local dir="${POSITIONAL[0]:-rotation}"
+    # A bare name is a library folder ("rotation"), anything else a path.
+    [[ -d $dir || $dir == */* ]] || dir="$ROOT/$dir"
+    [[ -d $dir ]] || die "no such directory: $dir"
+    lock
+    read_conf
+
+    # Skip whatever is on screen so every run actually changes the picture.
+    local -A shown=()
+    local p
+    for p in "${CURRENT[@]}"; do shown[$p]=1; done
+
+    local files=() cand=()
+    mapfile -t files < <(list_images "$dir")
+    ((${#files[@]})) || die "no images in $dir"
+    for p in "${files[@]}"; do [[ -n ${shown[$(readlink -f -- "$p")]:-} ]] || cand+=("$p"); done
+    ((${#cand[@]})) || cand=("${files[@]}")
+    mapfile -t cand < <(printf '%s\n' "${cand[@]}" | shuf)
+
+    local -A pick=()
+    local m o
+    if ((PER_ORIENTATION)); then
+        # Walk the shuffled list once, giving each orientation the first image
+        # that matches it.
+        local -A need=()
+        for m in "${TARGETS[@]}"; do need[${MON_ORIENT[$m]}]=1; done
+        for p in "${cand[@]}"; do
+            o="$(orientation_of "$p")"
+            [[ -n ${need[$o]:-} && -z ${pick[$o]:-} ]] && pick[$o]="$(readlink -f -- "$p")"
+            ((${#pick[@]} == ${#need[@]})) && break
+        done
+        # A folder without (say) portrait images still gives the portrait
+        # monitor something rather than leaving it as it was.
+        for o in "${!need[@]}"; do
+            [[ -n ${pick[$o]:-} ]] || pick[$o]="$(readlink -f -- "${cand[0]}")"
+        done
+    else
+        pick[landscape]="$(readlink -f -- "${cand[0]}")"
+        pick[portrait]=${pick[landscape]}
+    fi
+
+    local pairs=()
+    for m in "${TARGETS[@]}"; do pairs+=("$m=${pick[${MON_ORIENT[$m]}]}"); done
+    apply "${pairs[@]}"
+}
+
+# --- feeds (slideshow daemon client) ----------------------------------------
+
+# api <METHOD> <path> [json]: prints the body, then the HTTP status on its own line.
+api() {
+    local args=(-s --max-time 10 --unix-socket "$SLIDESHOW_SOCK" -X "$1" "http://slideshow$2" -w '\n%{http_code}')
+    [[ -n ${3:-} ]] && args+=(-H 'Content-Type: application/json' -d "$3")
+    curl "${args[@]}"
+}
+
+require_daemon() {
+    command -v curl >/dev/null || die "curl is needed to talk to the slideshow daemon"
+    [[ -S $SLIDESHOW_SOCK ]] || die "slideshow daemon not available ($SLIDESHOW_SOCK); systemctl --user enable --now slideshow.socket"
+}
+
+# Only feeds tagged `wallpaper = true` in feeds.toml are picker tabs. The daemon
+# sends the tag in /v1/feeds; everything else stays slideshow-only.
+feed_names() {
+    local r
+    r="$(api GET /v1/feeds 2>/dev/null)" || return 0
+    [[ ${r##*$'\n'} == 200 ]] && jq -r '.[] | select(.wallpaper == true) | .name' <<<"${r%$'\n'*}"
+    return 0
+}
+
+# Configured feeds that are NOT wallpaper-tagged. Their cached copies must not
+# become picker tabs: cmd_library also scans the cache dirs, which would
+# otherwise re-add every feed that was ever fetched.
+non_wallpaper_feed_names() {
+    local r
+    r="$(api GET /v1/feeds 2>/dev/null)" || return 0
+    [[ ${r##*$'\n'} == 200 ]] && jq -r '.[] | select(.wallpaper != true) | .name' <<<"${r%$'\n'*}"
+    return 0
+}
+
+# Feeds that only read folders of the library under <root> (`dir` sources):
+# the picker already lists those folders, so they're left out of `library`.
+mirror_feed_names() {
+    local root=$1 r
+    r="$(api GET /v1/feeds 2>/dev/null)" || return 0
+    [[ ${r##*$'\n'} == 200 ]] || return 0
+    jq -r --arg root "$root" '.[]
+        | select((.sources | length) > 0 and (.sources | all(
+            (.cmd_redacted // .cmd // "") | test("^dir\\s")
+            and (sub("^dir\\s+"; "") | rtrimstr("/") | . == $root or startswith($root + "/")))))
+        | .name' <<<"${r%$'\n'*}"
+    return 0
+}
+
+# Same pickers slideshow's own --prompt uses.
+ask_term() {
+    local bin
+    for bin in wofi fuzzel rofi; do
+        command -v "$bin" >/dev/null || continue
+        case $bin in
+            wofi) wofi --dmenu --prompt "$1" </dev/null ;;
+            fuzzel) fuzzel --dmenu --prompt "$1: " </dev/null ;;
+            rofi) rofi -dmenu -p "$1" </dev/null ;;
+        esac
+        return 0
+    done
+    die "no wofi, fuzzel or rofi to ask for a search term"
+}
+
+# aspect_for <orientation>: the aspect to ask a feed for when an image is meant
+# for "a monitor of that orientation": the primary's if it is one, else the
+# first that is. Empty when no monitor has it.
+aspect_for() {
+    local m
+    if [[ ${MON_ORIENT[$PRIMARY]:-} == "$1" ]]; then
+        echo "${MON_ASPECT[$PRIMARY]}"
+        return
+    fi
+    for m in "${MON_NAMES[@]}"; do
+        [[ ${MON_ORIENT[$m]} == "$1" ]] && { echo "${MON_ASPECT[$m]}"; return; }
+    done
+}
+
+# take_one <feed> <ratio> [query] [aspect]: deal one image from the daemon into
+# the feed cache; prints its path. With an aspect (the target monitor's) the
+# daemon deals the closest images first. Videos (hyprpaper can't show them) go
+# back and the next item is tried.
+take_one() {
+    local feed=$1 ratio=$2 query=${3:-} aspect=${4:-0} body r code json path kind id lease ext dest
+    body="$(jq -nc --arg f "$feed" --arg r "$ratio" --arg q "$query" --argjson a "${aspect:-0}" \
+        '{feed: $f, ratio: $r, query: $q, interval_s: 600, aspect: $a}')"
+    local deadline=$(( $(date +%s) + TAKE_TIMEOUT_S ))
+    while :; do
+        r="$(api POST /v1/take "$body")" || die "slideshow daemon not answering"
+        code=${r##*$'\n'}
+        json=${r%$'\n'*}
+        case $code in
+            200)
+                path="$(jq -r '.item.path' <<<"$json")"
+                kind="$(jq -r '.item.kind' <<<"$json")"
+                id="$(jq -r '.item.id // empty' <<<"$json")"
+                lease="$(jq -r '.lease.id' <<<"$json")"
+                if [[ $kind == image ]]; then
+                    ext="${path##*.}"
+                    [[ $ext =~ ^[A-Za-z0-9]{2,5}$ ]] || ext=jpg
+                    mkdir -p "$FEED_DIR/$feed"
+                    dest="$FEED_DIR/$feed/${id:-$(sha1sum -- "$path" | cut -c1-16)}.$ext"
+                    # The lease keeps the pool's file alive until this copy is done.
+                    # A copy cut short (tmpfs full) can land as a file of zeros:
+                    # only publish what identify can read, or the picker shows a hole.
+                    if cp -- "$path" "$dest.part" && [[ -n $(dims "$dest.part") ]] \
+                        && mv -f -- "$dest.part" "$dest"; then
+                        api POST "/v1/leases/$lease/release" >/dev/null || true
+                        echo "$dest"
+                        return 0
+                    fi
+                    rm -f -- "$dest.part"
+                fi
+                api POST "/v1/leases/$lease/release" >/dev/null || true
+                ;;
+            202)
+                sleep "$(jq -r '((.retry_after_ms // 750) / 1000)' <<<"$json" 2>/dev/null || echo 0.75)"
+                ;;
+            *)
+                die "$feed ($ratio): $(jq -r '.error.message // .error.code // "take failed"' <<<"$json" 2>/dev/null || echo "HTTP $code")"
+                ;;
+        esac
+        (( $(date +%s) < deadline )) || die "$feed ($ratio): nothing new after ${TAKE_TIMEOUT_S}s"
+    done
+}
+
+prune_feed() {
+    local dir="$FEED_DIR/$1" p
+    [[ -d $dir ]] || return 0
+    read_conf
+    local -A live=()
+    for p in "${CURRENT[@]}"; do live[$p]=1; done
+    find "$dir" -maxdepth 1 -type f ! -name '*.part' -printf '%T@\t%p\n' | sort -rn | tail -n +$((FEED_KEEP + 1)) \
+        | cut -f2- | while IFS= read -r p; do [[ -n ${live[$p]:-} ]] || rm -f -- "$p"; done
+}
+
+cmd_fetch() {
+    local feed="" count=1 ratios=() query="" prompt=0 quiet=0 with_dims=0
+    while (($#)); do
+        case $1 in
+            --ratio) ratios+=("${2:?--ratio needs landscape|portrait}"); shift ;;
+            --count) count="${2:?--count needs a number}"; shift ;;
+            --q) query="${2:?--q needs a search term}"; shift ;;
+            --prompt|-p) prompt=1 ;;
+            --quiet) quiet=1 ;;  # prefetch: an empty/failing feed is not an error
+            --dims) with_dims=1 ;;  # "path<TAB>w<TAB>h" per line (the picker)
+            -*) die "unknown option $1" ;;
+            *) feed=$1 ;;
+        esac
+        shift
+    done
+    [[ -n $feed ]] || die "usage: wallpaper fetch <feed> [--ratio r]... [--count N] [--q text|--prompt] [--quiet]"
+    [[ $count =~ ^[1-9][0-9]*$ ]] || die "--count must be a positive number"
+    require_daemon
+    if ((prompt)); then
+        query="$(ask_term "Search $feed")" || true
+        [[ -n $query ]] || exit 0  # cancelled
+    fi
+    # Monitors always: their aspect goes with each take.
+    load_monitors
+    if ((${#ratios[@]} == 0)); then
+        mapfile -t ratios < <(printf '%s\n' "${MON_ORIENT[@]}" | sort -u)
+    fi
+    local r i
+    for r in "${ratios[@]}"; do
+        [[ $r == landscape || $r == portrait ]] || die "ratio must be landscape or portrait"
+    done
+    # Every take runs at once and prints its line as soon as its image lands,
+    # so a reader sees them one by one instead of after the slowest. The daemon
+    # serialises what has to be (one refill per pool, a rate limit per host);
+    # concurrent takes on one pool just get different items. Each line is a
+    # single short write, so lines from different takes never interleave.
+    local pids=()
+    trap 'kill "${pids[@]}" 2>/dev/null' TERM INT
+    for r in "${ratios[@]}"; do
+        for ((i = 0; i < count; i++)); do
+            (
+                ((quiet)) && exec 2>/dev/null
+                path="$(take_one "$feed" "$r" "$query" "$(aspect_for "$r")")" || exit 1
+                if ((with_dims)); then
+                    read -r w h <<<"$(dims "$path")"
+                    printf '%s\t%s\t%s\n' "$path" "${w:-0}" "${h:-0}"
+                else
+                    printf '%s\n' "$path"
+                fi
+            ) &
+            pids+=($!)
+        done
+    done
+    local pid ok=0
+    for pid in "${pids[@]}"; do
+        if wait "$pid"; then ok=$((ok + 1)); fi
+    done
+    trap - TERM INT
+    # Partial results are a success (the failures are already on stderr);
+    # only a fetch that got nothing at all fails.
+    ((quiet || ok > 0))
+}
+
+# One image per orientation the target needs, then a normal apply (so the theme
+# rule and the conf record work exactly like a library image).
+cmd_feed() {
+    local feed="${1:?usage: wallpaper feed <feed> [TARGET] [--q text|--prompt] [--no-theme]}"
+    shift
+    parse_target_args "$@"
+    require_daemon
+    if ((PROMPT)); then
+        QUERY="$(ask_term "Search $feed")" || true
+        [[ -n $QUERY ]] || exit 0  # cancelled
+    fi
+    local -A pick=()
+    local m o
+    for m in "${TARGETS[@]}"; do
+        o=${MON_ORIENT[$m]}
+        [[ -n ${pick[$o]:-} ]] || pick[$o]="$(take_one "$feed" "$o" "$QUERY" "${MON_ASPECT[$m]}")"
+    done
+    lock
+    local pairs=()
+    for m in "${TARGETS[@]}"; do pairs+=("$m=${pick[${MON_ORIENT[$m]}]}"); done
+    apply "${pairs[@]}"
+    prune_feed "$feed"
+}
+
+cmd_keep() {
+    local to="$ROOT/rotation" image=""
+    while (($#)); do
+        case $1 in
+            --to) to="${2:?--to needs a directory}"; shift ;;
+            -*) die "unknown option $1" ;;
+            *) image=$1 ;;
+        esac
+        shift
+    done
+    mkdir -p "$to"
+    to="$(readlink -f -- "$to")"
+    lock
+    load_monitors
+    read_conf
+
+    local sources=() p
+    if [[ -n $image ]]; then
+        image="$(readlink -f -- "$image")" || die "no such file: $image"
+        [[ $image == "$FEED_DIR"/* ]] || die "not a feed image: $image"
+        sources=("$image")
+    else
+        for p in "${CURRENT[@]}"; do [[ $p == "$FEED_DIR"/* ]] && sources+=("$p"); done
+        ((${#sources[@]})) || die "nothing to keep: no feed image on screen"
+    fi
+
+    local -A kept=()
+    local src dest rel
+    while IFS= read -r src; do
+        # feed/<feed>/<id>.<ext> -> feed-<feed>-<id>.<ext>
+        rel=${src#"$FEED_DIR"/}
+        dest="$to/feed-${rel//\//-}"
+        [[ -f $dest ]] || cp -- "$src" "$dest"
+        kept[$src]=$dest
+        echo "$dest"
+    done < <(printf '%s\n' "${sources[@]}" | sort -u)
+
+    # Point the conf (and hyprpaper) at the library copy so the feed cache can
+    # be pruned without breaking a restart. Same pixels, so no re-theme.
+    local pairs=() m
+    for m in "${!CURRENT[@]}"; do
+        [[ -n ${kept[${CURRENT[$m]}]:-} && -n ${MON_ORIENT[$m]:-} ]] && pairs+=("$m=${kept[${CURRENT[$m]}]}")
+    done
+    if ((${#pairs[@]})); then
+        NO_THEME=1
+        apply "${pairs[@]}" >/dev/null
+    fi
+    return 0
+}
+
+cmd_restore() {
+    [[ ${1:-} == --theme ]] && FORCE_THEME=1 || NO_THEME=1
+    lock
+    load_monitors
+    read_conf
+    local m p fallback="" pairs=()
+    # Monitors the conf doesn't know (a newly plugged one) get the primary's
+    # image, or any that still exists.
+    for p in "${CURRENT[$PRIMARY]:-}" "${CURRENT[@]}"; do
+        [[ -f $p ]] && { fallback=$p; break; }
+    done
+    [[ -n $fallback ]] || die "nothing to restore (no images in $CONF)"
+    for m in "${MON_NAMES[@]}"; do
+        p="${CURRENT[$m]:-}"
+        [[ -f $p ]] || p=$fallback
+        pairs+=("$m=$p")
+    done
+    apply "${pairs[@]}"
+}
+
+cmd_state() {
+    load_monitors
+    read_conf
+    local m
+    for m in "${!CURRENT[@]}"; do printf '%s\t%s\n' "$m" "${CURRENT[$m]}"; done \
+        | jq -R -s --arg primary "$PRIMARY" '
+            split("\n") | map(select(length > 0) | split("\t") | {(.[0]): .[1]})
+            | {primary: $primary, monitors: (add // {})}'
+}
+
+# <files> -> path<TAB>width<TAB>height lines. One identify for the whole
+# batch (xargs splits on ARG_MAX) instead of one fork per image.
+with_dims() {
+    sed 's/$/[0]/' \
+        | xargs -r -d '\n' identify -ping -format $'%i\t%w\t%h\n' -- 2>/dev/null \
+        | awk -F'\t' 'NF >= 3 { print $1 "\t" $2 "\t" $3 }'
+}
+
+# {"root", "feedDir", "folders": [{name, images}], "feeds": [{name, images}]};
+# images are {path, width, height}. Folder images by name, feed images oldest
+# first (fetches append). `feedDir` is how client-side consumers (the picker)
+# tell a feed copy apart from a library image without hardcoding the path.
+cmd_library() {
+    # --prune-feeds: trim each feed cache first. Done here (the picker passes it
+    # on open) rather than on every fetch, where dropping the oldest images
+    # shifted the whole grid while it was being browsed.
+    if [[ ${1:-} == --prune-feeds ]]; then
+        shift
+        local f
+        if [[ -d $FEED_DIR ]]; then
+            for f in "$FEED_DIR"/*/; do [[ -d $f ]] && prune_feed "$(basename -- "$f")"; done
+        fi
+    fi
+    local root="${1:-$ROOT}" d name images
+    [[ -d $root ]] || die "no such directory: $root"
+    root="$(readlink -f -- "$root")"
+    local to_images='split("\n") | map(select(length > 0) | split("\t")
+        | {path: .[0], width: (.[1] | tonumber), height: (.[2] | tonumber)})'
+
+    local folders="[]" feeds="[]"
+    for d in "$root"/*/; do
+        d=${d%/}
+        images="$(list_images "$d" | with_dims | jq -R -s "$to_images")"
+        [[ $images == "[]" ]] && continue
+        folders="$(jq -c --arg n "$(basename -- "$d")" --argjson i "$images" '. + [{name: $n, images: $i}]' <<<"$folders")"
+    done
+
+    # Wallpaper-tagged feeds the daemon knows, plus cached ones whose feed has
+    # since left the config, so their images stay reachable. Configured feeds
+    # without the tag (and mirrors) are skipped, cached copies too.
+    local names=() mirrors=() untagged=()
+    if [[ -S $SLIDESHOW_SOCK ]] && command -v curl >/dev/null; then
+        mapfile -t mirrors < <(mirror_feed_names "$root")
+        mapfile -t untagged < <(non_wallpaper_feed_names)
+    fi
+    mapfile -t names < <({
+        if [[ -S $SLIDESHOW_SOCK ]] && command -v curl >/dev/null; then feed_names; fi
+        if [[ -d $FEED_DIR ]]; then find "$FEED_DIR" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort; fi
+    } | awk -v skip="$(printf '%s\n' "${mirrors[@]}" "${untagged[@]}")" '
+        BEGIN { n = split(skip, s, "\n"); for (i = 1; i <= n; i++) if (s[i] != "") seen[s[i]] = 1 }
+        NF && !seen[$0]++')
+    for name in "${names[@]}"; do
+        images="[]"
+        if [[ -d $FEED_DIR/$name ]]; then
+            images="$(find "$FEED_DIR/$name" -maxdepth 1 -type f ! -name '*.part' -printf '%T@\t%p\n' \
+                | sort -n | cut -f2- | with_dims | jq -R -s "$to_images")"
+        fi
+        feeds="$(jq -c --arg n "$name" --argjson i "$images" '. + [{name: $n, images: $i}]' <<<"$feeds")"
+    done
+
+    jq -n --arg root "$root" --arg feedDir "$FEED_DIR" \
+        --argjson folders "$folders" --argjson feeds "$feeds" \
+        '{root: $root, feedDir: $feedDir, folders: $folders, feeds: $feeds}'
+}
+
+reset_feed_cache
+
+case "${1:-}" in
+    set) shift; cmd_set "$@" ;;
+    random) shift; cmd_random "$@" ;;
+    feed) shift; cmd_feed "$@" ;;
+    fetch) shift; cmd_fetch "$@" ;;
+    keep) shift; cmd_keep "$@" ;;
+    restore) shift; cmd_restore "$@" ;;
+    state) cmd_state ;;
+    library) shift; cmd_library "$@" ;;
+    -h|--help|help) usage ;;
+    *) usage >&2; exit 2 ;;
+esac
