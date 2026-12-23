@@ -20,6 +20,11 @@ What a panel is asked to open on, such as a feed or a quick-settings page. It
 only applies to that one open.
 _Avoid_: mailbox, pending page, requested feed
 
+**Polkit dialog**:
+The password prompt an app triggers by asking for privileges. It is not a
+panel: the user doesn't open it, and only answering or cancelling closes it.
+_Avoid_: auth panel, agent (that's a coding agent)
+
 **Popup menu**:
 A context menu anchored to an item, inside or outside a panel. It is not a
 panel and doesn't close the open one.

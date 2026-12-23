@@ -10,6 +10,7 @@ import qs.panels.notifications
 import qs.panels.quick_settings
 import qs.panels.wallpaper
 import qs.panels.slideshow
+import qs.panels.polkit
 
 Item {
     id: panelsRoot
@@ -52,6 +53,16 @@ Item {
         }
     }
 
+    Connections {
+        target: Polkit
+
+        // A queued request keeps the dialog where it already is.
+        function onRequested(): void {
+            if (!polkitDialog.visible)
+                polkitDialog.screen = panelsRoot.focusedScreen();
+        }
+    }
+
     PowerMenuPanel {
         id: powerMenuPanel
         screen: panelsRoot.fallbackScreen
@@ -79,6 +90,11 @@ Item {
 
     SlideshowPanel {
         id: slideshowPanel
+        screen: panelsRoot.fallbackScreen
+    }
+
+    PolkitDialog {
+        id: polkitDialog
         screen: panelsRoot.fallbackScreen
     }
 

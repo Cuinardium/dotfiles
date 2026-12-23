@@ -28,6 +28,7 @@ Scripts can drive the shell with `qs ipc call <target> <function> [args]`
 | `bar` | `toggle`, `show`, `hide`, `isVisible` |
 | `panels` | `toggle <name>`, `open <name>`, `close <name>`, `closeAll` (`power`, `run`, `notifications`) |
 | `notifications` | `clear`, `count` |
+| `polkit` | `state` (is the agent registered, is a request open), `cancel` |
 | `privacy` | `status` (JSON of apps using mic/camera, and whether the screen is shared) |
 
 Panels open on the monitor that has focus when they open.
@@ -87,6 +88,18 @@ machine.
 `MachineConfig.qml` is the only place that reads the JSON; widgets ask the singleton
 (`MachineConfig.primaryScreen`, `MachineConfig.agentsMonitor`, ...). If `agentsMonitor` is
 empty, `Agents.toggleWorkspace()` does not move focus and just toggles the workspace.
+
+## Polkit agent
+
+Quickshell is the session's polkit agent: `services/Polkit.qml` takes the
+requests and `panels/polkit/` shows the password dialog. Only one agent can
+register per session, so `hyprpolkitagent` must not be started as well.
+
+- Test it: `pkexec true`.
+- Not showing up: `qs ipc call polkit state`. With `"registered": false`, run
+  `systemctl --user stop hyprpolkitagent` and restart Quickshell (it registers
+  once per process; a hot reload doesn't retry).
+- Fallback while the shell is down: `systemctl --user start hyprpolkitagent`.
 
 ## Notification rules
 

@@ -4,8 +4,9 @@ local wallpaperDir = "/home/cuini/Pictures/wallpapers/rotation"
 hl.on("hyprland.start", function()
     -- System Services (hyprpaper is started by randomize-wallpaper.sh, which
     -- generates its config first so it comes up already on the right wallpaper)
+    -- Quickshell is also the polkit agent (services/Polkit.qml). Don't start
+    -- hyprpolkitagent next to it: only one can register per session.
     hl.exec_cmd("quickshell &")
-    hl.exec_cmd("systemctl --user start hyprpolkitagent")
 
     -- Wallpaper: a different one every session
     hl.exec_cmd(scriptPath .. 'randomize-wallpaper.sh "' .. wallpaperDir .. '"')

@@ -108,4 +108,6 @@ post_hook = 'kitty +kitten themes --reload-in=all Matugen'
 [templates.hyprtoolkit]
 input_path = './templates/hyprtoolkit.conf'
 output_path = '~/.config/hypr/hyprtoolkit.conf'
-post_hook = 'systemctl --user restart hyprpolkitagent.service'
+# try-restart: only if it's running. Quickshell is the polkit agent, and a plain
+# restart would start this one on every wallpaper change.
+post_hook = 'systemctl --user try-restart hyprpolkitagent.service'

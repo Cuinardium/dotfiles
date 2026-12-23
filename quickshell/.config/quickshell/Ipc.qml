@@ -183,6 +183,24 @@ Item {
     }
 
     IpcHandler {
+        target: "polkit"
+
+        // JSON {"registered", "active", "message", "action"}. `registered` false
+        // means another agent holds the session. No way to answer from here.
+        function state(): string {
+            return JSON.stringify({
+                registered: Polkit.registered,
+                active: Polkit.active,
+                message: Polkit.active ? Polkit.message : "",
+                action: Polkit.active ? Polkit.actionId : ""
+            });
+        }
+        function cancel(): void {
+            Polkit.cancel();
+        }
+    }
+
+    IpcHandler {
         target: "agents"
 
         // JSON list: [{address, kind, state, project, dir, host, title, urgent, focused, since}]
