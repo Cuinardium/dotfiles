@@ -48,7 +48,10 @@ setopt hist_ignore_dups
 setopt hist_find_no_dups
 
 # Rootless Docker: talk to the per-user daemon, not /var/run/docker.sock
-export DOCKER_HOST="unix://${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/docker.sock"
+# (only where it exists: other machines use the system one)
+_docker_sock="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/docker.sock"
+[ -S "$_docker_sock" ] && export DOCKER_HOST="unix://$_docker_sock"
+unset _docker_sock
 
 
 # opencode
