@@ -27,10 +27,13 @@ Singleton {
         "libreoffice":         { title: "LibreOffice Default",       icon: "" },
         "title:libreoffice":   { title: "LibreOffice Dialogs",       icon: "" },
         "soffice":             { title: "LibreOffice Base Selector", icon: "" },
-        "lofi.player":         { title: "Lofi Player",               icon: "󰥠" },
+        "mixtape.player":       { title: "Mixtape",               icon: "󰥠" },
+        "mixtape.viz":          { title: "Mixtape Viz",            icon: "󰝚" },
         "yazi":                { title: "Yazi",                      icon: "󰇥" },
         "term.float":          { title: "Kitty",                     icon: "󰄛" },
         "teams-for-linux":     { title: "Microsoft Teams",           icon: "󰊻" },
+        // OpenCode Desktop (no confundir con "agent": esa es la TUI en kitty)
+        "ai.opencode.desktop": { title: "OpenCode Desktop",          icon: "󱜙" },
         // Los agentes (claude code, opencode, pi) corren en kitty con
         // --class agent. El título real es "Pi-<id>", "Claude-<id>", ...
         "agent":               { title: "pi Harness",                icon: "󰚩" }

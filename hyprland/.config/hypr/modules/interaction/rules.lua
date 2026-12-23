@@ -2,15 +2,6 @@
 ----      WINDOW RULES      ----
 --------------------------------
 
--- Clipse (Clipboard Manager)
-hl.window_rule({
-    name = "clipse",
-    match = { class = "^(clipse)$" },
-    float = true,
-    size = "622 652",
-    stay_focused = true,
-})
-
 -- MPV Viewer
 hl.window_rule({
     name = "mpv-viewer",
@@ -19,12 +10,23 @@ hl.window_rule({
     opaque = true,
 })
 
--- Lofi Player
+-- Mixtape launcher (selector: feed del algoritmo + vault + radios)
 hl.window_rule({
-    name = "mini-player",
-    match = { class = "^(lofi.player)$" },
+    name = "mixtape-player",
+    match = { class = "^(mixtape.player)$" },
     float = true,
-    size = "480 240",
+    size = "1000 660",
+    opaque = true,
+})
+
+-- Mixtape visualizer (ventana dueña del audio: espectro/cava/xava)
+hl.window_rule({
+    name = "mixtape-viz",
+    match = { class = "^(mixtape.viz)$" },
+    float = true,
+    size = "900 560",
+    center = true,
+    opaque = true,
 })
 
 -- File Explorer
