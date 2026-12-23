@@ -55,6 +55,8 @@ repeat them.
   `Anim.StandardSmall` / `expressiveFastEffects`.
 - Text/icon swaps: `SwapMotion`. Attention: `BeepMotion` (keep it; it's part of
   the identity). Busy: the scale pulse used in `VocalinuxWidget`.
+- Looping pulses in the bar: `PulseMotion` (20 fps, one shared clock), never an
+  infinite `Animation`: that redraws the bar and Hyprland at 60 fps all day.
 - Selection highlights slide between items instead of snapping:
   `components/SlidingPill`, used by `TabStrip` (scrolling tabs) and
   `ChipGroup` (choices; `filled` for a segmented control).

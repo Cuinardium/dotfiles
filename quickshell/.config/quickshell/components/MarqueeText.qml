@@ -12,6 +12,8 @@ Item {
     property color textColor: Theme.primary
     property real textOpacity: 1
     property bool scrollEnabled: false
+    // False holds the scroll where it is (nothing is playing).
+    property bool scrolling: true
     property real textPointSize: Tokens.appearance.fontSize.small
     readonly property int gap: Tokens.appearance.spacing.large
     readonly property int maxWidth: 200
@@ -102,6 +104,7 @@ Item {
                 duration: 13000
                 loops: Animation.Infinite
                 running: true
+                paused: running && !marqueeRoot.scrolling
             }
 
             Rectangle {

@@ -117,13 +117,17 @@ StyledRect {
 
                 Behavior on opacity { Anim { type: Anim.Standard } }
 
+                // One dash lit at a time, moving on every 800ms with a short
+                // crossfade: 0..1 is how far the current one has faded in.
                 property int activeDash: 0
+                property real fade: 1
 
-                Timer {
+                PulseMotion {
                     running: !root.isActive
-                    interval: 800
-                    repeat: true
-                    onTriggered: standbyDisplay.activeDash = (standbyDisplay.activeDash + 1) % 5
+                    onStepped: (k, elapsed) => {
+                        standbyDisplay.activeDash = Math.floor(elapsed / 800) % 5;
+                        standbyDisplay.fade = Math.min(1, (elapsed % 800) / 200);
+                    }
                 }
 
                 Row {
@@ -131,6 +135,7 @@ StyledRect {
                     spacing: 8
                     // bridge outer id into Row so delegate can reach it via parent
                     property int activeDash: standbyDisplay.activeDash
+                    property real fade: standbyDisplay.fade
 
                     Repeater {
                         model: 5
@@ -139,9 +144,8 @@ StyledRect {
                             text: "—"
                             color: Theme.primary
                             font.pointSize: 10
-                            opacity: index === parent.activeDash ? 0.7 : 0.15
-
-                            Behavior on opacity { Anim { type: Anim.Type.StandardSmall } }
+                            opacity: 0.15 + 0.55 * (index === parent.activeDash ? parent.fade
+                                : index === (parent.activeDash + 4) % 5 ? 1 - parent.fade : 0)
                         }
                     }
                 }
@@ -167,6 +171,7 @@ StyledRect {
                             Layout.maximumWidth: maxWidth
                             textPointSize: 10
                             scrollEnabled: root.playerCount > 1
+                            scrolling: root.activePlayer?.isPlaying ?? false
                             onWheeled: wheel => {
                                 const count = root.playerCount
                                 var newIndex = root.playerIndex + (wheel.angleDelta.y > 0 ? 1 : -1)

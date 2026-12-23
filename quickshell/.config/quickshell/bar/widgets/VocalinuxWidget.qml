@@ -42,28 +42,14 @@ StyledRect {
     }
 
     // SwapMotion already owns icon.opacity, so the busy pulse drives scale.
-    SequentialAnimation {
+    PulseMotion {
         running: Vocalinux.processing
-        loops: Animation.Infinite
+        period: Tokens.appearance.animDurations.expressiveSlowSpatial * 2
+        onStepped: k => icon.scale = 1 - 0.18 * k
 
         onRunningChanged: {
             if (!running)
                 icon.scale = 1;
-        }
-
-        NumberAnimation {
-            target: icon
-            property: "scale"
-            to: 0.82
-            duration: Tokens.appearance.animDurations.expressiveSlowSpatial
-            easing.type: Easing.InOutSine
-        }
-        NumberAnimation {
-            target: icon
-            property: "scale"
-            to: 1
-            duration: Tokens.appearance.animDurations.expressiveSlowSpatial
-            easing.type: Easing.InOutSine
         }
     }
 

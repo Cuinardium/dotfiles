@@ -12,6 +12,8 @@ Text {
     property real animateFrom: 0
     property real animateTo: 1
     property int animateDuration: Tokens.appearance.animDurations.normal
+    // Off while a pulse drives the colour (BeepMotion).
+    property bool smoothColor: true
     color: Theme.on_surface
 
     renderType: Text.NativeRendering
@@ -20,6 +22,8 @@ Text {
     font.pointSize: Tokens.appearance.fontSize.small
 
     Behavior on color {
+        enabled: root.smoothColor
+
         Anim {
         }
     }

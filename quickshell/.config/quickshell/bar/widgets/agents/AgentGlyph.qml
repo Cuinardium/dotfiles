@@ -125,28 +125,14 @@ Item {
     }
 
     // The busy pulse from VocalinuxWidget, on scale.
-    SequentialAnimation {
+    PulseMotion {
         running: root.agentState === "working"
-        loops: Animation.Infinite
+        period: Tokens.appearance.animDurations.expressiveSlowSpatial * 2
+        onStepped: k => glyph.scale = 1 - 0.18 * k
 
         onRunningChanged: {
             if (!running)
                 glyph.scale = Qt.binding(() => root.entered ? 1 : 0.5);
-        }
-
-        NumberAnimation {
-            target: glyph
-            property: "scale"
-            to: 0.82
-            duration: Tokens.appearance.animDurations.expressiveSlowSpatial
-            easing.type: Easing.InOutSine
-        }
-        NumberAnimation {
-            target: glyph
-            property: "scale"
-            to: 1
-            duration: Tokens.appearance.animDurations.expressiveSlowSpatial
-            easing.type: Easing.InOutSine
         }
     }
 }
