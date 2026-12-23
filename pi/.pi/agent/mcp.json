@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "learn": {
+      "url": "https://learn.microsoft.com/api/mcp"
+    },
+    "browse": {
+      "command": "/home/cuini/.local/bin/browse",
+      "args": [
+        "mcp"
+      ],
+      "description": "Drive the user's real Chromium via Playwright code (execute), plus tabs, sessions, network capture, secrets and recordings."
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "lastChangelogVersion": "1.4.0",
+  "theme": "dark",
+  "defaultProvider": "opencode-go",
+  "defaultModel": "deepseek-v4.1-flash",
+  "defaultThinkingLevel": "high",
+  "hideThinkingBlock": false,
+  "showCacheMissNotices": true,
+  "enableInstallTelemetry": false,
+  "packages": [
+    "npm:pi-markdown-preview",
+    "npm:pi-web-access"
+  ]
+}
