@@ -20,13 +20,16 @@ Item {
     required property string titleIndices
     required property string subtitle
     required property bool actionable
+    // Agent projects: the git branch, and the kinds already running there.
+    required property string branch
+    required property string running
 
     property bool selected: false
 
     signal clicked
 
     StateLayer {
-        radius: Tokens.appearance.rounding.small
+        radius: Tokens.appearance.rounding.normal
         effectColor: Theme.primary
         acceptsWheel: false
         onClicked: root.clicked()
@@ -112,6 +115,25 @@ Item {
                 maximumLineCount: 1
                 visible: text.length > 0
             }
+        }
+
+        Row {
+            visible: root.running !== ""
+            spacing: 2
+
+            Repeater {
+                model: root.running === "" ? [] : root.running.split(",")
+
+                AgentIcon {
+                    required property string modelData
+                    kind: modelData
+                    size: 16
+                }
+            }
+        }
+
+        BranchChip {
+            branch: root.branch
         }
     }
 }

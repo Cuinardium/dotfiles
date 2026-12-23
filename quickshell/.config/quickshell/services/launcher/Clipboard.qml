@@ -87,6 +87,7 @@ Singleton {
             title: e.text,
             titleIndices: indices,
             subtitle: root.subtitle(e),
+            preview: { image: e.image, text: e.text, info: e.imageInfo },
             activate: () => root.copy(e)
         };
     }

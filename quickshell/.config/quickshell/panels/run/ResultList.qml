@@ -28,13 +28,23 @@ ListView {
     clip: true
     spacing: 2
     boundsBehavior: Flickable.StopAtBounds
-    model: Launcher.model
+    // Takes the model only while it is the view in use.
+    property bool active: true
+    model: list.active ? Launcher.model : null
     keyNavigationEnabled: false
 
     function move(delta: int): void {
         if (list.count === 0)
             return;
         list.currentIndex = Math.max(0, Math.min(list.count - 1, list.currentIndex + delta));
+    }
+
+    // As in AppGrid, where a row is several items.
+    function moveRow(delta: int): void {
+        list.move(delta);
+    }
+    function movePage(delta: int): void {
+        list.move(delta * list.maxRows);
     }
 
     function reset(): void {
@@ -47,7 +57,6 @@ ListView {
     // turns off ListView's own keep-current-in-view, so scroll here: just
     // enough to bring the selected row fully into view.
     onCurrentIndexChanged: {
-        Launcher.selected = list.currentIndex;
         list.ensureVisible(list.currentIndex);
     }
     onCountChanged: {
@@ -89,8 +98,8 @@ ListView {
         height: list.rowHeight
         y: list.currentItem ? list.currentItem.y : 0
         visible: list.count > 0 && list.currentIndex >= 0
-        radius: Tokens.appearance.rounding.small
-        color: Qt.alpha(Theme.primary, 0.12)
+        radius: Tokens.appearance.rounding.normal
+        color: Qt.alpha(Theme.primary, 0.14)
 
         Behavior on y {
             Anim {
@@ -106,32 +115,8 @@ ListView {
         onClicked: list.activated(index)
     }
 
-    // Hover moves the selection, but only when the mouse really moved: rows
-    // sliding under a resting cursor (typing, scrolling) must not steal it
-    // from the keyboard. Scene coordinates stay put in that case.
-    HoverHandler {
-        id: hover
-        property point last: Qt.point(-1, -1)
-
-        onPointChanged: {
-            const p = hover.point.scenePosition;
-            if (Math.abs(p.x - hover.last.x) < 1 && Math.abs(p.y - hover.last.y) < 1)
-                return;
-            const first = hover.last.x < 0;
-            hover.last = p;
-            // The first event after entering may be the panel opening under
-            // the cursor, not a movement.
-            if (first)
-                return;
-            const local = hover.point.position;
-            const i = list.indexAt(local.x + list.contentX, local.y + list.contentY);
-            if (i >= 0)
-                list.currentIndex = i;
-        }
-        onHoveredChanged: {
-            if (!hover.hovered)
-                hover.last = Qt.point(-1, -1);
-        }
+    PointerSelect {
+        view: list
     }
 
     // Rows fade and rise in and the rest slide to their place. Removed rows

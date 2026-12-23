@@ -5,6 +5,12 @@ Read [README.md](README.md) first for shared conventions.
 ## Status
 Done (two steps: project, then first message).
 
+## Since then
+The agent is picked in a visible selector (`KindPicker`, ctrl+←/→; the `c`/`p`/`o`
+prefixes still work), rows show the git branch and which agents already run
+there, and step 2 is a text box (`PromptBox`, shift+↵ for a new line) instead of
+a one-row list.
+
 ## Problem
 
 `agent-launch` already starts an agent window without a shell parent (the bar's

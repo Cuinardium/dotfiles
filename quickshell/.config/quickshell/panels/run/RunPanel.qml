@@ -9,12 +9,12 @@ PanelShell {
     name: "run"
     edge: "bottom"
 
-    topPadding: 32
+    topPadding: 24
     bottomPadding: 10
-    leftPadding: 32
-    rightPadding: 32
+    leftPadding: 24
+    rightPadding: 24
 
-    cardLength: screen.width * 0.4
+    cardLength: panel.pickerLength
     // The card grows with the results (up to 8 rows) inside a window sized
     // for the tallest.
     cardDepth: content.wantedHeight + panel.topPadding + panel.bottomPadding

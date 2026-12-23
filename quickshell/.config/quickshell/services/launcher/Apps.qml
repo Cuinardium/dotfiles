@@ -124,7 +124,7 @@ Singleton {
         const entry = app.entry;
         return {
             key: "app:" + app.id,
-            icon: entry.icon ? "image://icon/" + entry.icon : "",
+            icon: app.icon,
             title: entry.name,
             titleIndices: indices,
             subtitle: entry.genericName || "",
@@ -234,6 +234,13 @@ Singleton {
         };
     }
 
+    // A generic glyph for an icon the theme doesn't have, instead of Qt's
+    // magenta placeholder.
+    function iconFor(name) {
+        const source = !name ? "" : name.startsWith("/") ? "image://icon/" + name : Quickshell.iconPath(name, true);
+        return source || "material:apps";
+    }
+
     function rebuildIndex() {
         let result = [];
         // Quickshell ObjectModel::diffUpdate creates duplicates when QHash
@@ -246,6 +253,7 @@ Singleton {
             result.push({
                 entry: entry,
                 id: entry.id,
+                icon: iconFor(entry.icon),
                 fields: {
                     name: field(entry.name || ""),
                     genericName: field(entry.genericName || ""),

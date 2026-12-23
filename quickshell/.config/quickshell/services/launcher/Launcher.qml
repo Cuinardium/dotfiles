@@ -11,6 +11,8 @@ import "../../util/KeyedSync.js" as KeyedSync
 //
 // Every result row has the same shape, so one delegate renders all modes:
 //   { key, icon, title, titleIndices, subtitle, activate }
+// plus, optionally, `branch` and `running` (agent projects) and `preview`
+// ({ image, text, info }: clipboard entries).
 // `icon` is "image://icon/<name>", "material:<symbol>" or "file://<path>";
 // `activate` is null for rows that only inform (a calc error).
 Singleton {
@@ -39,6 +41,9 @@ Singleton {
 
     // Mode to open in, consumed when the panel opens; "" means apps.
     property string pendingMode: ""
+
+    // Apps show as a grid until something is typed.
+    readonly property bool grid: root.mode === "apps" && root.query === ""
 
     readonly property bool open: ShellState.openPanel === "run"
 
@@ -144,8 +149,10 @@ Singleton {
             root.refresh(true);
             return text;
         }
+        // Grid to list (or back) swaps the view: no row transitions.
+        const wasGrid = root.grid;
         root.query = text;
-        root.refresh();
+        root.refresh(root.grid !== wasGrid);
         return text;
     }
 
@@ -241,7 +248,9 @@ Singleton {
             title: row.title,
             titleIndices: row.titleIndices.join(","),
             subtitle: row.subtitle,
-            actionable: !!row.activate
+            actionable: !!row.activate,
+            branch: row.branch ?? "",
+            running: row.running ?? ""
         };
     }
 
@@ -251,7 +260,7 @@ Singleton {
             // on every keystroke, app rows mostly don't).
             const r = root.modelRow(row);
             const cur = root.model.get(i);
-            for (const role of ["icon", "title", "titleIndices", "subtitle", "actionable"])
+            for (const role of ["icon", "title", "titleIndices", "subtitle", "actionable", "branch", "running"])
                 if (cur[role] !== r[role])
                     root.model.setProperty(i, role, r[role]);
         });
