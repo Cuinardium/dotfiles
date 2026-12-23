@@ -1,0 +1,179 @@
+#!/usr/bin/env bash
+# The one way agents report state to the bar. Hyprland window tags are the
+# single source of truth: the state lives on the window, so it disappears
+# with it (no stale files) and survives Quickshell reloads.
+#
+#   agent-signal <working|waiting|done|error>
+#                [--window ADDR|--title TITLE|--session-title TITLE|--pid PID]
+#                [--session-id ID] [--kind claude|opencode|pi] [--host HOST]
+#                [--no-notify]
+#
+# An agent window has class "agent" (agent-launch) or an agent-kind:* tag
+# (agent-window, for agents run in an ordinary terminal).
+# Resolves the window (explicit selector, else $AGENT_WINDOW, else $AGENT_TITLE /
+# $CLAUDE_INSTANCE_ID / $PI_INSTANCE_ID, else walks up from --pid/$PPID to the
+# owning agent window).
+# --session-title is for OpenCode, whose plugins run in a shared server process
+# (no pid ancestry to follow): its TUI titles the window "OC | <session title>".
+# --host scopes that title match to windows tagged agent-host:HOST (an agent
+# whose server runs elsewhere, e.g. the devbox; agent-launch sets the tag);
+# without --host, windows tagged agent-host:* are skipped, so the local
+# OpenCode plugin never marks a devbox window whose session title collides.
+# An OpenCode session with no TUI window belongs to OpenCode Desktop. Its one
+# window holds many sessions, so each busy one gets an agent-session:<id>=<state>
+# tag there (needs --session-id) and the window shows the most pressing state.
+# Then it swaps the previous agent-state:* tag for the new one, adds urgent* when the
+# window isn't focused and the state needs attention, and emits agent-state so
+# Quickshell refreshes. Sends a desktop notification unless --no-notify
+# (OpenCode already notifies through its own notifier plugin).
+set -u
+
+STATE="${1:-}"; shift || true
+case "$STATE" in
+  working|waiting|done|error) ;;
+  *) echo "usage: agent-signal <working|waiting|done|error> [options]" >&2; exit 2 ;;
+esac
+
+WINDOW=""; TITLE=""; SESSION_TITLE=""; SESSION_ID=""; PID=""; KIND=""; HOST=""; NOTIFY=1
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --window) WINDOW="$2"; shift 2 ;;
+    --session-title) SESSION_TITLE="$2"; shift 2 ;;
+    --session-id) SESSION_ID="$2"; shift 2 ;;
+    --title) TITLE="$2"; shift 2 ;;
+    --pid) PID="$2"; shift 2 ;;
+    --kind) KIND="$2"; shift 2 ;;
+    --host) HOST="$2"; shift 2 ;;
+    --no-notify) NOTIFY=0; shift ;;
+    *) echo "agent-signal: unknown option $1" >&2; exit 2 ;;
+  esac
+done
+
+[ -z "$TITLE" ] && [ -n "${AGENT_TITLE:-}" ] && TITLE="$AGENT_TITLE"
+[ -z "$TITLE" ] && [ -n "${CLAUDE_INSTANCE_ID:-}" ] && { TITLE="Claude-$CLAUDE_INSTANCE_ID"; KIND="${KIND:-claude}"; }
+[ -z "$TITLE" ] && [ -n "${PI_INSTANCE_ID:-}" ] && { TITLE="Pi-$PI_INSTANCE_ID"; KIND="${KIND:-pi}"; }
+
+# Concurrent signals (several sessions, one window) read and rewrite the same tags.
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/agent-signal.lock" && flock -w 5 9
+
+CLIENTS="$(hyprctl clients -j 2>/dev/null)" || exit 0
+
+tag() { hyprctl dispatch "hl.dsp.window.tag({window = 'address:$1', tag = '$2'})" >/dev/null 2>&1 || true; }
+DESKTOP_CLASS="ai.opencode.desktop"
+IS_AGENT='def is_agent: .class == "agent" or (.class != "ai.opencode.desktop" and any(.tags[]?; startswith("agent-kind:")));'
+
+# Set by the zsh functions. Ignored once the window was released, so a late
+# hook can't bring a finished agent back.
+if [ -z "$WINDOW$TITLE$SESSION_TITLE" ] && [ "$KIND" != opencode ] && [ -n "${AGENT_WINDOW:-}" ]; then
+  WINDOW="$(printf '%s' "$CLIENTS" | jq -r --arg a "$AGENT_WINDOW" "$IS_AGENT"' .[] | select(.address == $a and is_agent) | .address')"
+  [ -n "$WINDOW" ] || exit 0
+fi
+
+ADDR=""
+if [ -n "$WINDOW" ]; then
+  ADDR="$WINDOW"
+elif [ -n "$TITLE" ]; then
+  ADDR="$(printf '%s' "$CLIENTS" | jq -r --arg t "$TITLE" "$IS_AGENT"' .[] | select(is_agent and .title == $t) | .address' | head -n 1)"
+elif [ -n "$SESSION_TITLE" ] || [ "$KIND" = "opencode" ]; then
+  # Exact "OC | <title>" first; then a window whose (possibly ellipsized) title
+  # is a prefix of the session title; then, for a session that has no title
+  # yet, the only window still called plain "OpenCode" (not with OpenCode Desktop
+  # open: the session could be its own). Ambiguity -> no match.
+  ADDR="$(printf '%s' "$CLIENTS" | jq -r --arg s "$SESSION_TITLE" --arg h "$HOST" "$IS_AGENT"'
+    any(.[]; .class == "ai.opencode.desktop") as $gui
+    | [.[] | select(is_agent)
+         | ([.tags[]? | select(startswith("agent-host:")) | sub("^agent-host:"; "") | sub("\\*$"; "")] | first // "") as $wh
+         | select($wh == $h)] as $w
+    | ($w | map(select($s != "" and .title == "OC | " + $s))) as $exact
+    | ($w | map(select(
+          if $s != "" and (.title | startswith("OC | ")) then
+            (.title[5:] | sub("(…|\\.\\.\\.)$"; "")) as $p
+            | ($p | length) > 0 and ($s | startswith($p))
+          else false end))) as $prefix
+    | ($w | map(select(.title == "OpenCode"))) as $fresh
+    | if ($exact | length) == 1 then $exact[0].address
+      elif ($prefix | length) == 1 then $prefix[0].address
+      elif ($fresh | length) == 1 and ($gui | not) then $fresh[0].address
+      else empty end')"
+  DESKTOP=""
+  [ -z "$HOST" ] && DESKTOP="$(printf '%s' "$CLIENTS" | jq -r --arg c "$DESKTOP_CLASS" '[.[] | select(.class == $c)] | if length == 1 then .[0].address else empty end')"
+  if [ -n "$DESKTOP" ] && [ -n "$SESSION_ID" ]; then
+    # Drop the session's old state; it may also have moved to a TUI window.
+    for OLD in working waiting; do tag "$DESKTOP" "-agent-session:$SESSION_ID=$OLD"; done
+    if [ -z "$ADDR" ]; then
+      ADDR="$DESKTOP"
+      case "$STATE" in working|waiting) tag "$DESKTOP" "+agent-session:$SESSION_ID=$STATE" ;; esac
+    fi
+  fi
+else
+  # Walk up the process tree until a pid owns an agent window (a hook running
+  # inside the agent: its parent chain ends at the kitty that owns the window).
+  P="${PID:-$PPID}"
+  while [ -n "$P" ] && [ "$P" != "0" ] && [ "$P" != "1" ]; do
+    ADDR="$(printf '%s' "$CLIENTS" | jq -r --argjson p "$P" "$IS_AGENT"' .[] | select(is_agent and .pid == $p) | .address' | head -n 1)"
+    [ -n "$ADDR" ] && break
+    P="$(ps -o ppid= -p "$P" 2>/dev/null | tr -d ' ')"
+  done
+fi
+[ -z "$ADDR" ] || [ "$ADDR" = "null" ] && exit 0
+
+# Fall back to the window's own kind tag for the notification text.
+if [ -z "$KIND" ]; then
+  case "$(printf '%s' "$CLIENTS" | jq -r --arg a "$ADDR" '.[] | select(.address == $a) | .tags[]?' | grep '^agent-kind:' | tr -d '*' | head -n 1)" in
+    agent-kind:claude) KIND=claude ;;
+    agent-kind:opencode) KIND=opencode ;;
+    agent-kind:pi) KIND=pi ;;
+  esac
+fi
+
+# Beeping follows what just happened; the tag shows the most pressing session.
+SHOWN="$STATE"
+if [ "$ADDR" = "${DESKTOP:-}" ]; then
+  BUSY="$(hyprctl clients -j 2>/dev/null | jq -r --arg a "$ADDR" '.[] | select(.address == $a) | .tags[]? | select(startswith("agent-session:"))')"
+  case "$BUSY" in
+    *=waiting*) SHOWN=waiting ;;
+    *=working*) SHOWN=working ;;
+  esac
+fi
+
+FOCUSED="$(hyprctl activewindow -j 2>/dev/null | jq -r .address)"
+NEEDS_BEEP=0
+case "$STATE" in waiting|done|error) NEEDS_BEEP=1 ;; esac
+
+# The kind tag doubles as the launcher-independent fallback: agent-launch sets
+# it at spawn, and every signal refreshes it, so manually opened agent windows
+# still classify once their first hook fires.
+if [ -n "$KIND" ] && [ "$ADDR" != "${DESKTOP:-}" ]; then
+  case "$KIND" in
+    claude|opencode|pi)
+      hyprctl dispatch "hl.dsp.window.tag({window = 'address:$ADDR', tag = '+agent-kind:$KIND'})" >/dev/null 2>&1 || true ;;
+  esac
+fi
+
+# Swap the state tag. Removal names the exact stored tag (dispatch tags are
+# literal: "-urgent" does NOT remove a dynamic "urgent*").
+for OLD in working waiting done error; do
+  [ "$OLD" != "$SHOWN" ] && hyprctl dispatch "hl.dsp.window.tag({window = 'address:$ADDR', tag = '-agent-state:$OLD'})" >/dev/null 2>&1
+done
+hyprctl dispatch "hl.dsp.window.tag({window = 'address:$ADDR', tag = '+agent-state:$SHOWN'})" >/dev/null 2>&1
+
+if [ "$NEEDS_BEEP" = 1 ] && [ "$ADDR" != "$FOCUSED" ]; then
+  hyprctl dispatch "hl.dsp.window.tag({window = 'address:$ADDR', tag = '+urgent*'})" >/dev/null 2>&1
+  if [ "$NOTIFY" = 1 ]; then
+    case "$KIND" in
+      claude) NAME="Claude Code" ;;
+      pi) NAME="Pi" ;;
+      opencode) NAME="OpenCode" ;;
+      *) NAME="Agent" ;;
+    esac
+    case "$STATE" in
+      waiting) MSG="Awaiting input" ;;
+      done) MSG="Done" ;;
+      error) MSG="Error" ;;
+    esac
+    # app-name "agents": Quickshell shows these as transient toasts only.
+    notify-send --app-name agents "$NAME" "$MSG" >/dev/null 2>&1 || true
+  fi
+fi
+
+hyprctl dispatch "hl.dsp.event('agent-state')" >/dev/null 2>&1 || true

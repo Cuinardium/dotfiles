@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Marks the terminal window an agent runs in, so the bar's agents widget sees
+# it. The zsh claude()/opencode()/pi() functions call this around the program,
+# which stays in the current terminal.
+#
+#   agent-window claim <claude|opencode|pi> [dir] [host]   tag it, print its address
+#   agent-window release <address>                         drop every agent tag
+#   agent-window host <dir>                                "devbox" in a mirror dir
+#
+# claim prints nothing (and still succeeds) when there is no window to tag:
+# outside Hyprland, over SSH, inside tmux, or in OpenCode Desktop's terminal.
+set -u
+
+tag() { hyprctl dispatch "hl.dsp.window.tag({window = 'address:$1', tag = '$2'})" >/dev/null 2>&1 || true; }
+refresh() { hyprctl dispatch "hl.dsp.event('agent-state')" >/dev/null 2>&1 || true; }
+
+release() {
+  local old
+  hyprctl clients -j 2>/dev/null \
+    | jq -r --arg a "$1" '.[] | select(.address == $a) | .tags[]? | select(test("^(agent-|urgent)"))' \
+    | while IFS= read -r old; do tag "$1" "-$old"; done
+}
+
+case "${1:-}" in
+  claim)
+    KIND="${2:-}"; DIR="${3:-$PWD}"; HOST="${4:-}"
+    case "$KIND" in claude|opencode|pi) ;; *) echo "agent-window: unknown kind" >&2; exit 2 ;; esac
+    CLIENTS="$(hyprctl clients -j 2>/dev/null)" || exit 0
+    ACTIVE="$(hyprctl activewindow -j 2>/dev/null | jq -r '.address // ""' 2>/dev/null)"
+
+    # Closest ancestor that owns a window. One process can own several: the
+    # focused one is where the command was just typed.
+    ADDR=""; P="$PPID"
+    while [ -n "$P" ] && [ "$P" -gt 1 ]; do
+      ADDR="$(printf '%s' "$CLIENTS" | jq -r --argjson p "$P" --arg active "$ACTIVE" '
+        [.[] | select(.pid == $p and .class != "ai.opencode.desktop") | .address]
+        | if index($active) then $active else first // "" end' 2>/dev/null)"
+      [ -n "$ADDR" ] && break
+      P="$(ps -o ppid= -p "$P" 2>/dev/null | tr -d ' ')"
+    done
+    [ -n "$ADDR" ] || exit 0
+
+    release "$ADDR"
+    tag "$ADDR" "+agent-kind:$KIND"
+    [ -n "$HOST" ] && tag "$ADDR" "+agent-host:$HOST"
+    # Skipped when it can't sit in a single-quoted Lua string.
+    case "$DIR" in *"'"*|*'\'*) ;; *) tag "$ADDR" "+agent-dir:$DIR" ;; esac
+    refresh
+    printf '%s\n' "$ADDR"
+    ;;
+  release)
+    [ -n "${2:-}" ] || exit 2
+    release "$2"
+    refresh
+    ;;
+  host)
+    CONF="${XDG_CONFIG_HOME:-$HOME/.config}/devbox/env"
+    [ -r "$CONF" ] || exit 0
+    MIRROR="$(. "$CONF" && printf '%s' "${DEVBOX_MIRROR:-}")"
+    [ -n "$MIRROR" ] || exit 0
+    case "${2:-$PWD}/" in "$MIRROR"/*) echo devbox ;; esac
+    ;;
+  *) echo "usage: agent-window <claim|release|host> ..." >&2; exit 2 ;;
+esac

@@ -11,9 +11,10 @@ import qs.util
 // Running agents (Claude Code, OpenCode, pi) and what each one is doing.
 //
 // Hyprland window tags are the single source of truth (see agent-signal in
-// scripts/.local/bin): every agent window has class "agent", an
-// agent-kind:* tag (window rule on the title, plus agent-launch), at most one
+// scripts/.local/bin): an agent window has class "agent" (agent-launch) or is
+// any terminal tagged agent-kind:* (agent-window), has at most one
 // agent-state:* tag, and urgent* while it wants attention and isn't focused.
+// OpenCode Desktop counts as one agent, whatever its sessions are doing.
 // Nothing is stored here except when each state was first seen, so a reload
 // mid-turn comes back with the right states.
 Singleton {
@@ -21,6 +22,7 @@ Singleton {
 
     readonly property string workspaceName: "special:agents"
     readonly property var kinds: ["claude", "opencode", "pi"]
+    readonly property string desktopClass: "ai.opencode.desktop"
     readonly property var kindNames: ({ claude: "Claude Code", opencode: "OpenCode", pi: "pi" })
 
     // { toplevel, address, kind, name, state, rawState, project, dir, host,
@@ -65,7 +67,17 @@ Singleton {
     property var _seen: ({})
 
     function isAgent(toplevel: var): bool {
-        return (toplevel?.lastIpcObject?.class ?? toplevel?.wayland?.appId ?? "") === "agent";
+        return ["agent", root.desktopClass].includes(root.classOf(toplevel)) || root.tagValue(toplevel?.lastIpcObject?.tags, "agent-kind:") !== "";
+    }
+
+    function classOf(toplevel: var): string {
+        return toplevel?.lastIpcObject?.class ?? toplevel?.wayland?.appId ?? "";
+    }
+
+    // By kind: an ordinary terminal's title doesn't have to name its agent.
+    function iconFor(kind: string, title: string): string {
+        const key = ({ claude: "claude", opencode: "opencode", pi: "pi-" })[kind] ?? title;
+        return IconMap.getMatch("agent", key).icon;
     }
 
     function tagValue(tags: var, prefix: string): string {
@@ -90,7 +102,8 @@ Singleton {
         const tags = ipc.tags ?? [];
         const address = "0x" + toplevel.address;
         const title = toplevel.title ?? ipc.title ?? "";
-        const kind = root.tagValue(tags, "agent-kind:") || root.kindFromTitle(title);
+        const desktop = root.classOf(toplevel) === root.desktopClass;
+        const kind = desktop ? "opencode" : root.tagValue(tags, "agent-kind:") || root.kindFromTitle(title);
         const urgent = tags.includes("urgent*") || tags.includes("urgent") || (toplevel.urgent ?? false);
         const rawState = root.tagValue(tags, "agent-state:");
         // A finished turn you already looked at is just idle; waiting and error
@@ -116,8 +129,8 @@ Singleton {
             host: host,
             label: label.length > 40 ? label.slice(0, 39) + "…" : label,
             title: title,
-            icon: IconMap.getMatch("agent", title).icon,
-            name: root.kindNames[kind] ?? "Agent",
+            icon: root.iconFor(kind, title),
+            name: desktop ? "OpenCode Desktop" : root.kindNames[kind] ?? "Agent",
             urgent: urgent,
             focused: toplevel.activated ?? false
         };
@@ -177,8 +190,10 @@ Singleton {
         if (!agent)
             return;
         // Focusing a window in a hidden special workspace would open it on the
-        // focused monitor; open it on its owner first.
-        if (!root.workspaceOpen)
+        // focused monitor; open it on its owner first. Agents live anywhere, so
+        // only for the ones moved there (SUPER + SHIFT + A).
+        const inSpecial = agent.toplevel?.lastIpcObject?.workspace?.name === root.workspaceName;
+        if (inSpecial && !root.workspaceOpen)
             root.toggleWorkspace();
         Hyprland.dispatch(`hl.dsp.focus({ window = "address:${agent.address}" })`);
     }

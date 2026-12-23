@@ -75,7 +75,7 @@ return {
 
 | Field | Used by | Meaning |
 |-------|---------|---------|
-| `agents_monitor` | `interaction/binds.lua` (SUPER + A), agent window rules | Output that owns `special:agents`. If `nil`, SUPER + A falls back to plain Hyprland behaviour (toggle on the focused monitor). |
+| `agents_monitor` | `interaction/binds.lua` (SUPER + A) | Output that owns `special:agents`. If `nil`, SUPER + A falls back to plain Hyprland behaviour (toggle on the focused monitor). |
 
 ### `~/.config/hypr/modules/hardware/input.local.lua`
 
@@ -110,29 +110,34 @@ If `agents_monitor` is `nil` or the output is unplugged, it degrades to the plai
 Hyprland behaviour instead of doing nothing.
 
 `SUPER + CTRL + A` opens the launcher's agent picker (`>` mode): pick a project
-(ranked by zoxide, last one first), type the first message, optionally pick the
-0rwx mode (ZER0/READ/WRITE/EXECUTE, sent as `modo <MODE>: …`), and
+(ranked by zoxide, last one first), type the first message, and
 `agent-launch` starts the agent there directly — no terminal has to be opened
 first, and no leftover terminal window has to be closed. See
 [quickshell/README.md](../quickshell/README.md#launcher-agent-picker).
 
+Nothing is sent to the workspace automatically: agents open as ordinary windows, and
+`SUPER + SHIFT + A` moves the focused window there.
+
 ## Agent state: window tags
 
-Agents (Claude Code, OpenCode, pi) run in kitty windows of class `agent`, started by
-`agent-launch <claude|opencode|pi> [dir] [-- args]` (the zsh `claude`/`opencode`/`pi`
-functions and the bar's "New agent" entries call it). Their state lives in Hyprland
-window tags, which the Quickshell bar reads:
+The zsh `claude`/`opencode`/`pi` functions run the agent in the current terminal;
+`agent-window` tags that window while it runs and clears it on exit. The bar's "New agent"
+entries and the picker have no terminal, so `agent-launch <claude|opencode|pi> [dir]
+[-- args]` opens a kitty window of class `agent`. OpenCode Desktop
+(`ai.opencode.desktop`) always counts as an agent. Their state lives in Hyprland window
+tags, which the Quickshell bar reads:
 
 | Tag | Set by |
 |---|---|
-| `agent-kind:<kind>*` | `agent-kind <kind>` rules in `rules.lua` (from the title); `agent-launch` also sets it static |
-| `agent-dir:<path>` | `agent-launch` |
+| `agent-kind:<kind>*` | `agent-kind <kind>` rules in `rules.lua` (from the title, class `agent`); `agent-launch` and `agent-window` set it static |
+| `agent-dir:<path>` | `agent-launch`, `agent-window` |
+| `agent-session:<id>=working\|waiting` | `agent-signal`, on OpenCode Desktop: one per busy session; `agent-state` shows the most pressing |
 | `agent-state:working\|waiting\|done\|error` | `agent-signal` (one at a time) |
 | `urgent*` | `agent-signal`, when the window isn't focused; the `clear urgent` rule drops it on focus |
 
 `agent-signal <state>` is the one entry point the agents' hooks call: Claude's
 `settings.json` hooks, pi's `pi-notifier.ts`, OpenCode's `plugins/agent-signal`. It
-finds the window by title (`$AGENT_TITLE` / `Claude-<id>` / `Pi-<id>`), by OpenCode
+finds the window by address (`$AGENT_WINDOW`, set by the zsh functions), by title (`$AGENT_TITLE` / `Claude-<id>` / `Pi-<id>`), by OpenCode
 session title (`--session-title`; OpenCode plugins run in the shared `opencode serve`,
 not in the window's process tree), or by pid ancestry, then emits the custom event
 `agent-state` so the bar refreshes.

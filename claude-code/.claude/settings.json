@@ -4,6 +4,16 @@
   },
   "model": "opus[1m]",
   "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$HOME/.claude/hooks/on-prompt-submit.sh\""
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "hooks": [

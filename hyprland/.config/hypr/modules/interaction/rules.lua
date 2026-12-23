@@ -95,22 +95,32 @@ hl.window_rule({
     no_shadow = true,
 })
 
--- Agents to special workspaces
-hl.window_rule({
-    name = "agents",
-    match = { class = "^(agent)$" },
-    workspace = "special:agents silent",
-    float = true,
-    size = { "(monitor_w*0.3)", "(monitor_h*0.75)" },
-    center = true
-})
+-- Que agente vive en cada ventana (lo lee services/Agents.qml). Los patrones
+-- de title matchean el titulo COMPLETO ("^Claude-" solo no matchea nada).
+-- Son tags dinamicos ("agent-kind:claude*"): siguen al titulo, asi que
+-- OpenCode queda taggeado tanto como "OpenCode" como "OC | <sesion>".
+-- agent-launch ademas pone el tag estatico al lanzar, y agent-window el de los
+-- agentes que corren en una terminal comun.
+for kind, title in pairs({
+    claude = "Claude-.*",
+    pi = "Pi-.*",
+    opencode = "OpenCode|OC \\| .*",
+}) do
+    hl.window_rule({
+        name = "agent-kind " .. kind,
+        match = { class = "^(agent)$", title = title },
+        tag = "+agent-kind:" .. kind,
+    })
+end
 
 -- Claude code no funciona bien para setear el urgent nativo de wayland
 -- Entonces lo manejamos con agregarle este tag a la ventana de claude
 -- Cada vez que necesita un input, al focusearla se lo sacamos
+-- (el efecto "-urgent" borra el tag dinamico "urgent*": en modo dinamico se
+-- le agrega el * antes de matchear).
 hl.window_rule({
     name = "clear urgent",
-    match = { class = "^(agent)$", tag = "urgent", focus = true },
+    match = { tag = "urgent", focus = true },
     tag = "-urgent"
 })
 

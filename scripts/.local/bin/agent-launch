@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# The one way to start an agent window. Picks the title/env the hooks need,
+# opens kitty with class "agent", tags the kind + project up front, and
+# focuses the new window.
+#
+#   agent-launch <claude|opencode|pi> [dir] [-- program args...]
+#
+# dir defaults to $PWD. Used by the bar's "New agent" entries and the launcher's
+# agent picker, which have no terminal. The zsh claude()/opencode()/pi()
+# functions run in the current terminal instead (see agent-window).
+set -u
+
+KIND="${1:-}"; shift || true
+case "$KIND" in
+  claude|opencode|pi) ;;
+  *) echo "usage: agent-launch <claude|opencode|pi> [dir] [-- args...]" >&2; exit 2 ;;
+esac
+
+DIR="$PWD"
+if [ $# -gt 0 ] && [ "$1" != "--" ]; then DIR="$1"; shift; fi
+[ $# -gt 0 ] && [ "$1" = "--" ] && shift
+
+DIR="$(cd "$DIR" 2>/dev/null && pwd)" || { echo "agent-launch: no such dir" >&2; exit 1; }
+ID="$(cut -c1-8 /proc/sys/kernel/random/uuid)"
+
+# OpenCode in a devbox mirror dir (~/.config/devbox/env, see devbox-sync-dirs)
+# runs its TUI here against the devbox's server: devbox-oc instead of opencode,
+# and the window is tagged agent-host:devbox (the bar labels it; agent-signal
+# keeps local OpenCode sessions off it). No state reporting for these windows:
+# the devbox's server has no Hyprland to signal.
+PROG="$KIND"; HOST=""
+if [ "$KIND" = opencode ]; then
+  HOST="$("$(dirname "$0")/agent-window" host "$DIR")"
+  [ -n "$HOST" ] && PROG=devbox-oc
+fi
+
+# Claude and pi keep the fixed title kitty gives them, which is how their
+# hooks (agent-signal) find the window. OpenCode titles itself ("OC | ...")
+# and is found by session title instead; the *_INSTANCE_ID vars are what the
+# hooks read.
+ENV=()
+case "$KIND" in
+  claude) TITLE="Claude-$ID"; ENV=(-o "env CLAUDE_INSTANCE_ID=$ID" -o "env AGENT_TITLE=$TITLE") ;;
+  pi) TITLE="Pi-$ID"; ENV=(-o "env PI_INSTANCE_ID=$ID" -o "env AGENT_TITLE=$TITLE") ;;
+  opencode) TITLE="OpenCode" ;;
+esac
+
+kitty --class "agent" --title "$TITLE" --directory "$DIR" "${ENV[@]}" \
+  -e "$PROG" "$@" >/dev/null 2>&1 &
+KITTY_PID=$!
+disown
+
+# Hyprland rules tag agent-kind from the title too; tagging here covers a
+# window whose title the app already changed. agent-project has no rule
+# source, so it only comes from here. Wait for the window to map first.
+for _ in $(seq 1 20); do
+  ADDR="$(hyprctl clients -j 2>/dev/null | jq -r --argjson p "$KITTY_PID" '.[] | select(.pid == $p) | .address' | head -n 1)"
+  [ -n "$ADDR" ] && [ "$ADDR" != "null" ] && break
+  sleep 0.1
+done
+if [ -n "${ADDR:-}" ] && [ "$ADDR" != "null" ]; then
+  hyprctl dispatch "hl.dsp.window.tag({window = 'address:$ADDR', tag = '+agent-kind:$KIND'})" >/dev/null 2>&1 || true
+  [ -n "$HOST" ] && { hyprctl dispatch "hl.dsp.window.tag({window = 'address:$ADDR', tag = '+agent-host:$HOST'})" >/dev/null 2>&1 || true; }
+  # Full path (tags take any text): the bar shows its basename and starts
+  # "New agent" there. Skipped when it can't sit in a single-quoted Lua string.
+  case "$DIR" in
+    *"'"*|*'\'*) ;;
+    *) hyprctl dispatch "hl.dsp.window.tag({window = 'address:$ADDR', tag = '+agent-dir:$DIR'})" >/dev/null 2>&1 || true ;;
+  esac
+  hyprctl dispatch "hl.dsp.focus({window = 'address:$ADDR'})" >/dev/null 2>&1 || true
+fi
