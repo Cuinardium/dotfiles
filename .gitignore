@@ -20,3 +20,7 @@ tmux/.config/tmux/plugins/*
 # python bytecode (set-theme subproject)
 __pycache__/
 *.pyc
+
+# kept out of the public repo, copied between machines over ssh
+mixtape/HANDOFF.md
+scripts/.local/bin/cp-gestion-opencode
