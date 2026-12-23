@@ -1089,52 +1089,15 @@ Item {
             }
 
             // Apply
-            Rectangle {
-                id: applyButton
+            ActionButton {
                 Layout.fillHeight: true
-                Layout.preferredWidth: applyContent.implicitWidth + 2 * Tokens.appearance.padding.larger + 8
-                radius: Tokens.appearance.rounding.full
-                color: Theme.primary
-                opacity: root.selected ? 1 : 0.38
-
-                Row {
-                    id: applyContent
-                    anchors.centerIn: parent
-                    spacing: 6
-
-                    MaterialIcon {
-                        id: applyIcon
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: Wallpapers.busy ? "progress_activity" : "wallpaper"
-                        fill: 1
-                        color: Theme.on_primary
-                        font.pointSize: Tokens.appearance.fontSize.normal
-
-                        // Busy: the same scale pulse as the dictation widget.
-                        SequentialAnimation on scale {
-                            running: Wallpapers.busy
-                            loops: Animation.Infinite
-                            onRunningChanged: if (!running) applyIcon.scale = 1
-                            Anim { to: 1.25; type: Anim.Standard }
-                            Anim { to: 1; type: Anim.Standard }
-                        }
-                    }
-                    StyledText {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: qsTr("Apply")
-                        color: Theme.on_primary
-                        font.pointSize: Tokens.appearance.fontSize.small
-                        font.weight: Font.DemiBold
-                    }
-                }
-
-                StateLayer {
-                    radius: Tokens.appearance.rounding.full
-                    effectColor: Theme.on_primary
-                    onClicked: {
-                        root.applySelected();
-                        root.forceActiveFocus();
-                    }
+                enabled: root.selected !== null
+                icon: "wallpaper"
+                text: qsTr("Apply")
+                busy: Wallpapers.busy
+                onClicked: {
+                    root.applySelected();
+                    root.forceActiveFocus();
                 }
             }
         }

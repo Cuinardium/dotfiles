@@ -30,8 +30,21 @@ Item {
     signal action(string name)
     signal clicked
 
+    // The controls show on the row being driven: by the keys or the mouse.
+    readonly property bool active: root.selected || hover.hovered
+
+    HoverHandler {
+        id: hover
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        radius: Tokens.appearance.rounding.normal
+        color: Qt.alpha(Theme.primary, 0.06)
+    }
+
     StateLayer {
-        radius: Tokens.appearance.rounding.small
+        radius: Tokens.appearance.rounding.normal
         effectColor: Theme.primary
         acceptsWheel: false
         onClicked: root.clicked()
@@ -44,7 +57,7 @@ Item {
         spacing: Tokens.appearance.spacing.small
 
         ClippingRectangle {
-            Layout.preferredWidth: 80
+            Layout.preferredWidth: 104
             Layout.preferredHeight: root.height - 2 * Tokens.appearance.padding.small
             radius: Tokens.appearance.rounding.small
             color: Qt.alpha(Theme.primary, 0.12)
@@ -57,8 +70,8 @@ Item {
                 visible: !parent.video && root.path !== ""
                 source: visible && Slideshow.synced ? "file://" + root.path : ""
                 // The pool has 4K+ images: decode at thumbnail size.
-                sourceSize.width: 160
-                sourceSize.height: 112
+                sourceSize.width: 320
+                sourceSize.height: 320
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 opacity: thumb.status === Image.Ready ? 1 : 0
@@ -134,31 +147,43 @@ Item {
         }
 
         Row {
-            visible: !root.placeholder
+            visible: !root.placeholder && opacity > 0
+            opacity: root.active ? 1 : 0
             spacing: 2
 
+            Behavior on opacity {
+                Anim {
+                    type: Anim.StandardSmall
+                }
+            }
+
             IconButton {
+                size: 32
                 icon: "skip_previous"
                 label: qsTr("Back")
                 onClicked: root.action("back")
             }
             IconButton {
+                size: 32
                 icon: root.paused ? "play_arrow" : "pause"
                 fill: root.paused ? 1 : 0
                 label: root.paused ? qsTr("Resume") : qsTr("Pause")
                 onClicked: root.action("pause")
             }
             IconButton {
+                size: 32
                 icon: "skip_next"
                 label: qsTr("Next")
                 onClicked: root.action("next")
             }
             IconButton {
+                size: 32
                 icon: "star"
                 label: qsTr("Keep")
                 onClicked: root.action("keep")
             }
             IconButton {
+                size: 32
                 icon: "close"
                 iconColor: Theme.error
                 label: qsTr("Close")

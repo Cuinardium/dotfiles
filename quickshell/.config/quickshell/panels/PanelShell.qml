@@ -45,6 +45,11 @@ PanelWindow {
     // opens a gap between the card and the edge.
     readonly property real overshoot: 10
 
+    // `cardLength` for the pickers: a share of the screen, but never too narrow
+    // for a footer's controls (40% of a 1080p screen is) nor wider than the
+    // screen itself (a portrait one).
+    readonly property real pickerLength: Math.min(shell.screen.width * 0.94, Math.max(920, Math.min(shell.screen.width * 0.4, 1040)))
+
     // Space between the shape's straight body (flares and overshoot already
     // excluded) and the content.
     property real topPadding: 0

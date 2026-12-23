@@ -9,17 +9,18 @@ import qs.style.motions
 import qs.services
 
 /**
- * Top to bottom: open slideshows (only when there are any), feed tabs, one
- * row of options (mode, interval, open), key hints. Windows open on the
- * focused monitor (slideshow's own default).
+ * Top to bottom: open slideshows (only when there are any), the feeds as cards
+ * with a cover, a status line, a footer with how it opens (mode, interval,
+ * crop) and Open, key hints. Windows open on the focused monitor (slideshow's
+ * own default).
  *
  * Same model as the wallpaper picker: the panel holds the keyboard and every
- * key is an action. `area` says what the keys drive: the feed tabs ("feeds")
+ * key is an action. `area` says what the keys drive: the feeds ("feeds")
  * or the open slideshows above them ("cards").
  *
  * Feeds: ←→/hl or Tab/Shift+Tab switch feed, ↵ opens, m/M mode, [ ] interval,
- * c crop (fixed window aspect, image cropped to fill), ↑/k up to the open
- * slideshows. Cards: the window's own keys (n next, b back,
+ * c crop (fixed window aspect, image cropped to fill), v hides or shows the
+ * feed's cover, ↑/k up to the open slideshows. Cards: the window's own keys (n next, b back,
  * p/Space pause, s keep) plus x/Del close; ↑↓/jk move, ↓ past the last one
  * (or Tab) goes back to the feeds.
  *
@@ -57,6 +58,11 @@ Item {
     // --- options --------------------------------------------------------------
 
     readonly property var modes: ["floating", "pseudo", "tiled"]
+    readonly property var modeIcons: ({
+            floating: "picture_in_picture",
+            pseudo: "fit_screen",
+            tiled: "view_quilt"
+        })
     readonly property var intervalSteps: [2, 3, 5, 8, 10, 15, 20, 30, 45, 60, 90, 120, 180, 300, 600]
 
     // "" / 0 = not touched: follow the selected feed's default.
@@ -161,30 +167,17 @@ Item {
     // --- sizes ----------------------------------------------------------------
 
     readonly property real gap: Tokens.appearance.spacing.smaller
-    readonly property int cardHeight: 60
+    readonly property int cardHeight: 72
     readonly property int maxCards: 3
     readonly property int shownCards: Math.min(root.cardKeys.length, root.maxCards)
     readonly property real cardsHeight: root.shownCards * root.cardHeight + Math.max(0, root.shownCards - 1) * cardList.spacing
     readonly property real cardsMaxHeight: root.maxCards * root.cardHeight + (root.maxCards - 1) * cardList.spacing
-    readonly property real separatorHeight: root.gap + 1 + root.gap
-    readonly property real cardsChrome: openHeader.implicitHeight + root.gap + root.separatorHeight
-    readonly property real feedsHeight: tabs.implicitHeight + root.gap + optionsRow.implicitHeight + root.separatorHeight + hint.implicitHeight
+    readonly property real cardsChrome: openHeader.implicitHeight + root.gap + Tokens.appearance.spacing.normal
+    readonly property int footerHeight: 40
+    readonly property real feedsHeight: feedStrip.stripHeight + status.implicitHeight + root.footerHeight + hint.implicitHeight + 2 * root.gap + Tokens.appearance.spacing.small
 
     readonly property real wantedHeight: (root.cardKeys.length > 0 ? root.cardsChrome + root.cardsHeight : 0) + root.feedsHeight
     readonly property real maxHeight: root.cardsChrome + root.cardsMaxHeight + root.feedsHeight
-
-    component Separator: Rectangle {
-        Layout.fillWidth: true
-        Layout.preferredHeight: 1
-        Layout.topMargin: root.gap
-        Layout.bottomMargin: root.gap
-        color: Qt.alpha(Theme.on_surface_variant, 0.18)
-    }
-
-    component OptionLabel: StyledText {
-        color: Theme.on_surface_variant
-        font.pointSize: Tokens.appearance.fontSize.smaller
-    }
 
     ColumnLayout {
         anchors.fill: parent
@@ -198,7 +191,7 @@ Item {
             Layout.fillWidth: true
             Layout.leftMargin: Tokens.appearance.padding.small
             Layout.bottomMargin: root.gap
-            text: qsTr("Open")
+            text: qsTr("Open now")
             color: root.area === "cards" ? Theme.primary : Theme.on_surface_variant
             font.pointSize: Tokens.appearance.fontSize.smaller
             font.weight: Font.DemiBold
@@ -210,7 +203,8 @@ Item {
             Layout.fillWidth: true
             Layout.preferredHeight: root.cardsHeight
             clip: true
-            spacing: 4
+            Layout.bottomMargin: Tokens.appearance.spacing.normal
+            spacing: 6
             interactive: root.cardKeys.length > root.maxCards
             boundsBehavior: Flickable.StopAtBounds
             model: root.cardKeys
@@ -221,7 +215,7 @@ Item {
                 width: cardList.width
                 height: root.cardHeight
                 y: cardList.currentItem?.y ?? 0
-                radius: Tokens.appearance.rounding.small
+                radius: Tokens.appearance.rounding.normal
                 color: Qt.alpha(Theme.primary, 0.12)
                 opacity: root.area === "cards" ? 1 : 0
 
@@ -256,29 +250,35 @@ Item {
             }
         }
 
-        Separator {
-            visible: root.cardKeys.length > 0
-        }
+        // --- feeds ---
 
-        // --- feeds and options ---
+        // A Flickable + Row rather than a ListView, for the same reason as
+        // TabStrip: a ListView forgets its place whenever the list changes.
+        Flickable {
+            id: feedStrip
 
-        TabStrip {
-            id: tabs
+            // Room for the selection ring inside the clip.
+            readonly property int edge: 6
+            readonly property int perView: 6
+            readonly property int cardGap: 10
+            // A few feeds fill the width; past `perView` they scroll, with the
+            // next one peeking in.
+            readonly property int shown: Math.max(4, Math.min(root.feedNames.length, feedStrip.perView))
+            readonly property real cardWidth: Math.floor((feedStrip.width - 2 * feedStrip.edge - (feedStrip.shown - 1) * feedStrip.cardGap) / (root.feedNames.length > feedStrip.perView ? feedStrip.perView + 0.4 : feedStrip.shown))
+            readonly property real step: feedStrip.cardWidth + feedStrip.cardGap
+            readonly property int index: root.feedNames.indexOf(root.feedName)
+            readonly property int coverHeight: 176
+            readonly property real stripHeight: feedStrip.coverHeight + 2 * feedStrip.edge
+
             Layout.fillWidth: true
-            Layout.preferredHeight: implicitHeight
-            tabs: root.feedNames
-            current: root.feedName
-            animate: root.animate
-            // Opening a feed twice is allowed; the dot makes it a choice, not
-            // a surprise.
-            dotFor: name => Slideshow.openCount(name) > 0 || Slideshow.starting.some(p => p.feed === name)
-            // Dimmed while the keys drive the cards.
+            Layout.preferredHeight: feedStrip.stripHeight
+            contentWidth: feedRow.width + 2 * feedStrip.edge
+            contentHeight: height
+            boundsBehavior: Flickable.StopAtBounds
+            interactive: false
+            clip: true
+            // Dimmed while the keys drive the open slideshows.
             opacity: root.area === "feeds" ? 1 : 0.55
-            onPicked: name => {
-                root.area = "feeds";
-                root.feedName = name;
-                root.forceActiveFocus();
-            }
 
             Behavior on opacity {
                 Anim {
@@ -286,101 +286,202 @@ Item {
                 }
             }
 
-            StyledText {
-                anchors.centerIn: parent
-                visible: root.feedNames.length === 0
-                text: Slideshow.error ? Slideshow.error : Slideshow.loading ? qsTr("Loading feeds…") : qsTr("No feeds in feeds.toml")
-                color: Slideshow.error ? Theme.error : Theme.on_surface_variant
-                font.pointSize: Tokens.appearance.fontSize.small
-                elide: Text.ElideRight
-                width: Math.min(implicitWidth, tabs.width)
+            readonly property real maxX: Math.max(0, feedStrip.contentWidth - feedStrip.width)
+
+            // The current card in view, with a bit of the next one.
+            function reveal(animate: bool): void {
+                if (feedStrip.index < 0)
+                    return;
+                const peek = feedStrip.cardWidth * 0.4;
+                const left = feedStrip.index * feedStrip.step;
+                const right = left + feedStrip.cardWidth + 2 * feedStrip.edge;
+                const from = stripScroll.running ? stripScroll.to : feedStrip.contentX;
+                let x = from;
+                if (left - peek < x)
+                    x = left - peek;
+                else if (right + peek > x + feedStrip.width)
+                    x = right + peek - feedStrip.width;
+                x = Math.max(0, Math.min(x, feedStrip.maxX));
+                if (x === from)
+                    return;
+                stripScroll.stop();
+                if (animate && root.animate) {
+                    stripScroll.to = x;
+                    stripScroll.start();
+                } else {
+                    feedStrip.contentX = x;
+                }
+            }
+
+            onIndexChanged: Qt.callLater(feedStrip.reveal, true)
+            onMaxXChanged: Qt.callLater(feedStrip.reveal, false)
+
+            Anim {
+                id: stripScroll
+                target: feedStrip
+                property: "contentX"
+                type: Anim.Standard
+            }
+
+            Row {
+                id: feedRow
+                x: feedStrip.edge
+                y: feedStrip.edge
+                spacing: feedStrip.cardGap
+
+                Repeater {
+                    model: root.feedNames
+
+                    FeedCard {
+                        id: feedCard
+                        required property string modelData
+                        feed: feedCard.modelData
+                        width: feedStrip.cardWidth
+                        height: feedStrip.coverHeight
+                        selected: root.area === "feeds" && feedCard.feed === root.feedName
+                        // First click picks it (to set how it opens), a click
+                        // on the picked one opens it.
+                        onClicked: {
+                            const again = feedCard.selected;
+                            root.area = "feeds";
+                            root.feedName = feedCard.feed;
+                            root.forceActiveFocus();
+                            if (again)
+                                root.openSelected();
+                        }
+                    }
+                }
+            }
+
+            // Selection ring, sliding between cards (as in the wallpaper grid).
+            Rectangle {
+                visible: feedStrip.index >= 0
+                x: feedStrip.edge + feedStrip.index * feedStrip.step - 3
+                y: feedStrip.edge - 3
+                width: feedStrip.cardWidth + 6
+                height: feedStrip.coverHeight + 6
+                radius: Tokens.appearance.rounding.small + 3
+                color: "transparent"
+                border.width: 2
+                border.color: Theme.primary
+
+                Behavior on x {
+                    enabled: root.animate
+                    Anim {
+                        type: Anim.FastSpatial
+                    }
+                }
+            }
+
+            WheelHandler {
+                target: null
+                enabled: feedStrip.maxX > 0
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                onWheel: event => {
+                    const pixel = event.pixelDelta.x || event.pixelDelta.y;
+                    const delta = pixel !== 0 ? pixel : (event.angleDelta.x || event.angleDelta.y) / 2;
+                    stripScroll.stop();
+                    feedStrip.contentX = Math.max(0, Math.min(feedStrip.contentX - delta, feedStrip.maxX));
+                    event.accepted = true;
+                }
             }
         }
 
-        RowLayout {
-            id: optionsRow
+        StyledText {
+            id: status
             Layout.fillWidth: true
             Layout.topMargin: root.gap
-            Layout.leftMargin: Tokens.appearance.padding.normal
+            Layout.leftMargin: feedStrip.edge
+            elide: Text.ElideRight
+            color: Slideshow.error ? Theme.error : Theme.on_surface_variant
+            font.pointSize: Tokens.appearance.fontSize.smaller
+            text: {
+                if (Slideshow.error)
+                    return Slideshow.error;
+                const f = root.selectedFeed;
+                if (!f)
+                    return Slideshow.loading ? qsTr("Loading feeds…") : qsTr("No feeds in feeds.toml");
+                const parts = [f.name, f.sources === 1 ? qsTr("1 source") : qsTr("%1 sources").arg(f.sources)];
+                const open = Slideshow.openCount(f.name);
+                if (open > 0)
+                    parts.push(qsTr("%1 open").arg(open));
+                if (SlideshowCovers.isPrivate(f.name))
+                    parts.push(qsTr("private, no cover is kept"));
+                else if (SlideshowCovers.isHidden(f.name))
+                    parts.push(qsTr("cover hidden"));
+                return parts.join("  ·  ");
+            }
+        }
+
+        // --- footer ---
+
+        RowLayout {
+            id: footer
+            Layout.fillWidth: true
+            Layout.fillHeight: false
+            Layout.preferredHeight: root.footerHeight
+            Layout.maximumHeight: root.footerHeight
+            Layout.topMargin: root.gap
             spacing: Tokens.appearance.spacing.smaller
             enabled: root.selectedFeed !== null
-            opacity: optionsRow.enabled ? 1 : 0.38
+            opacity: footer.enabled ? 1 : 0.38
 
-            OptionLabel {
-                text: qsTr("mode")
-            }
             ChipGroup {
-                options: root.modes
+                Layout.fillHeight: true
+                filled: true
+                options: root.modes.map(m => ({ label: m, icon: root.modeIcons[m] }))
                 current: root.mode
                 onPicked: value => root.pickedMode = value
             }
 
-            Item {
-                Layout.preferredWidth: Tokens.appearance.spacing.normal
-            }
+            Rectangle {
+                Layout.fillHeight: true
+                Layout.preferredWidth: intervalRow.implicitWidth + 2 * 6
+                radius: Tokens.appearance.rounding.full
+                color: Qt.alpha(Theme.primary, 0.12)
 
-            OptionLabel {
-                text: qsTr("every")
-            }
-            IconButton {
-                icon: "remove"
-                label: qsTr("Shorter interval")
-                size: 28
-                enabled: root.interval > root.intervalSteps[0]
-                onClicked: root.stepInterval(-1)
-            }
-            StyledText {
-                Layout.preferredWidth: 36
-                horizontalAlignment: Text.AlignHCenter
-                text: root.interval + "s"
-                color: Theme.on_surface
-                font.pointSize: Tokens.appearance.fontSize.small
-                font.weight: Font.DemiBold
-            }
-            IconButton {
-                icon: "add"
-                label: qsTr("Longer interval")
-                size: 28
-                enabled: root.interval < root.intervalSteps[root.intervalSteps.length - 1]
-                onClicked: root.stepInterval(1)
-            }
+                Row {
+                    id: intervalRow
+                    anchors.centerIn: parent
 
-            Item {
-                Layout.preferredWidth: Tokens.appearance.spacing.normal
+                    IconButton {
+                        anchors.verticalCenter: parent.verticalCenter
+                        icon: "remove"
+                        label: qsTr("Shorter interval")
+                        enabled: root.interval > root.intervalSteps[0]
+                        onClicked: root.stepInterval(-1)
+                    }
+                    StyledText {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 40
+                        horizontalAlignment: Text.AlignHCenter
+                        text: root.interval + "s"
+                        font.weight: Font.DemiBold
+                    }
+                    IconButton {
+                        anchors.verticalCenter: parent.verticalCenter
+                        icon: "add"
+                        label: qsTr("Longer interval")
+                        enabled: root.interval < root.intervalSteps[root.intervalSteps.length - 1]
+                        onClicked: root.stepInterval(1)
+                    }
+                }
             }
 
             // Window keeps the slot's (or tile's) aspect; the image is cropped
             // to fill it instead of letterboxed.
             StyledRect {
-                implicitWidth: cropRow.implicitWidth + 2 * Tokens.appearance.padding.large
-                implicitHeight: 28
+                Layout.fillHeight: true
+                Layout.preferredWidth: height
                 radius: Tokens.appearance.rounding.full
-                color: Qt.alpha(Theme.primary, root.crop ? 0.18 : 0)
+                color: root.crop ? Theme.primary : Qt.alpha(Theme.primary, 0.12)
 
-                Row {
-                    id: cropRow
-                    anchors.centerIn: parent
-                    spacing: 4
-
-                    MaterialIcon {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "crop"
-                        fill: root.crop ? 1 : 0
-                        color: root.crop ? Theme.primary : Theme.on_surface_variant
-                        font.pointSize: Tokens.appearance.fontSize.normal
-                    }
-                    StyledText {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: qsTr("crop")
-                        color: root.crop ? Theme.primary : Theme.on_surface_variant
-                        font.pointSize: Tokens.appearance.fontSize.small
-                        font.weight: root.crop ? Font.DemiBold : Font.Normal
-                    }
-                }
-
-                StateLayer {
-                    radius: Tokens.appearance.rounding.full
-                    effectColor: Theme.primary
+                IconButton {
+                    anchors.fill: parent
+                    icon: "crop"
+                    fill: root.crop ? 1 : 0
+                    iconColor: root.crop ? Theme.on_primary : Theme.primary
+                    label: qsTr("Crop to fill the window (c)")
                     onClicked: root.pickedCrop = root.crop ? 0 : 1
                 }
             }
@@ -389,61 +490,39 @@ Item {
                 Layout.fillWidth: true
             }
 
-            // For the mouse; ↵ does the same.
-            StyledRect {
-                implicitWidth: openRow.implicitWidth + 2 * Tokens.appearance.padding.larger
-                implicitHeight: 32
-                radius: Tokens.appearance.rounding.full
-                color: Qt.alpha(Theme.primary, 0.18)
-
-                Row {
-                    id: openRow
-                    anchors.centerIn: parent
-                    spacing: 4
-
-                    MaterialIcon {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "play_arrow"
-                        fill: 1
-                        color: Theme.primary
-                        font.pointSize: Tokens.appearance.fontSize.normal
-                    }
-                    StyledText {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: qsTr("Open")
-                        color: Theme.primary
-                        font.pointSize: Tokens.appearance.fontSize.small
-                        font.weight: Font.DemiBold
-                    }
-                }
-
-                StateLayer {
-                    radius: Tokens.appearance.rounding.full
-                    effectColor: Theme.primary
-                    onClicked: root.openSelected()
-                }
+            ActionButton {
+                Layout.fillHeight: true
+                icon: "play_arrow"
+                text: qsTr("Open")
+                onClicked: root.openSelected()
             }
         }
 
-        Separator {}
-
-        StyledText {
+        KeyHints {
             id: hint
             Layout.fillWidth: true
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.WordWrap
-            text: {
+            Layout.topMargin: Tokens.appearance.spacing.small
+            hints: {
                 if (root.area === "cards")
-                    return qsTr("n next  ·  b back  ·  p pause  ·  s keep  ·  x close  ·  ↓ feeds  ·  esc");
-                const parts = [qsTr("↵ open"), qsTr("←→ feed"), qsTr("m mode"), qsTr("[ ] interval"), qsTr("c crop")];
+                    return [
+                        { keys: ["b", "n"], label: qsTr("back / next") },
+                        { keys: ["p"], label: qsTr("pause") },
+                        { keys: ["s"], label: qsTr("keep") },
+                        { keys: ["x"], label: qsTr("close") },
+                        { keys: ["↓"], label: qsTr("feeds") }
+                    ];
+                const list = [
+                    { keys: ["←", "→"], label: qsTr("feed") },
+                    { keys: ["m"], label: qsTr("mode") },
+                    { keys: ["[", "]"], label: qsTr("interval") },
+                    { keys: ["c"], label: qsTr("crop") },
+                    { keys: ["v"], label: qsTr("cover") }
+                ];
                 if (root.sessionCount > 0)
-                    parts.push(qsTr("↑ open slideshows"));
-                parts.push("esc");
-                return parts.join("  ·  ");
+                    list.push({ keys: ["↑"], label: qsTr("open now") });
+                list.push({ keys: ["↵"], label: qsTr("open") });
+                return list;
             }
-            color: Theme.on_surface_variant
-            font.pointSize: Tokens.appearance.fontSize.smaller
-            opacity: 0.8
         }
     }
 
@@ -532,6 +611,9 @@ Item {
             break;
         case Qt.Key_C:
             root.pickedCrop = root.crop ? 0 : 1;
+            break;
+        case Qt.Key_V:
+            SlideshowCovers.toggleHidden(root.feedName);
             break;
         case Qt.Key_BracketLeft:
             root.stepInterval(-1);

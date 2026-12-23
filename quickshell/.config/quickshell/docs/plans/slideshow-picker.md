@@ -2,6 +2,13 @@
 
 Read [README.md](README.md) first for shared conventions.
 
+## Since then
+The feed tabs became cards with a cover (`FeedCard`), the last image seen from
+the feed. `services/SlideshowCovers` keeps one thumbnail per feed in
+`~/.cache/slideshow-covers`, only for feeds declared in `feeds.toml`: any other
+feed the daemon serves is private and nothing of it is written. `v` hides a
+feed's cover and deletes it.
+
 ## Goal
 Replace `slideshow pick` (a wofi dmenu) with a Quickshell panel that looks like
 the rest of the shell. Two jobs, in this order of importance:

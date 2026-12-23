@@ -13,12 +13,12 @@ PanelShell {
     name: "slideshow"
     edge: "bottom"
 
-    topPadding: 28
+    topPadding: 24
     bottomPadding: 10
-    leftPadding: 32
-    rightPadding: 32
+    leftPadding: 24
+    rightPadding: 24
 
-    cardLength: Math.max(screen.width * 0.4, 720)
+    cardLength: panel.pickerLength
     cardDepth: content.wantedHeight + panel.topPadding + panel.bottomPadding
     maxCardDepth: content.maxHeight + panel.topPadding + panel.bottomPadding
 

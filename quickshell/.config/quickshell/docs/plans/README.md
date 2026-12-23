@@ -59,6 +59,13 @@ repeat them.
   `components/SlidingPill`, used by `TabStrip` (scrolling tabs) and
   `ChipGroup` (choices; `filled` for a segmented control).
 
+### Pickers
+- Width: `PanelShell.pickerLength` (a share of the screen, never too narrow for
+  the footer). Check a new footer on a 1080p and on a portrait screen.
+- Show the thing, not its name: covers, thumbnails, app icons, a preview.
+- Footer: options on the left, one solid `ActionButton` on the right.
+- Keys as `KeyHints` keycaps, only the ones that do something right now.
+
 ### Interaction
 - `HyprlandFocusGrab` closes a panel on outside click; `Esc` closes (a panel
   with layers sets `PanelShell.back` to peel one per press); focus goes to the
