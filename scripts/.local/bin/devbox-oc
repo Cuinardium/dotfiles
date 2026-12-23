@@ -1,0 +1,37 @@
+#!/bin/sh
+# OpenCode TUI against the devbox's server (opencode serve on the devbox).
+#
+#   devbox-oc [opencode args]          via Tailscale ($DEVBOX_URL, HTTPS)
+#   devbox-oc --tunnel [args]          fallback: SSH tunnel to 127.0.0.1:4096
+#   devbox-oc --down                   close the fallback tunnel
+#
+# The session location is the TUI's *local* cwd, so it must be a mirror dir
+# under $DEVBOX_MIRROR (same path exists on the devbox, see devbox-sync-dirs).
+# Outside the mirror it starts at the mirror root. agent-launch uses this for
+# OpenCode windows opened in a mirror dir.
+set -eu
+
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}/devbox/env"
+[ -r "$CONF" ] || { echo "devbox-oc: no $CONF" >&2; exit 1; }
+# shellcheck disable=SC1090
+. "$CONF"
+PASSFILE="$(dirname "$CONF")/opencode-password"
+SOCK="$HOME/.ssh/devbox-tunnel.sock"
+TUNNEL_HOST="${DEVBOX_SSH}-tunnel"
+
+case "$PWD/" in
+  "$DEVBOX_MIRROR"/*) ;;
+  *) mkdir -p "$DEVBOX_MIRROR"; cd "$DEVBOX_MIRROR" ;;
+esac
+
+OPENCODE_PASSWORD="$(cat "$PASSFILE")"
+export OPENCODE_PASSWORD
+
+case "${1:-}" in
+  --down) ssh -S "$SOCK" -O exit "$TUNNEL_HOST" 2>/dev/null || true; exit 0 ;;
+  --tunnel) shift
+    ssh -S "$SOCK" -O check "$TUNNEL_HOST" 2>/dev/null \
+      || ssh -f -N -M -S "$SOCK" -o ExitOnForwardFailure=yes "$TUNNEL_HOST"
+    exec opencode --server http://127.0.0.1:4096 "$@" ;;
+  *) exec opencode --server "$DEVBOX_URL" "$@" ;;
+esac

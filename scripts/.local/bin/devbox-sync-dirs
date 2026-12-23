@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Mirrors the devbox's repos as empty local dirs under $DEVBOX_MIRROR.
+#
+# The OpenCode TUI sends its *local* working dir to the server as the session
+# location, so a devbox session needs a dir that exists on both sides with the
+# same absolute path: locally an empty mirror dir, on the devbox a symlink from
+# $DEVBOX_MIRROR to the real checkout root. Every git checkout (and worktree)
+# up to 3 levels deep gets a mirror dir; nothing is ever deleted locally.
+#
+#   devbox-sync-dirs [-q]
+#
+# Config: ~/.config/devbox/env (DEVBOX_SSH, DEVBOX_MIRROR, DEVBOX_REMOTE_SRC).
+set -u
+
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}/devbox/env"
+[ -r "$CONF" ] || { echo "devbox-sync-dirs: no $CONF (this machine has no devbox)" >&2; exit 1; }
+# shellcheck disable=SC1090
+. "$CONF"
+QUIET=0; [ "${1:-}" = "-q" ] && QUIET=1
+
+LIST="$(ssh -o BatchMode=yes -o ConnectTimeout=8 -o ClearAllForwardings=yes "$DEVBOX_SSH" \
+  "test -e '$DEVBOX_MIRROR' || { echo MISSING_LINK >&2; exit 3; }
+   cd '$DEVBOX_REMOTE_SRC' && find . -maxdepth 3 -name .git -printf '%h\n' | sed 's#^\./##' | sort")" || {
+  rc=$?
+  [ $rc = 3 ] && echo "devbox-sync-dirs: $DEVBOX_MIRROR no existe en el devbox (falta el symlink a $DEVBOX_REMOTE_SRC)" >&2
+  [ $QUIET = 1 ] || [ $rc = 3 ] || echo "devbox-sync-dirs: no se pudo listar el devbox (rc=$rc)" >&2
+  exit "$rc"
+}
+
+mkdir -p "$DEVBOX_MIRROR"
+NEW=0
+while IFS= read -r d; do
+  [ -z "$d" ] && continue
+  [ -d "$DEVBOX_MIRROR/$d" ] || { mkdir -p "$DEVBOX_MIRROR/$d"; NEW=$((NEW + 1)); }
+done <<< "$LIST"
+[ $QUIET = 1 ] || echo "devbox: $(printf '%s\n' "$LIST" | grep -c .) repos, $NEW dirs nuevos en $DEVBOX_MIRROR"
