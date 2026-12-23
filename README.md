@@ -27,7 +27,8 @@ hand-made symlinks that resolve to the same targets):
 git clone <this repo> ~/dotfiles && cd ~/dotfiles
 
 APPS="hyprland hyprlock hyprpaper kitty quickshell zsh neovim git yazi tmux matugen
-      pi opencode television fastfetch firefox zathura spicetify wireplumber scripts"
+      pi opencode television fastfetch firefox zathura spicetify wireplumber scripts xdg
+      desktop cliphist"
 
 stow -n -v -t ~ $APPS    # dry run: shows every link it would create
 stow -t ~ $APPS          # apply
@@ -43,6 +44,7 @@ names or paths. Each one ships a `.sample` next to it.
 |---|---|---|
 | `~/.config/hypr/modules/hardware/monitors.local.lua` | `monitors.local.lua.sample` | monitors, workspace-per-monitor rules, `agents_monitor` fact. See [hyprland/README.md](hyprland/README.md) |
 | `~/.config/hypr/modules/hardware/input.local.lua` | `input.local.lua.sample` | keyboard/mouse/touchpad device names (`hyprctl devices`) |
+| `~/.config/hypr/modules/interaction/extra.local.lua` | (none) | binds and window rules only this machine has. Optional |
 | `~/.config/quickshell/machine.json` | `machine.json.sample` | which screen the bar/panels live on, `agentsMonitor`, icon sizes. Optional (defaults to the first screen). See [quickshell/README.md](quickshell/README.md) |
 | `~/.config/zsh/environment/variables.local.zsh` | `variables.local.zsh.sample` | machine-specific env vars and `PATH` entries. See [zsh/README.md](zsh/README.md) |
 
@@ -52,6 +54,19 @@ Layout of the rest:
 - `quickshell/` — QtQuick bar, panels and widgets
 - `matugen/` — generates the color palette from the wallpaper (see [matugen/README.md](matugen/README.md))
 - `kitty/`, `zsh/`, `neovim/`, `tmux/`, `yazi/`, `firefox/`, `pi/`, `opencode/`, ... — one dir per app
+- `xdg/` — desktop entries and MIME defaults that live outside `~/.config`:
+  `.local/share/applications/*.desktop` (the `discord.desktop` entry runs Vesktop and
+  hides the packaged one, so the launcher shows a single "Discord"),
+  `.local/share/icons/hicolor/.../discord.svg` and `.config/mimeapps.list`
+  (`x-scheme-handler/discord` → Vesktop)
+- `cliphist/` — `.config/cliphist/config`: how much clipboard history the launcher keeps
+  (`max-items`, `max-dedupe-search`, `preview-width`). `wl-paste --watch cliphist store`
+  fills it; the launcher only reads it
+- `desktop/` — theme wiring for the session: `qt5ct.conf` / `qt6ct.conf` (both point
+  `color_scheme_path` at the `matugen` scheme that matugen regenerates) and
+  `gtk-3.0/settings.ini` / `gtk-4.0/settings.ini` (theme, icon theme, fonts). The
+  colours themselves stay generated (`gtk-3.0/gtk.css`, `qt5ct/colors/matugen.conf`),
+  outside the repo, like the rest of matugen's outputs
 
 ### Arch: generated files (don't hand-edit)
 

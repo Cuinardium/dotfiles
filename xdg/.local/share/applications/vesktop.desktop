@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Vesktop
+GenericName=Internet Messenger
+Comment=Hidden: the visible entry is "Discord" (discord.desktop), which runs Vesktop
+Exec=/usr/bin/vesktop %U
+Icon=vesktop
+Terminal=false
+Categories=Network;
+Keywords=discord;vencord;electron;chat;
+StartupWMClass=vesktop
+MimeType=x-scheme-handler/discord;
+NoDisplay=true
