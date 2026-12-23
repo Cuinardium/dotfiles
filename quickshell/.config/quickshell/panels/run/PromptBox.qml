@@ -91,7 +91,6 @@ Rectangle {
                     visible: input.text === ""
                     text: qsTr("First message (optional)")
                     color: Theme.on_surface_variant
-                    font.pixelSize: input.font.pixelSize
                 }
 
                 onTextChanged: if (AgentsLaunch.step === "prompt") Launcher.input(input.text)
