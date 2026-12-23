@@ -18,8 +18,8 @@ file once every bug is closed.
 |---|---|---|---|
 | 1 | Wallpaper picker may select the previous monitor's wallpaper on open | R1, R2 | fixed by R1 (by construction; two-monitor repro not run) |
 | 2 | A queued `keep` is dropped when an apply follows it | R2 | fixed by R2 (keeps get their own queue; repro not run) |
-| 3 | Optimistic slideshow pause/stop never reverts on failure | — | unverified |
-| 4 | hwmon detection overrides an explicit `thermalPath` | — | unverified |
+| 3 | Optimistic slideshow pause/stop never reverts on failure | — | fixed (verified in a harness) |
+| 4 | hwmon detection overrides an explicit `thermalPath` | — | fixed (verified in a harness) |
 | 5 | Opening the wallpaper picker on a feed selects its oldest image, not its newest | — | fixed (verified on screen) |
 | 6 | Spamming the slideshow picker's toggle leaves it closed for ~1s | — | fixed (verified by IPC) |
 | 7 | Wallpaper grid reorders after a fetch, moving the selection | — | fixed (unit-tested; not watched live) |
@@ -78,9 +78,8 @@ card for a still-running slideshow disappears.
 session's mpv between the list and the stop, or point at a stale id). The card
 stays gone until some other change alters the listing.
 
-**Fix direction:** clear `_listText` whenever an optimistic change is applied,
-so the next listing always reassigns. `controlProc` stderr is also only logged;
-surface it in `error`.
+**Fix:** the `settle` refresh after a control clears `_listText` first, so that
+listing always reassigns. `controlProc` stderr also lands in `error`.
 
 ## 4. Detected thermal path overrides `machine.json`
 
@@ -96,8 +95,8 @@ ignored until the shell restarts.
 coretemp/k10temp on a machine that has either. The bar shows the detected
 sensor.
 
-**Fix direction:** detect only when `MachineConfig.thermalPath` is empty, and
-put the detected path in a separate property.
+**Fix:** the detected path lives in `_detectedThermalPath`, and `thermalPath`
+is a binding that prefers `MachineConfig.thermalPath`.
 
 ## 5. Feed opened from `openFeed` lands on its oldest image
 

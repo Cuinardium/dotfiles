@@ -13,7 +13,9 @@ Singleton {
     id: root
 
     // --- Configuration Paths ---
-    property string thermalPath: MachineConfig.thermalPath
+    // machine.json wins; detection only fills in when it sets nothing.
+    readonly property string thermalPath: MachineConfig.thermalPath || root._detectedThermalPath
+    property string _detectedThermalPath: ""
 
     // --- Memory & Swap ---
     property real memoryTotal: 1
@@ -103,7 +105,7 @@ Singleton {
         onLoadFailed: root.cpuTemp = 0
     }
 
-    // Detect coretemp/k10temp hwmon path at startup; falls back to thermalPath default
+    // Detect coretemp/k10temp hwmon path at startup, used unless machine.json sets thermalPath
     Process {
         command: ["sh", "-c",
             "for f in /sys/class/hwmon/*/name; do " +
@@ -113,7 +115,7 @@ Singleton {
             "done"]
         running: true
         stdout: SplitParser {
-            onRead: data => { if (data) root.thermalPath = data }
+            onRead: data => { if (data) root._detectedThermalPath = data }
         }
     }
 }

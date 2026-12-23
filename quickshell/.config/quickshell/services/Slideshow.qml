@@ -160,7 +160,13 @@ Singleton {
     Timer {
         id: settle
         interval: 600
-        onTriggered: root.refresh(false)
+        onTriggered: {
+            // Always take this listing: if the control did nothing, it is
+            // byte-identical to the last one and the optimistic change would
+            // stay.
+            root._listText = "";
+            root.refresh(false);
+        }
     }
 
     Process {
@@ -217,8 +223,10 @@ Singleton {
             id: controlErr
         }
         onExited: exitCode => {
-            if (exitCode !== 0)
-                console.warn(`Slideshow: ${controlProc.command.join(" ")}: ${controlErr.text.trim()}`);
+            if (exitCode !== 0) {
+                root.error = controlErr.text.trim().replace(/^error: /, "") || qsTr("slideshow control failed");
+                console.warn(`Slideshow: ${controlProc.command.join(" ")}: ${root.error}`);
+            }
             // The immediate refresh is usually too early (the window acts on
             // the signal on its own time); settle at 600ms is enough. One less
             // CLI fork per control.
