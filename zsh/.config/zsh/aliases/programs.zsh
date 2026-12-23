@@ -94,3 +94,20 @@ _agent_run() {
 claude()   { _agent_run claude "$@" }
 opencode() { _agent_run opencode "$@" }
 pi()       { _agent_run pi "$@" }
+
+# Carga un secreto sin que el valor pase por el buffer de la línea: se pega en
+# stdin oculto, así no entra al historial, ni al scrollback, ni queda a la vista
+# en `ps`. Después se usa como cualquier variable.
+#
+#   sec AZURE_CLIENT_SECRET      # pegás, Enter, y usás $AZURE_CLIENT_SECRET
+#
+# Si el secreto ya vive en gopass, preferí `TOKEN=$(gopass show -o path)`: esa
+# línea no lleva el valor y sí vale la pena tenerla en el historial.
+sec() {
+  local v
+  [[ -n $1 ]] || { print -u2 "uso: sec NOMBRE_DE_VARIABLE"; return 1 }
+  read -rs "v?$1: " || return 1   # Ctrl-C aborta sin exportar nada
+  print                           # read -s no imprime el Enter
+  export "$1=$v"
+  print -r -- "\$$1 cargado (${#v} caracteres)"   # reporta largo, nunca el valor
+}

@@ -50,3 +50,6 @@ setopt hist_find_no_dups
 # Rootless Docker: talk to the per-user daemon, not /var/run/docker.sock
 export DOCKER_HOST="unix://${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/docker.sock"
 
+
+# opencode
+export PATH=/home/cuini/.opencode/bin:$PATH

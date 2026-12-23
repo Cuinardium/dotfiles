@@ -2,11 +2,6 @@
 # Every mutation is guarded: this file is sourced by the loop in .zshrc on every
 # interactive shell, so an unguarded append/prepend grows PATH once per shell.
 case ":$PATH:" in
-    *":$HOME/.bin:"*) ;;
-    *) export PATH="$PATH:$HOME/.bin" ;;
-esac
-
-case ":$PATH:" in
     *":$HOME/.dotnet/tools:"*) ;;
     *) export PATH="$PATH:$HOME/.dotnet/tools" ;;
 esac
