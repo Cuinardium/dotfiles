@@ -10,7 +10,9 @@ import Quickshell.Services.Pipewire
  *
  *  - mic:    an app stream recording audio ("Stream/Input/Audio"). Streams that
  *            record a sink monitor (visualizers, desktop-audio capture) and the
- *            "/Internal" bluetooth loopbacks are not microphone use.
+ *            "/Internal" bluetooth loopbacks are not microphone use. Neither
+ *            are filter streams (node.link-group: Asahi's mic DSP, always
+ *            present): an app recording through one has its own stream.
  *  - camera: a camera source (v4l2/libcamera, media.role Camera) with a link to
  *            some consumer. Apps that open /dev/video* directly bypass Pipewire
  *            and are not seen.
@@ -47,7 +49,7 @@ Singleton {
         return root._props(node)["media.role"] === "Camera" || name.startsWith("v4l2_") || name.startsWith("libcamera");
     }
 
-    readonly property var micStreams: root._nodes.filter(n => root._mediaClass(n) === "Stream/Input/Audio" && root._props(n)["stream.capture.sink"] !== "true")
+    readonly property var micStreams: root._nodes.filter(n => root._mediaClass(n) === "Stream/Input/Audio" && root._props(n)["stream.capture.sink"] !== "true" && !root._props(n)["node.link-group"])
 
     readonly property var cameraUsers: Pipewire.linkGroups.values.filter(g => root._isCamera(g.source)).map(g => g.target)
 

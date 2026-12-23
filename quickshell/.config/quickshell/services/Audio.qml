@@ -22,8 +22,11 @@ Singleton {
     readonly property var sinks: Pipewire.nodes.values.filter(node => node.type === PwNodeType.AudioSink)
     readonly property var sources: Pipewire.nodes.values.filter(node => node.type === PwNodeType.AudioSource)
 
+    readonly property var _outStreams: Pipewire.nodes.values.filter(node => node.type === PwNodeType.AudioOutStream)
+
     // Apps playing sound. Recording streams are left to the privacy indicator.
-    readonly property var programs: Pipewire.nodes.values.filter(node => node.type === PwNodeType.AudioOutStream)
+    // Filter streams (node.link-group: Asahi's speaker DSP) aren't apps.
+    readonly property var programs: root._outStreams.filter(node => !node.properties?.["node.link-group"])
 
     function refreshDefaultSink() {
         activeSink = Pipewire.defaultAudioSink ?? null;
@@ -37,7 +40,7 @@ Singleton {
 
     PwObjectTracker {
         id: programsTracker
-        objects: root.programs
+        objects: root._outStreams
     }
 
     Connections {
