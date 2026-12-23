@@ -1,7 +1,9 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
-import Quickshell.Networking
+// Qualified: the module has its own `Network` type, which would shadow the
+// qs.services singleton (every property read as undefined: "Wi-Fi is off").
+import Quickshell.Networking as Nm
 
 import qs.components
 import qs.services
@@ -12,7 +14,7 @@ import qs.style.motions
 ColumnLayout {
     id: root
 
-    required property WifiNetwork network
+    required property Nm.WifiNetwork network
     property bool expanded: false
     property string error: ""
 
@@ -27,7 +29,7 @@ ColumnLayout {
 
     readonly property string stateText: {
         if (root.network.stateChanging)
-            return root.network.state === ConnectionState.Disconnecting ? qsTr("Disconnecting…") : qsTr("Connecting…");
+            return root.network.state === Nm.ConnectionState.Disconnecting ? qsTr("Disconnecting…") : qsTr("Connecting…");
         if (root.network.connected)
             return qsTr("Connected");
         if (root.network.known)
@@ -46,9 +48,9 @@ ColumnLayout {
 
         function onConnectionFailed(reason) {
             root.error = Network.failReasonText(reason);
-            const badSecret = reason === ConnectionFailReason.NoSecrets
-                || reason === ConnectionFailReason.WifiClientFailed
-                || reason === ConnectionFailReason.WifiAuthTimeout;
+            const badSecret = reason === Nm.ConnectionFailReason.NoSecrets
+                || reason === Nm.ConnectionFailReason.WifiClientFailed
+                || reason === Nm.ConnectionFailReason.WifiAuthTimeout;
             if (root.secured && badSecret)
                 root.passwordRequested();
         }

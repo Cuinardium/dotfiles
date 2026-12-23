@@ -6,8 +6,9 @@ import qs.components
 import qs.style
 import qs.style.motions
 
-// Single-line toggle tile: the body toggles the radio, the chevron opens its
-// page. Shows what it's connected to when there is something, else its name.
+// Single-line radio tile: the body opens its page (a big, harmless target), the
+// round icon on the left switches the radio. Shows what it's connected to when
+// there is something, else its name.
 StyledRect {
     id: root
 
@@ -21,38 +22,60 @@ StyledRect {
     signal toggled()
     signal pageRequested()
 
-    implicitHeight: 40
+    implicitHeight: 44
     radius: Tokens.appearance.rounding.small
     color: Qt.alpha(Theme.primary, root.active ? 0.24 : 0.12)
 
     Accessible.role: Accessible.Button
-    Accessible.name: root.title
+    Accessible.name: root.hasPage ? qsTr("%1 settings").arg(root.title) : root.title
     Accessible.description: root.detail
 
     StateLayer {
         anchors.fill: parent
         radius: root.radius
         effectColor: Theme.primary
-        enabled: root.toggleable
-        onClicked: root.toggled()
+        enabled: root.hasPage
+        onClicked: root.pageRequested()
     }
 
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: Tokens.appearance.padding.small
+        anchors.leftMargin: 6
         anchors.rightMargin: 2
         spacing: Tokens.appearance.spacing.smaller
 
-        MaterialIcon {
-            id: tileIcon
+        StyledRect {
+            implicitWidth: 30
+            implicitHeight: 30
+            radius: Tokens.appearance.rounding.full
+            // Filled only when it is a switch: a wired status has nothing to press.
+            color: !root.toggleable ? "transparent" : root.active ? Theme.primary : Qt.alpha(Theme.primary, 0.16)
 
-            text: root.icon
-            fill: root.active ? 1 : 0
-            color: root.active ? Theme.primary : Theme.outline
-            font.pointSize: Tokens.appearance.fontSize.normal
+            Accessible.role: Accessible.CheckBox
+            Accessible.name: root.active ? qsTr("Turn off %1").arg(root.title) : qsTr("Turn on %1").arg(root.title)
+            Accessible.checked: root.active
+            Accessible.ignored: !root.toggleable
 
-            SwapMotion on text {
-                item: tileIcon
+            MaterialIcon {
+                id: tileIcon
+
+                anchors.centerIn: parent
+                text: root.icon
+                fill: root.active ? 1 : 0
+                color: !root.active ? Theme.outline : root.toggleable ? Theme.on_primary : Theme.primary
+                font.pointSize: Tokens.appearance.fontSize.normal
+
+                SwapMotion on text {
+                    item: tileIcon
+                }
+            }
+
+            StateLayer {
+                anchors.fill: parent
+                radius: Tokens.appearance.rounding.full
+                effectColor: tileIcon.color
+                enabled: root.toggleable
+                onClicked: root.toggled()
             }
         }
 
@@ -65,12 +88,12 @@ StyledRect {
             elide: Text.ElideRight
         }
 
-        IconButton {
+        // Only a hint: the whole tile opens the page.
+        MaterialIcon {
             visible: root.hasPage
-            icon: "chevron_right"
-            iconColor: Theme.on_surface_variant
-            label: qsTr("%1 settings").arg(root.title)
-            onClicked: root.pageRequested()
+            text: "chevron_right"
+            color: Theme.on_surface_variant
+            font.pointSize: Tokens.appearance.fontSize.normal
         }
     }
 }

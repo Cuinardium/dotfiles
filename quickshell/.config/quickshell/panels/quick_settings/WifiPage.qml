@@ -2,7 +2,9 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Networking
+// Qualified: the module has its own `Network` type, which would shadow the
+// qs.services singleton (every property read as undefined: "Wi-Fi is off").
+import Quickshell.Networking as Nm
 
 import qs.components
 import qs.services
@@ -13,14 +15,14 @@ ColumnLayout {
     id: root
 
     // Only one network shows its password field at a time.
-    property WifiNetwork expandedNetwork: null
+    property Nm.WifiNetwork expandedNetwork: null
 
     signal back()
     signal contextRequested(Item item, real x, real y, var rows, var handler)
 
     spacing: Tokens.appearance.spacing.smaller
 
-    function activate(network: WifiNetwork): void {
+    function activate(network: Nm.WifiNetwork): void {
         if (network.connected || network.stateChanging)
             return;
         if (network.known || !Network.isSecured(network)) {
@@ -106,7 +108,7 @@ ColumnLayout {
                 delegate: WifiNetworkRow {
                     id: row
 
-                    required property WifiNetwork modelData
+                    required property Nm.WifiNetwork modelData
 
                     Layout.fillWidth: true
                     network: row.modelData

@@ -37,8 +37,8 @@ connected SSID/device when there is one, else their name.
 ```
 ╭───────────────────────────────╮
 │ [ Wi-Fi  ▸ ] [ Bluetooth ▸ ] │  ← two large tiles: icon, name, subtitle
-│  HomeNet        Buds Pro 80%  │     (SSID / device), click = toggle radio,
-├───────────────────────────────┤     chevron = open its page
+│  HomeNet        Buds Pro 80%  │     (SSID / device), click = open its page,
+├───────────────────────────────┤     round icon = toggle radio
 │ 🔊 Output: FiiO K11       ▾  │  ← device rows: click expands an inline list
 │ 🎙 Input:  Blue Yeti       ▾  │
 ├───────────────────────────────┤
