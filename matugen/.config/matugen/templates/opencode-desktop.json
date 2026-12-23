@@ -1,0 +1,34 @@
+{
+  "name": "Matugen",
+  "id": "matugen",
+  "light": {
+    "palette": {
+      "neutral": "{{colors.surface_container_lowest.light.hex}}",
+      "ink": "{{colors.on_surface.light.hex}}",
+      "primary": "{{colors.primary.light.hex}}",
+      "success": "{{dank16.color2.default.hex}}",
+      "warning": "{{dank16.color3.default.hex}}",
+      "error": "{{colors.error.light.hex}}",
+      "info": "{{colors.secondary.light.hex}}",
+      "accent": "{{colors.tertiary.light.hex}}",
+      "interactive": "{{colors.primary.light.hex}}",
+      "diffAdd": "{{dank16.color2.default.hex}}",
+      "diffDelete": "{{dank16.color1.default.hex}}"
+    }
+  },
+  "dark": {
+    "palette": {
+      "neutral": "{{colors.surface_container_lowest.dark.hex}}",
+      "ink": "{{colors.on_surface.dark.hex}}",
+      "primary": "{{colors.primary.dark.hex}}",
+      "success": "{{dank16.color2.default.hex}}",
+      "warning": "{{dank16.color3.default.hex}}",
+      "error": "{{colors.error.dark.hex}}",
+      "info": "{{colors.secondary.dark.hex}}",
+      "accent": "{{colors.tertiary.dark.hex}}",
+      "interactive": "{{colors.primary.dark.hex}}",
+      "diffAdd": "{{dank16.color2.default.hex}}",
+      "diffDelete": "{{dank16.color1.default.hex}}"
+    }
+  }
+}

@@ -49,4 +49,15 @@ Templates inside `~/.config/matugen/templates/` have access to both standard Mat
 
 The Neovim integration uses the `NvChad/base46` fork to tint a base colorscheme (e.g., Gruvbox) using the Matugen seed color. The template logic is adapted directly from DMS.
 
+## OpenCode
+
+Two separate theme systems:
+
+- **TUI/CLI**: `templates/opencode-colors.json` -> `~/.config/opencode/themes/matugen.json` (V2 format). Selected in `cli.json` (`theme.name: "matugen"`). The `post_hook` sends `SIGUSR2` to the `opencode` TUI process to reload it after changing wallpaper.
+- **Desktop GUI**: `templates/opencode-desktop.json` (format `desktop-theme.json`) writes:
+  - `~/.config/opencode/plugins/matugen-theme/theme.json`, used by the local GUI plugin (shows as `matugen:matugen`) for live hot reload.
+  - `~/.config/opencode/themes/matugen-desktop.json`, for Desktop's native custom-theme discovery (listed as `matugen`).
+
+**Why the plugin is still here**: since v2.6.3 Desktop reads `themes/matugen-desktop.json` natively, but only rescans at startup or when opening Settings > Appearance / the theme picker — there is no filesystem watcher yet, so changing wallpaper with Desktop open does not update the native theme. The plugin is loaded with `--plugin-dir ... --plugin-hot` (bypasses the trust prompt and watches `theme.json`), so select `matugen:matugen` in Settings > Appearance > Theme. Once Desktop's native discovery watches files (or rescans automatically), remove `--plugin-dir /home/cuini/.config/opencode/plugins/matugen-theme --plugin-hot` from `Exec=` in `~/.local/share/applications/opencode-desktop.desktop`, select nativo `matugen`, delete `templates.opencode-desktop` from `config.toml`, and remove `plugins/matugen-theme/` from the dotfiles repo.
+
 

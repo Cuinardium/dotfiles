@@ -1,229 +1,255 @@
 {
   "$schema": "https://opencode.ai/theme.json",
-  "defs": {
-    "background": "{{colors.background.default.hex}}",
-    "background-alt": "{{colors.surface_container.default.hex}}",
-    "background-alt-alt": "{{colors.surface_container_high.default.hex}}",
-    "background-alt-alt-alt": "{{colors.surface_container_highest.default.hex}}",
-
-
-    "black": "{{dank16.color0.default.hex}}",
-    "red": "{{dank16.color1.default.hex}}",
-    "green": "{{dank16.color2.default.hex}}",
-    "yellow": "{{dank16.color3.default.hex}}",
-    "blue": "{{dank16.color4.default.hex}}",
-    "magenta": "{{dank16.color5.default.hex}}",
-    "cyan": "{{dank16.color6.default.hex}}",
-    "white": "{{dank16.color7.default.hex}}",
-    "bright_black": "{{dank16.color8.default.hex}}",
-    "bright_red": "{{dank16.color9.default.hex}}",
-    "bright_green": "{{dank16.color10.default.hex}}",
-    "bright_yellow": "{{dank16.color11.default.hex}}",
-    "bright_blue": "{{dank16.color12.default.hex}}",
-    "bright_magenta": "{{dank16.color13.default.hex}}",
-    "bright_cyan": "{{dank16.color14.default.hex}}",
-    "bright_white": "{{dank16.color15.default.hex}}"
-  },
-  "theme": {
-    "primary": {
-      "dark": "blue",
-      "light": "blue"
-    },
-    "secondary": {
-      "dark": "magenta",
-      "light": "magenta"
-    },
-    "accent": {
-      "dark": "cyan",
-      "light": "cyan"
-    },
-    "error": {
-      "dark": "red",
-      "light": "red"
-    },
-    "warning": {
-      "dark": "yellow",
-      "light": "yellow"
-    },
-    "success": {
-      "dark": "green",
-      "light": "green"
-    },
-    "info": {
-      "dark": "blue",
-      "light": "blue"
-    },
+  "base": {
+    "categorical": ["accent", "purple", "green", "blue", "red"],
     "text": {
-      "dark": "white",
-      "light": "white"
-    },
-    "textMuted": {
-      "dark": "bright_black",
-      "light": "bright_black"
+      "base": "{{dank16.color7.default.hex}}",
+      "muted": "{{dank16.color8.default.hex}}",
+      "action": {
+        "primary": {
+          "base": "{{dank16.color4.default.hex}}",
+          "$hovered": "{{dank16.color12.default.hex}}",
+          "$focused": "{{dank16.color12.default.hex}}",
+          "$pressed": "{{dank16.color4.default.hex}}",
+          "$selected": "{{dank16.color6.default.hex}}",
+          "$disabled": "{{dank16.color8.default.hex}}"
+        },
+        "secondary": {
+          "base": "{{dank16.color8.default.hex}}",
+          "$hovered": "{{dank16.color7.default.hex}}"
+        },
+        "destructive": {
+          "base": "{{dank16.color1.default.hex}}",
+          "$hovered": "{{dank16.color9.default.hex}}",
+          "$disabled": "{{dank16.color8.default.hex}}"
+        }
+      },
+      "formfield": {
+        "base": "{{dank16.color7.default.hex}}",
+        "$hovered": "{{dank16.color4.default.hex}}",
+        "$focused": "{{dank16.color4.default.hex}}",
+        "$pressed": "{{dank16.color4.default.hex}}",
+        "$disabled": "{{dank16.color8.default.hex}}",
+        "$selected": "{{dank16.color6.default.hex}}"
+      },
+      "feedback": {
+        "error": {
+          "base": "{{dank16.color1.default.hex}}"
+        },
+        "warning": {
+          "base": "{{dank16.color3.default.hex}}"
+        },
+        "success": {
+          "base": "{{dank16.color2.default.hex}}"
+        },
+        "info": {
+          "base": "{{dank16.color4.default.hex}}"
+        }
+      }
     },
     "background": {
-      "dark": "background",
-      "light": "background"
-    },
-    "backgroundPanel": {
-      "dark": "background-alt",
-      "light": "background-alt"
-    },
-    "backgroundElement": {
-      "dark": "background-alt-alt",
-      "light": "background-alt-alt"
+      "base": "{{colors.background.default.hex}}",
+      "raised": {
+        "base": "{{colors.surface_container.default.hex}}",
+        "high": "{{colors.surface_container_high.default.hex}}",
+        "max": "{{colors.surface_container_highest.default.hex}}"
+      },
+      "action": {
+        "primary": {
+          "base": "transparent",
+          "$hovered": "{{colors.surface_container.default.hex}}",
+          "$focused": "{{dank16.color4.default.hex}}",
+          "$selected": "transparent"
+        },
+        "secondary": {
+          "base": "transparent"
+        },
+        "destructive": {
+          "base": "{{dank16.color1.default.hex}}"
+        }
+      },
+      "formfield": {
+        "base": "{{colors.surface_container.default.hex}}"
+      },
+      "feedback": {
+        "error": {
+          "base": "{{colors.background.default.hex}}"
+        },
+        "warning": {
+          "base": "{{colors.background.default.hex}}"
+        },
+        "success": {
+          "base": "{{colors.background.default.hex}}"
+        },
+        "info": {
+          "base": "{{colors.background.default.hex}}"
+        }
+      }
     },
     "border": {
-      "dark": "background-alt-alt",
-      "light": "background-alt-alt"
+      "base": "{{colors.surface_container_high.default.hex}}"
     },
-    "borderActive": {
-      "dark": "white",
-      "light": "white"
+    "scrollbar": {
+      "base": "{{colors.surface_container_highest.default.hex}}"
     },
-    "borderSubtle": {
-      "dark": "bright_black",
-      "light": "bright_black"
+    "diff": {
+      "text": {
+        "added": "{{dank16.color2.default.hex}}",
+        "removed": "{{dank16.color1.default.hex}}",
+        "context": "{{colors.surface_container_highest.default.hex}}",
+        "hunkHeader": "{{colors.surface_container.default.hex}}"
+      },
+      "background": {
+        "added": "{{colors.surface_container_high.default.hex}}",
+        "removed": "{{colors.surface_container.default.hex}}",
+        "context": "{{dank16.color0.default.hex}}"
+      },
+      "highlight": {
+        "added": "{{dank16.color10.default.hex}}",
+        "removed": "{{dank16.color9.default.hex}}"
+      },
+      "lineNumber": {
+        "text": "{{dank16.color8.default.hex}}",
+        "background": {
+          "added": "{{colors.surface_container_highest.default.hex}}",
+          "removed": "{{colors.surface_container_highest.default.hex}}"
+        }
+      }
     },
-    "diffAdded": {
-      "dark": "green",
-      "light": "green"
+    "syntax": {
+      "comment": "{{dank16.color8.default.hex}}",
+      "keyword": "{{dank16.color5.default.hex}}",
+      "function": "{{dank16.color4.default.hex}}",
+      "variable": "{{dank16.color6.default.hex}}",
+      "string": "{{dank16.color2.default.hex}}",
+      "number": "{{dank16.color3.default.hex}}",
+      "type": "{{dank16.color12.default.hex}}",
+      "operator": "{{dank16.color7.default.hex}}",
+      "punctuation": "{{dank16.color8.default.hex}}"
     },
-    "diffRemoved": {
-      "dark": "red",
-      "light": "red"
+    "markdown": {
+      "text": "{{dank16.color7.default.hex}}",
+      "heading": "{{dank16.color4.default.hex}}",
+      "link": "{{dank16.color6.default.hex}}",
+      "linkText": "{{dank16.color5.default.hex}}",
+      "code": "{{dank16.color2.default.hex}}",
+      "blockQuote": "{{colors.surface_container_high.default.hex}}",
+      "emphasis": "{{dank16.color3.default.hex}}",
+      "strong": "{{dank16.color11.default.hex}}",
+      "horizontalRule": "{{colors.surface_container_highest.default.hex}}",
+      "listItem": "{{dank16.color4.default.hex}}",
+      "listEnumeration": "{{dank16.color6.default.hex}}",
+      "image": "{{dank16.color4.default.hex}}",
+      "imageText": "{{dank16.color5.default.hex}}",
+      "codeBlock": "{{dank16.color7.default.hex}}"
     },
-    "diffContext": {
-      "dark": "background-alt-alt-alt",
-      "light": "background-alt-alt-alt"
-    },
-    "diffHunkHeader": {
-      "dark": "background-alt",
-      "light": "background-alt"
-    },
-    "diffHighlightAdded": {
-      "dark": "bright_green",
-      "light": "bright_green"
-    },
-    "diffHighlightRemoved": {
-      "dark": "bright_red",
-      "light": "bright_red"
-    },
-    "diffAddedBg": {
-      "dark": "background-alt-alt",
-      "light": "background-alt-alt"
-    },
-    "diffRemovedBg": {
-      "dark": "background-alt",
-      "light": "background-alt"
-    },
-    "diffContextBg": {
-      "dark": "black",
-      "light": "black"
-    },
-    "diffLineNumber": {
-      "dark": "bright_black",
-      "light": "bright_black"
-    },
-    "diffAddedLineNumberBg": {
-      "dark": "background-alt-alt-alt",
-      "light": "background-alt-alt-alt"
-    },
-    "diffRemovedLineNumberBg": {
-      "dark": "background-alt-alt-alt",
-      "light": "background-alt-alt-alt"
-    },
-    "markdownText": {
-      "dark": "white",
-      "light": "white"
-    },
-    "markdownHeading": {
-      "dark": "blue",
-      "light": "blue"
-    },
-    "markdownLink": {
-      "dark": "cyan",
-      "light": "cyan"
-    },
-    "markdownLinkText": {
-      "dark": "magenta",
-      "light": "magenta"
-    },
-    "markdownCode": {
-      "dark": "green",
-      "light": "green"
-    },
-    "markdownBlockQuote": {
-      "dark": "background-alt-alt",
-      "light": "background-alt-alt"
-    },
-    "markdownEmph": {
-      "dark": "yellow",
-      "light": "yellow"
-    },
-    "markdownStrong": {
-      "dark": "bright_yellow",
-      "light": "bright_yellow"
-    },
-    "markdownHorizontalRule": {
-      "dark": "background-alt-alt-alt",
-      "light": "background-alt-alt-alt"
-    },
-    "markdownListItem": {
-      "dark": "blue",
-      "light": "blue"
-    },
-    "markdownListEnumeration": {
-      "dark": "cyan",
-      "light": "cyan"
-    },
-    "markdownImage": {
-      "dark": "blue",
-      "light": "blue"
-    },
-    "markdownImageText": {
-      "dark": "magenta",
-      "light": "magenta"
-    },
-    "markdownCodeBlock": {
-      "dark": "white",
-      "light": "white"
-    },
-    "syntaxComment": {
-      "dark": "bright_black",
-      "light": "bright_black"
-    },
-    "syntaxKeyword": {
-      "dark": "magenta",
-      "light": "magenta"
-    },
-    "syntaxFunction": {
-      "dark": "blue",
-      "light": "blue"
-    },
-    "syntaxVariable": {
-      "dark": "cyan",
-      "light": "cyan"
-    },
-    "syntaxString": {
-      "dark": "green",
-      "light": "green"
-    },
-    "syntaxNumber": {
-      "dark": "yellow",
-      "light": "yellow"
-    },
-    "syntaxType": {
-      "dark": "bright_blue",
-      "light": "bright_blue"
-    },
-    "syntaxOperator": {
-      "dark": "white",
-      "light": "white"
-    },
-    "syntaxPunctuation": {
-      "dark": "bright_black",
-      "light": "bright_black"
+    "@dialog": {
+      "background": {
+        "base": "$background.raised.base",
+        "action": {
+          "primary": {
+            "$hovered": "$background.raised.high"
+          },
+          "secondary": {
+            "$hovered": "$background.raised.high"
+          }
+        }
+      }
+    }
+  },
+  "dark": {
+    "hue": {
+      "gray": {
+        "100": "{{dank16.color7.default.hex}}",
+        "200": "{{dank16.color7.default.hex}}",
+        "300": "{{dank16.color8.default.hex}}",
+        "400": "{{dank16.color8.default.hex}}",
+        "500": "{{colors.surface_container_highest.default.hex}}",
+        "600": "{{colors.surface_container_high.default.hex}}",
+        "700": "{{colors.surface_container.default.hex}}",
+        "800": "{{colors.background.default.hex}}",
+        "900": "{{dank16.color0.default.hex}}"
+      },
+      "red": {
+        "100": "{{dank16.color9.default.hex}}",
+        "200": "{{dank16.color9.default.hex}}",
+        "300": "{{dank16.color1.default.hex}}",
+        "400": "{{dank16.color1.default.hex}}",
+        "500": "{{dank16.color1.default.hex}}",
+        "600": "{{colors.surface_container_highest.default.hex}}",
+        "700": "{{colors.surface_container_high.default.hex}}",
+        "800": "{{colors.surface_container.default.hex}}",
+        "900": "{{colors.background.default.hex}}"
+      },
+      "orange": {
+        "100": "{{dank16.color11.default.hex}}",
+        "200": "{{dank16.color11.default.hex}}",
+        "300": "{{dank16.color3.default.hex}}",
+        "400": "{{dank16.color3.default.hex}}",
+        "500": "{{dank16.color3.default.hex}}",
+        "600": "{{colors.surface_container_highest.default.hex}}",
+        "700": "{{colors.surface_container_high.default.hex}}",
+        "800": "{{colors.surface_container.default.hex}}",
+        "900": "{{colors.background.default.hex}}"
+      },
+      "yellow": {
+        "100": "{{dank16.color11.default.hex}}",
+        "200": "{{dank16.color11.default.hex}}",
+        "300": "{{dank16.color3.default.hex}}",
+        "400": "{{dank16.color3.default.hex}}",
+        "500": "{{dank16.color3.default.hex}}",
+        "600": "{{colors.surface_container_highest.default.hex}}",
+        "700": "{{colors.surface_container_high.default.hex}}",
+        "800": "{{colors.surface_container.default.hex}}",
+        "900": "{{colors.background.default.hex}}"
+      },
+      "green": {
+        "100": "{{dank16.color10.default.hex}}",
+        "200": "{{dank16.color10.default.hex}}",
+        "300": "{{dank16.color2.default.hex}}",
+        "400": "{{dank16.color2.default.hex}}",
+        "500": "{{dank16.color2.default.hex}}",
+        "600": "{{colors.surface_container_highest.default.hex}}",
+        "700": "{{colors.surface_container_high.default.hex}}",
+        "800": "{{colors.surface_container.default.hex}}",
+        "900": "{{colors.background.default.hex}}"
+      },
+      "cyan": {
+        "100": "{{dank16.color14.default.hex}}",
+        "200": "{{dank16.color14.default.hex}}",
+        "300": "{{dank16.color6.default.hex}}",
+        "400": "{{dank16.color6.default.hex}}",
+        "500": "{{dank16.color6.default.hex}}",
+        "600": "{{colors.surface_container_highest.default.hex}}",
+        "700": "{{colors.surface_container_high.default.hex}}",
+        "800": "{{colors.surface_container.default.hex}}",
+        "900": "{{colors.background.default.hex}}"
+      },
+      "blue": {
+        "100": "{{dank16.color12.default.hex}}",
+        "200": "{{dank16.color12.default.hex}}",
+        "300": "{{dank16.color4.default.hex}}",
+        "400": "{{dank16.color4.default.hex}}",
+        "500": "{{dank16.color4.default.hex}}",
+        "600": "{{colors.surface_container_highest.default.hex}}",
+        "700": "{{colors.surface_container_high.default.hex}}",
+        "800": "{{colors.surface_container.default.hex}}",
+        "900": "{{colors.background.default.hex}}"
+      },
+      "purple": {
+        "100": "{{dank16.color13.default.hex}}",
+        "200": "{{dank16.color13.default.hex}}",
+        "300": "{{dank16.color5.default.hex}}",
+        "400": "{{dank16.color5.default.hex}}",
+        "500": "{{dank16.color5.default.hex}}",
+        "600": "{{colors.surface_container_highest.default.hex}}",
+        "700": "{{colors.surface_container_high.default.hex}}",
+        "800": "{{colors.surface_container.default.hex}}",
+        "900": "{{colors.background.default.hex}}"
+      },
+      "accent": "$hue.purple",
+      "interactive": "$hue.blue",
+      "neutral": "$hue.gray"
     }
   }
 }

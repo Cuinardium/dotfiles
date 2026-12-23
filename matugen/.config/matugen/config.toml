@@ -13,10 +13,6 @@ post_hook = 'pkill -USR2 btop || true'
 input_path = './templates/cava-colors.ini'
 output_path = '~/.config/cava/config'
 
-[templates.clipse]
-input_path = './templates/clipse_theme.json'
-output_path = '~/.config/clipse/custom_theme.json'
-
 [templates.gtk3]
 input_path = './templates/gtk-colors.css'
 output_path = '~/.config/gtk-3.0/gtk.css'
@@ -42,7 +38,7 @@ output_path = '~/.config/hypr/modules/colors/colors.lua'
 
 [templates.discord]
 input_path = './templates/midnight-discord.css'
-output_path = '~/.config/BetterDiscord/themes/midnight.theme.css'
+output_path = '~/.config/vesktop/themes/midnight.theme.css'
 
 [templates.nvim]
 input_path = './templates/template.lua'
@@ -52,6 +48,15 @@ post_hook = 'pkill -SIGUSR1 nvim'
 [templates.opencode]
 input_path = './templates/opencode-colors.json'
 output_path = '~/.config/opencode/themes/matugen.json'
+post_hook = "pkill -USR2 -f '^opencode$' || true"
+
+[templates.opencode-desktop]
+input_path = './templates/opencode-desktop.json'
+output_path = '~/.config/opencode/plugins/matugen-theme/theme.json'
+
+[templates.opencode-desktop-theme]
+input_path = './templates/opencode-desktop.json'
+output_path = '~/.config/opencode/themes/matugen-desktop.json'
 
 [templates.spotify]
 input_path = './templates/spicetify.ini'
