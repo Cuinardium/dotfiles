@@ -1,6 +1,6 @@
 //! mixtape — launcher de media + visualizers.
 //!
-//! `mixtape` (sin args): la TUI launcher — feed del algoritmo, vault, radios,
+//! `mixtape` (sin args): la TUI launcher — recomendaciones, vault, radios,
 //! búsqueda. Al elegir un media se CIERRA y lanza al owner:
 //!   - video → ventana mpv con el video (dueño del audio por naturaleza)
 //!   - audio → `mixtape viz`: kitty con el visualizer (mpv child + espectro)
@@ -24,7 +24,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Sender};
 use std::sync::Arc;
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use ratatui::crossterm::event::KeyCode;
 use ratatui::widgets::ListState;
@@ -37,10 +37,16 @@ use vault::VaultItem;
 use viz::{VizEntry, VizKind};
 
 type ThumbMsg = (String, Result<image::DynamicImage, String>);
+/// Lo que manda el hilo de carga (uno por vez): items y cuándo se bajaron.
+enum FeedMsg {
+    Feed(Result<(Vec<Track>, SystemTime), String>),
+    Recs(Result<(Vec<Track>, SystemTime), String>),
+}
 type StreamMsg = (String, Result<(String, bool), String>);
 
 #[derive(Clone)]
 struct Txs {
+    feed_tx: Sender<FeedMsg>,
     thumb_tx: Sender<ThumbMsg>,
     stream_tx: Sender<StreamMsg>,
     rd_tx: Sender<Result<Vec<Track>, String>>,
@@ -51,8 +57,11 @@ pub struct App {
     pub theme: Theme,
     pub tab: usize,
     pub list: ListState,
-    pub feed: Vec<Track>,
-    pub feed_loading: bool,
+    pub feed: Vec<Track>,   // home de la cuenta: vacío hasta apretar y
+    pub recs: Vec<Track>,   // parecidos a tus semillas del vault
+    pub feed_loading: bool, // hilo de carga en curso (recs o feed)
+    pub recs_at: Option<SystemTime>,
+    pub feed_music_only: bool,
     pub feed_err: Option<String>,
     pub vault: Vec<VaultItem>,
     pub clip: Option<Track>,
@@ -93,7 +102,10 @@ impl App {
             tab: 0,
             list,
             feed: Vec::new(),
-            feed_loading: true,
+            recs: Vec::new(),
+            feed_loading: false,
+            recs_at: None,
+            feed_music_only: true,
             feed_err: None,
             vault: vault::load(),
             clip: None,
@@ -306,7 +318,10 @@ fn handle_key(app: &mut App, code: KeyCode) {
                 app.vault = vault::add(&t);
                 begin_resolve(app, t, None);
             }
-            Some(Item::Yt(t, _)) => begin_resolve(app, t, None),
+            Some(Item::Yt(t, _)) => {
+                let seed = t.is_mix.then(|| t.id.clone());
+                begin_resolve(app, t, seed);
+            }
             Some(Item::Radio(i)) => {
                 launch_radio_viz(app, i);
                 app.quit = true;
@@ -340,7 +355,7 @@ fn handle_key(app: &mut App, code: KeyCode) {
         }
         KeyCode::Char('a') => {
             if let Some(Item::Yt(t, kind)) = selected(app) {
-                if matches!(kind, Kind::Feed | Kind::Clip | Kind::Search) {
+                if matches!(kind, Kind::Feed | Kind::Rec | Kind::Clip | Kind::Search) {
                     let already = vault::contains(&app.vault, &t.id);
                     app.vault = vault::add(&t);
                     app.notice = if already {
@@ -361,6 +376,39 @@ fn handle_key(app: &mut App, code: KeyCode) {
             app.feed_mixes_only = !app.feed_mixes_only;
             app.list.select(Some(0));
         }
+        KeyCode::Char('m') => {
+            app.feed_music_only = !app.feed_music_only;
+            app.list.select(Some(0));
+        }
+        // más como este: reemplaza la lista, esc vuelve al feed
+        KeyCode::Char('x') => {
+            if let (Some(t), Some(txs)) = (selected_track(app), TXS.get()) {
+                if app.search_pending.is_some() {
+                    return;
+                }
+                let label = format!("parecidos a {}", t.title);
+                app.search_pending = Some(label.clone());
+                app.notice = "buscando parecidos…".into();
+                app.tab = 0;
+                let saved = app.vault.iter().find(|v| v.id == t.id);
+                let group = saved.map(|v| v.group.clone()).unwrap_or_default();
+                let tx = txs.search_tx.clone();
+                thread::spawn(move || {
+                    let _ = tx.send(sources::fetch_similar(&t, &group).map(|items| (label, items)));
+                });
+            }
+        }
+        KeyCode::Char('R') => {
+            app.search_results = None;
+            app.tab = 0;
+            app.list.select(Some(0));
+            load_recs(app, true);
+        }
+        KeyCode::Char('y') => {
+            app.search_results = None;
+            app.tab = 0;
+            load_account_feed(app);
+        }
         KeyCode::Char('s') => {
             app.search_mode = Some(String::new());
         }
@@ -374,13 +422,56 @@ fn handle_key(app: &mut App, code: KeyCode) {
     }
 }
 
+/// Recomendaciones del vault en bg, sin cuenta. `force` sortea semillas nuevas
+/// (tecla R); la lista actual queda a la vista hasta que llega la nueva.
+fn load_recs(app: &mut App, force: bool) {
+    let vault = app.vault.clone();
+    load(app, move || {
+        FeedMsg::Recs(sources::fetch_recs(&vault, force))
+    });
+}
+
+/// El home feed de la cuenta (tecla y): lo único que usa cookies, y sólo a pedido.
+fn load_account_feed(app: &mut App) {
+    let force = !app.feed.is_empty();
+    load(app, move || FeedMsg::Feed(sources::fetch_feed(force)));
+}
+
+fn load(app: &mut App, job: impl FnOnce() -> FeedMsg + Send + 'static) {
+    if app.feed_loading {
+        app.notice = "todavía cargando…".into();
+        return;
+    }
+    let Some(txs) = TXS.get() else { return };
+    app.feed_loading = true;
+    app.feed_err = None;
+    app.notice.clear();
+    let tx = txs.feed_tx.clone();
+    thread::spawn(move || {
+        let _ = tx.send(job());
+    });
+}
+
+/// Reemplaza la lista manteniendo seleccionado el mismo video si sigue estando.
+fn keep_selection(app: &mut App, update: impl FnOnce(&mut App)) {
+    let before = selected_track(app).map(|t| t.id);
+    update(app);
+    if app.tab != 0 || before.is_none() {
+        return;
+    }
+    let pos = active_items(app)
+        .iter()
+        .position(|i| matches!(i, Item::Yt(t, _) if Some(&t.id) == before.as_ref()));
+    app.list.select(Some(pos.unwrap_or(0)));
+}
+
 /// Resolve en bg del yt elegido; el drain del stream lanza el owner y cierra.
 fn begin_resolve(app: &mut App, t: Track, rd_seed: Option<String>) {
     app.now = Some(t.clone());
     app.now_radio = None;
     app.rd_seed = rd_seed;
     app.launch_pending = true;
-    app.notice = "resolviendo…".into();
+    app.notice = "resolviendo… (YouTube puede pedir unos segundos de espera)".into();
     if let Some(txs) = TXS.get() {
         let tx = txs.stream_tx.clone();
         let url = t.url.clone();
@@ -442,7 +533,7 @@ fn run_launcher(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut app = App::new(picker);
 
-    let (_feed_tx, feed_rx) = mpsc::channel::<Result<Vec<Track>, String>>();
+    let (feed_tx, feed_rx) = mpsc::channel::<FeedMsg>();
     let (rd_tx, rd_rx) = mpsc::channel::<Result<Vec<Track>, String>>();
     let (_clip_tx, clip_rx) = mpsc::channel::<Result<Track, String>>();
     let (thumb_tx, thumb_rx) = mpsc::channel::<ThumbMsg>();
@@ -450,13 +541,6 @@ fn run_launcher(
     let (search_tx, search_rx) = mpsc::channel::<Result<(String, Vec<Track>), String>>();
     let (test_tx, test_rx) = mpsc::channel::<TestMsg>();
 
-    // feed del algoritmo (cookies de firefox SOLO para listar)
-    {
-        let feed_tx = _feed_tx.clone();
-        thread::spawn(move || {
-            let _ = feed_tx.send(sources::fetch_feed());
-        });
-    }
     // clipboard: si copiaste un link de YT, entra como "clip"
     if let Some(url) = sources::clipboard_yt_url() {
         let clip_tx = _clip_tx.clone();
@@ -466,12 +550,14 @@ fn run_launcher(
     }
 
     let txs = Txs {
+        feed_tx,
         thumb_tx,
         stream_tx,
         rd_tx,
         search_tx,
     };
     let _ = TXS.set(txs.clone());
+    load_recs(&mut app, false);
 
     // test en vivo (e2e.sh)
     for arg in std::env::args() {
@@ -497,11 +583,28 @@ fn run_launcher(
             }
         }
 
-        while let Ok(res) = feed_rx.try_recv() {
+        while let Ok(msg) = feed_rx.try_recv() {
             app.feed_loading = false;
-            match res {
-                Ok(items) => app.feed = items,
-                Err(e) => app.feed_err = Some(e),
+            app.notice.clear();
+            match msg {
+                FeedMsg::Feed(Ok((items, _))) => {
+                    if sources::categories_blocked() {
+                        app.notice =
+                            "YouTube frenó las consultas: el filtro puede dejar pasar videos por unas horas".into();
+                    }
+                    app.feed = items;
+                    if app.tab == 0 {
+                        app.list.select(Some(0));
+                    }
+                }
+                FeedMsg::Recs(Ok((items, at))) => {
+                    app.recs_at = Some(at);
+                    keep_selection(&mut app, |app| app.recs = items);
+                }
+                FeedMsg::Feed(Err(e)) | FeedMsg::Recs(Err(e)) => {
+                    app.notice = e.clone();
+                    app.feed_err = Some(e);
+                }
             }
         }
         while let Ok(res) = clip_rx.try_recv() {
@@ -540,6 +643,7 @@ fn run_launcher(
             match res {
                 Ok((q, items)) => {
                     app.search_results = Some((q, items));
+                    app.notice.clear();
                     app.list.select(Some(0));
                 }
                 Err(e) => app.notice = format!("search: {e}"),
@@ -571,7 +675,13 @@ fn run_launcher(
                         "tab": app.tab,
                         "sel": app.list.selected(),
                         "feed_len": app.feed.len(),
+                        "feed_visible": ui::feed_items(&app).len(),
                         "feed_loading": app.feed_loading,
+                        "recs_at": app.recs_at
+                            .and_then(|t| t.duration_since(SystemTime::UNIX_EPOCH).ok())
+                            .map(|d| d.as_secs()),
+                        "recs_len": app.recs.len(),
+                        "music_only": app.feed_music_only,
                         "vault_len": app.vault.len(),
                         "clip": app.clip.is_some(),
                         "now_id": now.map(|n| n.id.clone()),

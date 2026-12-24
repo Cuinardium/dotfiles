@@ -1,5 +1,6 @@
-//! Vault: tus mixes guardados. Un TSV plano y git-diffable.
-//!   ~/.config/mixtape/mixes.tsv →  <id>\t<title>\t<url>\t<agregado-iso>
+//! Vault: tus mixes guardados, y las semillas de las recomendaciones.
+//! Un TSV plano y git-diffable; grupo y duración son opcionales:
+//!   ~/.config/mixtape/mixes.tsv →  id, title, url, agregado, grupo, segundos
 
 use std::fs;
 use std::path::PathBuf;
@@ -13,6 +14,9 @@ pub struct VaultItem {
     pub title: String,
     pub url: String,
     pub added: u64,
+    /// género a mano ("dnb", "synthwave"…): las semillas se sortean por grupo
+    pub group: String,
+    pub duration: Option<u64>,
 }
 
 impl From<&VaultItem> for Track {
@@ -21,7 +25,10 @@ impl From<&VaultItem> for Track {
             id: v.id.clone(),
             title: v.title.clone(),
             url: v.url.clone(),
-            duration: None,
+            duration: v.duration,
+            is_mix: false,
+            category: None,
+            channel: None,
         }
     }
 }
@@ -40,7 +47,7 @@ pub fn load() -> Vec<VaultItem> {
     text.lines()
         .filter(|l| !l.trim().is_empty())
         .filter_map(|l| {
-            let mut parts = l.splitn(4, '\t');
+            let mut parts = l.split('\t');
             let id = parts.next()?.to_string();
             let title = parts.next()?.to_string();
             let url = parts.next()?.to_string();
@@ -50,6 +57,11 @@ pub fn load() -> Vec<VaultItem> {
                 title,
                 url,
                 added,
+                group: parts.next().unwrap_or("").trim().to_string(),
+                duration: parts
+                    .next()
+                    .and_then(|d| d.trim().parse().ok())
+                    .filter(|d| *d > 0),
             })
         })
         .collect()
@@ -58,7 +70,17 @@ pub fn load() -> Vec<VaultItem> {
 fn save(items: &[VaultItem]) {
     let body: String = items
         .iter()
-        .map(|v| format!("{}\t{}\t{}\t{}", v.id, v.title, v.url, v.added))
+        .map(|v| {
+            format!(
+                "{}\t{}\t{}\t{}\t{}\t{}",
+                v.id,
+                v.title,
+                v.url,
+                v.added,
+                v.group,
+                v.duration.unwrap_or(0)
+            )
+        })
         .collect::<Vec<_>>()
         .join("\n");
     let _ = fs::write(path(), body + "\n");
@@ -78,6 +100,8 @@ pub fn add(track: &Track) -> Vec<VaultItem> {
             .duration_since(UNIX_EPOCH)
             .map(|d| d.as_secs())
             .unwrap_or(0),
+        group: String::new(),
+        duration: track.duration,
     });
     save(&items);
     items

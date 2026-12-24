@@ -139,8 +139,8 @@ def dead_owner_check(timeout=8):
     return False
 
 if part == "A":
-    st = wait_for(lambda st: st["feed_len"] > 0, 90, "el feed no cargó")
-    print(f"PASS A: feed cargado ({st['feed_len']} items)")
+    st = wait_for(lambda st: st["feed_visible"] > 0, 90, "el feed no cargó")
+    print(f"PASS A: feed cargado ({st['feed_visible']} items)")
 
     key("char:f"); time.sleep(0.4)
     st = state()
@@ -148,6 +148,14 @@ if part == "A":
         print("FAIL A: filtro f no activó"); raise SystemExit(1)
     key("char:f"); time.sleep(0.3)
     print("PASS A: filtro f toggle")
+
+    # 'y' (feed de la cuenta) no se prueba: usaría las cookies
+    if st["feed_len"] != 0:
+        print("FAIL A: al abrir trajo el feed de la cuenta"); raise SystemExit(1)
+    at = st["recs_at"]
+    key("char:R")
+    st = wait_for(lambda st: not st["feed_loading"] and st["recs_at"] >= at, 60, "R no refrescó")
+    print(f"PASS A: R refrescó ({st['recs_len']} recomendaciones)")
 
     key("char:s")
     for ch in "dnb mix":
@@ -195,7 +203,7 @@ if part == "A":
     else:
         print("PASS informativo A: owner muriendo (MPRIS tardó en limpiar)")
 else:
-    st = wait_for(lambda st: st["feed_len"] > 0, 60, "el feed no cargó (B)")
+    st = wait_for(lambda st: st["feed_visible"] > 0, 60, "el feed no cargó (B)")
     # mismo cuidado: item con título legible
     def readable(st):
         t = st.get("sel_title") or ""

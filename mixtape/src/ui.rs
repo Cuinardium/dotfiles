@@ -15,6 +15,7 @@ use crate::App;
 #[derive(Clone)]
 pub enum Kind {
     Feed,
+    Rec,
     Vault,
     Clip,
     Search,
@@ -26,33 +27,45 @@ pub enum Item {
     Radio(usize),
 }
 
+/// Tab Feed con sus filtros: clip pendiente, el feed de la cuenta (si se pidió
+/// con y) y las recomendaciones del vault.
+pub fn feed_items(app: &App) -> Vec<Item> {
+    let mut items = Vec::new();
+    if let Some(clip) = &app.clip {
+        items.push(Item::Yt(clip.clone(), Kind::Clip));
+    }
+    let long = |t: &&Track| !app.feed_mixes_only || t.is_long();
+    items.extend(
+        app.feed
+            .iter()
+            .filter(|t| !app.feed_music_only || t.is_music())
+            .filter(long)
+            .map(|t| Item::Yt(t.clone(), Kind::Feed)),
+    );
+    items.extend(
+        app.recs
+            .iter()
+            .filter(|t| !app.feed.iter().any(|f| f.id == t.id))
+            .filter(long)
+            .map(|t| Item::Yt(t.clone(), Kind::Rec)),
+    );
+    items
+}
+
 /// Items visibles del tab activo. En Feed: clipboard pendiente arriba, vista
 /// de búsqueda (esc vuelve) o el feed con filtro "solo mixes" activable.
 pub fn active_items(app: &App) -> Vec<Item> {
     match app.tab {
         0 => {
-            let mut items = Vec::new();
             if let Some((_, results)) = &app.search_results {
-                items.extend(
-                    results
-                        .iter()
-                        .filter(|t| !app.feed_mixes_only || t.duration.unwrap_or(0) >= 1200)
-                        .cloned()
-                        .map(|t| Item::Yt(t, Kind::Search)),
-                );
+                results
+                    .iter()
+                    .filter(|t| !app.feed_mixes_only || t.is_long())
+                    .map(|t| Item::Yt(t.clone(), Kind::Search))
+                    .collect()
             } else {
-                if let Some(clip) = &app.clip {
-                    items.push(Item::Yt(clip.clone(), Kind::Clip));
-                }
-                items.extend(
-                    app.feed
-                        .iter()
-                        .filter(|t| !app.feed_mixes_only || t.duration.unwrap_or(0) >= 1200)
-                        .cloned()
-                        .map(|t| Item::Yt(t, Kind::Feed)),
-                );
+                feed_items(app)
             }
-            items
         }
         1 => app
             .vault
@@ -115,7 +128,7 @@ fn draw_tabs(f: &mut Frame, app: &App, area: Rect) {
     let sel = th.rgb(&th.sel);
     let bg = th.rgb(&th.bg);
 
-    let feed_n = app.feed.len() + usize::from(app.clip.is_some());
+    let feed_n = feed_items(app).len();
     let tabs: Vec<(String, bool, usize)> = vec![
         (format!("󰹧 Feed {feed_n}"), app.tab == 0, feed_n),
         (
@@ -180,16 +193,31 @@ fn draw_list(f: &mut Frame, app: &mut App, area: Rect) {
                 } else {
                     Span::raw("  ")
                 };
-                let (tag, tag_col, saved) = match kind {
+                let (tag, tag_col, saved): (&str, _, _) = match kind {
                     Kind::Feed => {
                         let saved = crate::vault::contains(&app.vault, &t.id);
-                        ("feed", th.c(13), saved)
+                        (if t.is_mix { "radio ∞" } else { "feed" }, th.c(13), saved)
+                    }
+                    Kind::Rec => {
+                        let saved = crate::vault::contains(&app.vault, &t.id);
+                        ("reco", th.c(5), saved)
                     }
                     Kind::Search => {
                         let saved = crate::vault::contains(&app.vault, &t.id);
                         ("search", th.c(4), saved)
                     }
-                    Kind::Vault => ("vault", th.c(2), true),
+                    Kind::Vault => {
+                        let group = app
+                            .vault
+                            .iter()
+                            .find(|v| v.id == t.id)
+                            .map(|v| v.group.as_str());
+                        (
+                            group.filter(|g| !g.is_empty()).unwrap_or("vault"),
+                            th.c(2),
+                            true,
+                        )
+                    }
                     Kind::Clip => ("clip", th.c(3), false),
                 };
                 let mut line = vec![
@@ -218,11 +246,13 @@ fn draw_list(f: &mut Frame, app: &mut App, area: Rect) {
 
     if items.is_empty() {
         let msg = if app.tab == 0 && app.feed_loading {
-            "trayendo tu feed del algoritmo…".to_string()
+            "buscando parecidos a tu vault…".to_string()
         } else if app.tab == 0 {
-            app.feed_err.clone().unwrap_or_else(|| "feed vacío".into())
+            app.feed_err
+                .clone()
+                .unwrap_or_else(|| "nada con estos filtros — m muestra todo · R refresca".into())
         } else {
-            "vacío — guardá mixes desde el feed con 'a'".into()
+            "vacío — guardá semillas con 'a'".into()
         };
         f.render_widget(
             Paragraph::new(msg).style(Style::default().fg(th.c(8))),
@@ -243,15 +273,30 @@ fn draw_list(f: &mut Frame, app: &mut App, area: Rect) {
     };
     let title = if app.tab == 0 {
         if let Some((q, _)) = &app.search_results {
-            format!(" resultados: {q} · esc vuelve ")
+            format!(" esc vuelve · {q} ")
         } else if app.search_pending.is_some() {
             " buscando… ".to_string()
-        } else if app.feed_mixes_only {
-            " Feed · solo mixes (f) ".to_string()
-        } else if loading {
-            " Feed · cargando ".to_string()
         } else {
-            " Feed ".to_string()
+            let mut t = String::from(" Feed");
+            if !app.feed.is_empty() {
+                t += if app.feed_music_only {
+                    " · con tu cuenta (música)"
+                } else {
+                    " · con tu cuenta (todo)"
+                };
+            }
+            if app.feed_mixes_only {
+                t += " · solo mixes";
+            }
+            if loading {
+                t += " · actualizando…";
+            } else if let Some(age) = app.recs_at.and_then(|at| at.elapsed().ok()) {
+                t += &match age.as_secs() / 60 {
+                    0 => " · recién".to_string(),
+                    m => format!(" · hace {m} min"),
+                };
+            }
+            t + " "
         }
     } else if app.tab == 1 {
         " Vault ".to_string()
@@ -456,7 +501,7 @@ fn draw_now(f: &mut Frame, app: &App, area: Rect) {
         )));
     } else {
         lines.push(Line::from(Span::styled(
-            "enter abrir · c/C visualizer · a guardar · d borrar · r radio ∞ · f solo mixes · s buscar · 1/2/3 tabs · q salir",
+            "enter abrir · c/C visualizer · a guardar · d borrar · r radio ∞ · x parecidos · R refrescar · y feed de tu cuenta · m música/todo · f solo mixes · s buscar · 1/2/3 tabs · q salir",
             Style::default().fg(th.c(8)),
         )));
     }

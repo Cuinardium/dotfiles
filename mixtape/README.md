@@ -25,6 +25,10 @@ super+M ─ launcher (feed/vault/radios, thumbnails) ─ enter ─▶ launcher c
 | `c` / `C` | **ciclar visualizer** adelante / atrás (default: video) |
 | `r` | **radio infinita** (autoplay del algoritmo) en el espejado |
 | `a`/`d` | guardar / borrar del vault |
+| `x` | **parecidos** al seleccionado (`Esc` vuelve al feed) |
+| `R` | **refrescar**: recomendaciones de otras semillas del vault |
+| `y` | sumar el feed de tu cuenta (usa cookies; otra vez = refrescarlo) |
+| `m` | feed de tu cuenta: solo música (default) / todo |
 | `f` | filtro solo mixes (≥ 20 min) |
 | `s` | búsqueda (enter busca, `Esc` vuelve) |
 | `q` | salir |
@@ -94,10 +98,22 @@ v0.41.0-dirty rompe todos los `--lavfi-complex`).
 
 ## Fuentes
 
-- **Feed**: `yt-dlp :ytrec` con cookies de firefox (tu home feed real, cache
-  30 min). El feed del browser tiene módulos ("mixes para vos") que el
-  listado plano mezcla → tecla `f` aísla los largos.
-- **Vault**: `~/.config/mixtape/mixes.tsv` (TSV git-diffable).
+- **Feed de la cuenta** (`y`, sólo a pedido): `yt-dlp :ytrec` con cookies de firefox (tu home feed real, cache
+  30 min). Por defecto se ve **solo música**: la categoría que
+  YouTube le da a cada video (de su página, anónimo, cacheada por id en
+  `~/.cache/mixtape/categories.tsv`) más palabras del título, para los mixes
+  subidos como "Gaming" (`MUSIC_HINTS`). `m` muestra todo; `f`, solo largos.
+  Pedir muchas páginas seguidas dispara el captcha de YouTube sobre la IP (y
+  corta los streams anónimos): se consulta de a 2, sólo si el título no
+  alcanza, y ante un captcha se pausa 12 h.
+  Los "Mix - …" son listas, no videos: se abren como radio ∞.
+- **Recomendaciones** (`reco`, lo que se ve al abrir): parecidos a 4 semillas
+  del vault, de grupos distintos. Para mixes busca por estilo (las palabras de
+  género y formato del título, `GENRE_WORDS`), sin el artista de la semilla y
+  uno por canal; para temas sueltos usa la cola RD. Anónimo, cache 30 min.
+- **Vault**: `~/.config/mixtape/mixes.tsv` (TSV git-diffable): lo guardado y a
+  la vez las **semillas**. La 5ª columna es el grupo ("dnb", "house"…), se
+  edita a mano; `a` guarda sin grupo.
 - **Búsqueda**: `ytsearch20:` anónimo; queries persistidas en
   `~/.config/mixtape/searches.tsv`.
 - **Radios**: DNBRADIO Main, Nightwave Plaza, SomaFM Groove Salad/DEF CON
@@ -106,12 +122,9 @@ v0.41.0-dirty rompe todos los `--lavfi-complex`).
 
 ## Arquitectura de reproducción (decisión importante)
 
-**Resolve-then-play video-first**: `yt-dlp` intenta primero **sin cookies** y
-reintenta con Firefox sólo si la extracción anónima falla. Desde 2026-11-25 la
-cuenta de Firefox está en un experimento SABR de YouTube: con cookies devuelve
-sólo storyboards, sin formato reproducible; la extracción anónima sí devuelve
-URLs directas. Si existe formato progresivo ≤720p el launcher abre mpv-video;
-si no, resuelve audio y abre el viz.
+**Resolve-then-play video-first**: `yt-dlp` resuelve **siempre sin cookies**. Si
+existe formato progresivo ≤720p el launcher abre mpv-video; si no, resuelve
+audio y abre el viz.
 
 **Ciclo de vida**: cada owner escribe su pid en `/tmp/mixtape-media.pid`.
 Nueva elección → el anterior muere ("siempre ventana nueva") → el nuevo
@@ -122,14 +135,11 @@ sino el SIGHUP de la kitty los mataba — bug real, verificado con zombies).
 re-set en `file-loaded`). El bus de mpv-mpris es `mpv.instance-XXXX` — la
 barra quickshell lo enumera igual. En radios, el ICY alimenta el título.
 
-**Riesgo cookies** (nov 2026, decisión informada): las cookies ahora sólo se
-usan como fallback. La extracción principal es anónima. Si un track requiere
-cookies, se hace una extracción desde IP residencial (tu firefox navega con
-ProtonVPN: yt-dlp sale por la IP local, más limpia que tu propio browser). Los
-casos de ban documentados requieren cookies+datacenter-IP o syncs masivos
-nocturnos — órdenes de magnitud por encima de este uso. La vía anónima que
-antes fallaba con bgutil PO token volvió a funcionar para streams directos el
-2026-11-25.
+**Cuenta** (dic 2026): las cookies de Firefox se usan sólo para listar el feed,
+sólo al apretar `y` y a lo sumo una vez cada 2 min. Reproducir, buscar y pedir
+parecidos es anónimo y sin fallback a la cuenta: si YouTube frena la IP, se
+avisa y hay que esperar. Usar yt-dlp va igual contra los ToS de YouTube; esto
+reduce la exposición de la cuenta, no la elimina.
 
 ## Test en vivo
 

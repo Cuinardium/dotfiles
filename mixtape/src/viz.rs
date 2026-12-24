@@ -390,12 +390,15 @@ pub fn spawn_mpv_video(url: &str, title: &str) -> Option<u32> {
     cmd.arg(format!("--force-media-title={title}"))
         .arg("--title=Mixtape")
         .arg("--no-terminal")
+        // --no-terminal también calla los errores: van al log
+        .arg(format!(
+            "--log-file={}",
+            std::env::temp_dir().join("mixtape-mpv-owner.log").display()
+        ))
         .arg(url);
-    cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(
-        fs::File::create(std::env::temp_dir().join("mixtape-mpv-owner.log"))
-            .map(Stdio::from)
-            .unwrap_or_else(|_| Stdio::null()),
-    );
+    cmd.stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
     detach_session(&mut cmd);
     let child = cmd.spawn().ok()?;
     Some(child.id())
