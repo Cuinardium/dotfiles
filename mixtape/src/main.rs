@@ -427,7 +427,7 @@ fn handle_key(app: &mut App, code: KeyCode) {
 fn load_recs(app: &mut App, force: bool) {
     let vault = app.vault.clone();
     load(app, move || {
-        FeedMsg::Recs(sources::fetch_recs(&vault, force))
+        FeedMsg::Recs(sources::fetch_recs(&vault, &vault::history(), force))
     });
 }
 
@@ -522,6 +522,9 @@ fn launch_resolved(app: &mut App, stream_url: String, has_video: bool) {
     };
     if let Some(pid) = pid {
         viz::write_owner(pid);
+        if let Some(t) = &app.now {
+            vault::record_play(t);
+        }
     }
     app.notice = format!("visualizer: {}", entry.name);
 }

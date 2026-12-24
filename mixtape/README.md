@@ -107,8 +107,10 @@ v0.41.0-dirty rompe todos los `--lavfi-complex`).
   corta los streams anónimos): se consulta de a 2, sólo si el título no
   alcanza, y ante un captcha se pausa 12 h.
   Los "Mix - …" son listas, no videos: se abren como radio ∞.
-- **Recomendaciones** (`reco`, lo que se ve al abrir): parecidos a 4 semillas
-  del vault, de grupos distintos. Para mixes busca por estilo (las palabras de
+- **Recomendaciones** (`reco`, lo que se ve al abrir): parecidos a 4
+  semillas: 2 de lo último que abriste (`~/.config/mixtape/history.tsv`, se
+  anota solo y no sale de la máquina) y el resto del vault, de grupos
+  distintos. No repite lo guardado ni lo ya abierto. Para mixes busca por estilo (las palabras de
   género y formato del título, `GENRE_WORDS`), sin el artista de la semilla y
   uno por canal; para temas sueltos usa la cola RD. Anónimo, cache 30 min.
 - **Vault**: `~/.config/mixtape/mixes.tsv` (TSV git-diffable): lo guardado y a

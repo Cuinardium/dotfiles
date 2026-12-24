@@ -466,19 +466,34 @@ fn title_sounds_musical(title: &str) -> bool {
 const RECS_SEEDS: usize = 4;
 const RECS_PER_SEED: usize = 12;
 
-/// Recomendaciones: parecidos a 4 semillas del vault, sorteadas de grupos
-/// distintos para que haya variedad. Un pedido anónimo por semilla, cache de
+/// De las semillas, cuántas salen de lo último que abriste, y de cuánto atrás.
+const RECENT_SEEDS: usize = 2;
+const RECENT_POOL: usize = 10;
+
+/// Recomendaciones: parecidos a 4 semillas, 2 de lo que abriste hace poco y el
+/// resto del vault, de grupos distintos. No repite lo guardado ni lo ya abierto. Un pedido anónimo por semilla, cache de
 /// 30 min; `force` sortea de nuevo.
-pub fn fetch_recs(vault: &[VaultItem], force: bool) -> Result<(Vec<Track>, SystemTime), String> {
+pub fn fetch_recs(
+    vault: &[VaultItem],
+    history: &[VaultItem],
+    force: bool,
+) -> Result<(Vec<Track>, SystemTime), String> {
     let cache = cache_dir().join("recs.tsv");
     if !force {
         if let Some(fresh) = read_fresh(&cache) {
             return Ok(fresh);
         }
     }
-    let seeds = pick_seeds(vault, RECS_SEEDS);
+    let recent = &history[history.len().saturating_sub(RECENT_POOL)..];
+    let mut seeds = pick_seeds(recent, RECENT_SEEDS);
+    let rest: Vec<VaultItem> = vault
+        .iter()
+        .filter(|v| !seeds.iter().any(|s| s.id == v.id))
+        .cloned()
+        .collect();
+    seeds.extend(pick_seeds(&rest, RECS_SEEDS - seeds.len()));
     if seeds.is_empty() {
-        return Err("vault vacío — buscá con s y guardá semillas con a".into());
+        return Err("todavía no sé qué te gusta — buscá algo con s y abrilo".into());
     }
 
     let results: Vec<Result<Vec<Track>, String>> = thread::scope(|s| {
@@ -492,7 +507,7 @@ pub fn fetch_recs(vault: &[VaultItem], force: bool) -> Result<(Vec<Track>, Syste
     });
 
     // intercaladas, para que no salgan en bloque por semilla
-    let mut seen: HashSet<&str> = vault.iter().map(|v| v.id.as_str()).collect();
+    let mut seen: HashSet<&str> = vault.iter().chain(history).map(|v| v.id.as_str()).collect();
     let mut items = Vec::new();
     for i in 0..RECS_PER_SEED {
         for t in results.iter().flatten().filter_map(|q| q.get(i)) {
