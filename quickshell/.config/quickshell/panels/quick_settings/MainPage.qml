@@ -106,7 +106,7 @@ Flickable {
 
         StyledText {
             Layout.leftMargin: Tokens.appearance.padding.small
-            visible: Audio.programs.length > 0
+            visible: Audio.programs.length + Audio.idlePrograms.length > 0
             text: qsTr("Apps")
             color: Theme.on_surface_variant
             font.pointSize: Tokens.appearance.fontSize.smaller
@@ -115,7 +115,7 @@ Flickable {
 
         Repeater {
             model: ScriptModel {
-                values: Audio.programs
+                values: [...Audio.programs, ...Audio.idlePrograms]
             }
 
             delegate: AppVolumeRow {

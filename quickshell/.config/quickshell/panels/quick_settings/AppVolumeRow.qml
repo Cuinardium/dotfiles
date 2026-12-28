@@ -8,7 +8,7 @@ import qs.components
 import qs.services
 import qs.style
 
-// One playing app: icon, name, volume slider, mute.
+// One app, playing or idle (Audio.idlePrograms): icon, name, volume slider, mute.
 RowLayout {
     id: root
 
