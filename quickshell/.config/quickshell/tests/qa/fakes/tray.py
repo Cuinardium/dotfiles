@@ -34,5 +34,14 @@ class Menu(dbus.service.Object):
     def Event(s,i,e,d,t):
         if e=='clicked': log(f'tray menu {int(i)}')
 Item(bus,'/StatusNotifierItem'); Menu(bus,'/Menu')
-dbus.Interface(bus.get_object('org.kde.StatusNotifierWatcher','/StatusNotifierWatcher'),'org.kde.StatusNotifierWatcher').RegisterStatusNotifierItem('org.kde.StatusNotifierItem-9-1')
+
+
+def register(owner):
+    # Again whenever the shell restarts, as real ones do.
+    if owner:
+        watcher = bus.get_object('org.kde.StatusNotifierWatcher', '/StatusNotifierWatcher')
+        dbus.Interface(watcher, 'org.kde.StatusNotifierWatcher').RegisterStatusNotifierItem('org.kde.StatusNotifierItem-9-1')
+
+
+bus.watch_name_owner('org.kde.StatusNotifierWatcher', register)
 GLib.MainLoop().run()

@@ -316,12 +316,16 @@ class Instance:
             self.spawn(f"player-{player}", [sys.executable, str(fakes / "player.py"), player])
         self.spawn("music", ["pw-cat", "--playback", "--raw", "--volume=0.5", "-P", '{ application.name = "QA Music" media.name = "Silence" }', "/dev/zero"])
         wait(lambda: len(json.loads(self.run("qs", "ipc", "call", "media", "list").stdout or "[]")) == 2, what="the fake players")
+        self._wait_tray()
+
+    def _wait_tray(self):
         wait(lambda: json.loads(self.run("qs", "ipc", "call", "tray", "list").stdout or "[]"), what="the fake tray app")
 
     def restart_shell(self):
         self.run("qs", "kill")
         time.sleep(0.3)
         self.start_shell()
+        self._wait_tray()
 
     # --- Reading it ---------------------------------------------------------
 
