@@ -19,6 +19,8 @@ Singleton {
             property real speed: 1
             property real roundness: 1
             property real opacity: 1
+            property real density: 1
+            property real textSize: 1
         }
     }
 
@@ -30,4 +32,8 @@ Singleton {
     readonly property real roundness: Math.max(0, Math.min(1.5, config.roundness))
     // Multiplies how opaque the panels, menus and bar pills are.
     readonly property real opacity: Math.max(0, config.opacity)
+    // Multiplies gaps, paddings and heights: less is tighter.
+    readonly property real density: Math.max(0.8, Math.min(1.2, config.density))
+    // Multiplies text and icons. Heights grow with it, so nothing is cut.
+    readonly property real textSize: Math.max(0.8, Math.min(1.3, config.textSize))
 }

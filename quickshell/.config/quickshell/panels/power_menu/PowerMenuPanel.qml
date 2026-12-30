@@ -10,7 +10,7 @@ PanelShell {
     name: "power"
     edge: "left"
 
-    cardDepth: 64
+    cardDepth: buttons.implicitWidth + 2 * Tokens.appearance.padding.small
     flareRadius: Math.min(33, Surfaces.edgeFlare)
     cornerRadius: Math.min(33, Surfaces.edgeFlare)
     cardLength: buttons.implicitHeight + panel.flareRadius * 2 + panel.cornerRadius

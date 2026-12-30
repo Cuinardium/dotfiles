@@ -15,7 +15,6 @@ Item {
     // False holds the scroll where it is (nothing is playing).
     property bool scrolling: true
     property real textPointSize: Tokens.appearance.fontSize.small
-    readonly property int gap: Tokens.appearance.spacing.large
     readonly property int maxWidth: 200
 
     readonly property bool shouldScroll: text1.width > maxWidth
@@ -79,7 +78,7 @@ Item {
                 Row {
                     id: scrollRow
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: marqueeRoot.gap
+                    spacing: Tokens.appearance.spacing.large
 
                     StyledText {
                         text: marqueeRoot.title
@@ -101,7 +100,7 @@ Item {
                 target: scrollRow
                 property: "x"
                 from: 0
-                to: -(marqueeRoot.singleTextWidth + marqueeRoot.gap)
+                to: -(marqueeRoot.singleTextWidth + Tokens.appearance.spacing.large)
                 duration: 13000
                 loops: Animation.Infinite
                 running: true

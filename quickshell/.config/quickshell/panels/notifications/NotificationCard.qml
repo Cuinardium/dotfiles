@@ -31,7 +31,7 @@ Item {
     }
 
     property real _heightFactor: 1.0
-    implicitHeight: (inner.implicitHeight + 24) * Math.max(0, _heightFactor)
+    implicitHeight: (inner.implicitHeight + 2 * Tokens.appearance.padding.large) * Math.max(0, _heightFactor)
     clip: collapseAnim.running
 
     property real swipeX: 0
@@ -60,9 +60,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: Tokens.appearance.rounding.normal
-        color: root.isCritical
-            ? Qt.alpha(Theme.error_container, 0.12)
-            : Qt.alpha(Theme.primary, 0.12)
+        color: root.isCritical ? Surfaces.cardError : Surfaces.card
     }
 
     // Under the content so buttons and links take their own clicks first.
@@ -79,9 +77,9 @@ Item {
             left: parent.left
             right: parent.right
             top: parent.top
-            margins: 12
+            margins: Tokens.appearance.padding.large
         }
-        spacing: 4
+        spacing: Tokens.appearance.spacing.extraSmall
 
         CardHeader {
             Layout.fillWidth: true
@@ -98,7 +96,7 @@ Item {
 
         CardActions {
             Layout.fillWidth: true
-            Layout.topMargin: 4
+            Layout.topMargin: Tokens.appearance.spacing.extraSmall
             notification: root.notification
             replyOpen: reply.open
             onReplyToggled: reply.open = !reply.open
@@ -114,11 +112,11 @@ Item {
         // Download-style progress from the `value` hint.
         Rectangle {
             Layout.fillWidth: true
-            Layout.topMargin: 4
+            Layout.topMargin: Tokens.appearance.spacing.extraSmall
             Layout.preferredHeight: 3
             visible: root.progress >= 0
             radius: Tokens.appearance.rounding.full
-            color: Qt.alpha(Theme.primary, 0.2)
+            color: Surfaces.track(Theme.primary)
 
             Rectangle {
                 anchors.left: parent.left

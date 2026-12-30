@@ -24,10 +24,13 @@ docs/plans/         plans for upcoming features
 | `speed` | 0.05 to 10 | 2 is twice as fast |
 | `roundness` | 0 to 1.5 | multiplies every corner; 0 is square |
 | `opacity` | 0 and up | multiplies how opaque panels, menus and bar pills are |
+| `density` | 0.8 to 1.2 | multiplies gaps, paddings and heights; less is tighter |
+| `textSize` | 0.8 to 1.3 | multiplies text and icons; heights grow with it |
 
 Components never pick numbers. They say what something is and `style/` decides:
 `Anim { type: Anim.Panel }` for motion (the types are listed in
-`style/motions/Anim.qml`), `Surfaces.menu.radius` for backgrounds, `Tokens` for
+`style/motions/Anim.qml`), `Surfaces` for backgrounds, tints and the corner of a
+thing inside another (`Surfaces.inner`), `Tokens.size` for heights, `Tokens` for
 the rest. `bun test style` fails when a fixed value is added outside `style/`.
 
 Build with what is in `components/` before drawing something new:

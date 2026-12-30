@@ -11,7 +11,7 @@ Item {
 
     required property string kind
     property color color: Theme.primary
-    property int size: 17
+    property real size: Tokens.size.glyph
 
     implicitWidth: root.size + 3
     implicitHeight: root.size + 3
@@ -36,6 +36,6 @@ Item {
         textFormat: Text.PlainText
         // Named explicitly, as in AgentGlyph: fallback can pick a "Mono" one.
         font.family: "Symbols Nerd Font"
-        font.pixelSize: root.size
+        font.pointSize: root.size * 0.75
     }
 }

@@ -7,10 +7,6 @@ Item {
     id: root
     anchors.fill: parent
 
-    // --- Material 3 Standard Opacities ---
-    readonly property real hoverOpacity: 0.08
-    readonly property real pressOpacity: 0.12
-
     // --- Theming & Tokens ---
     property color effectColor: Theme.outline
     property int radius: Tokens.appearance.rounding.normal
@@ -58,7 +54,7 @@ Item {
             anchors.fill: parent
             radius: root.radius
             color: root.effectColor
-            opacity: mouseArea.containsMouse && !mouseArea.pressed ? root.hoverOpacity : 0.0
+            opacity: mouseArea.containsMouse && !mouseArea.pressed ? Surfaces.hoverOpacity : 0.0
 
             Behavior on opacity {
                 Anim {
@@ -98,7 +94,7 @@ Item {
             ripple.y = mouse.y;
             ripple.width = 0;
             releaseAnim.stop();
-            ripple.opacity = root.pressOpacity;
+            ripple.opacity = Surfaces.pressOpacity;
             pressAnim.restart();
             root.pressed(mouse);
         }

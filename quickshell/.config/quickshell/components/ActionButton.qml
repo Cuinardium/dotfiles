@@ -26,8 +26,8 @@ Item {
 
     signal clicked
 
-    implicitHeight: root.compact ? 28 : 36
-    implicitWidth: (root.image !== "" ? 16 : row.implicitWidth) + 2 * (root.compact ? Tokens.appearance.padding.normal : Tokens.appearance.spacing.large)
+    implicitHeight: root.compact ? Tokens.size.controlSmall : Tokens.size.control
+    implicitWidth: (root.image !== "" ? Tokens.size.glyph : row.implicitWidth) + 2 * (root.compact ? Tokens.appearance.padding.normal : Tokens.appearance.spacing.large)
     opacity: root.enabled ? 1 : Surfaces.disabledOpacity
 
     Accessible.role: Accessible.Button
@@ -36,12 +36,12 @@ Item {
     StyledRect {
         anchors.fill: parent
         radius: Tokens.appearance.rounding.full
-        color: !root.tonal ? Theme.primary : root.active ? Surfaces.tonalActive : Surfaces.tonal
+        color: !root.tonal ? Theme.primary : root.active ? Surfaces.active : Surfaces.tonal
     }
 
     IconImage {
         anchors.centerIn: parent
-        implicitSize: 16
+        implicitSize: Tokens.size.glyph
         visible: root.image !== ""
         source: root.image
     }
@@ -50,7 +50,7 @@ Item {
         id: row
         anchors.centerIn: parent
         visible: root.image === ""
-        spacing: root.compact ? 4 : 6
+        spacing: root.compact ? Tokens.appearance.spacing.extraSmall : Tokens.appearance.spacing.snug
 
         MaterialIcon {
             id: glyph

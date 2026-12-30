@@ -181,7 +181,9 @@ PopupWindow {
     visible: root.wanted || motionAnim.running || fadeAnim.running
     color: "transparent"
     implicitWidth: Math.max(180, metrics.advanceWidth + Tokens.appearance.padding.normal * 2
-        + Tokens.appearance.padding.small * 2 + 8 + (root.hasLeading ? 24 : 0) + (root.hasSubmenus ? 24 : 0))
+        + Tokens.appearance.padding.small * 2 + Tokens.appearance.spacing.smaller
+        + (root.hasLeading ? Tokens.size.glyph + Tokens.appearance.spacing.smaller : 0)
+        + (root.hasSubmenus ? Tokens.size.glyph + Tokens.appearance.spacing.smaller : 0))
     implicitHeight: card.implicitHeight
 
     onWantedChanged: {
@@ -291,7 +293,7 @@ PopupWindow {
 
             anchors.centerIn: parent
             width: card.width - Tokens.appearance.padding.small * 2
-            spacing: 2
+            spacing: Tokens.appearance.spacing.tiny
 
             Repeater {
                 model: root.displayRows
@@ -305,14 +307,14 @@ PopupWindow {
                     readonly property bool hasSubmenu: !!row.modelData.submenu
 
                     width: column.width
-                    height: row.isSeparator ? 9 : item.implicitHeight
+                    height: row.isSeparator ? Tokens.appearance.padding.medium : item.implicitHeight
 
                     Rectangle {
                         visible: row.isSeparator
                         anchors.centerIn: parent
                         width: parent.width
                         height: visible ? 1 : 0
-                        color: Qt.alpha(Theme.outline, 0.25)
+                        color: Surfaces.divider
                     }
 
                     PopupMenuItem {

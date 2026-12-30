@@ -31,30 +31,38 @@ Singleton {
         readonly property int full: StyleConfig.roundness > 0 ? 1000 : 0
     }
 
+    // Between things.
     component SpacingTokens: QtObject {
-        readonly property int smaller: 8
-        readonly property int small: 12
-        readonly property int normal: 16
-        readonly property int large: 20
-        readonly property int larger: 24
+        readonly property int tiny: root._gap(2)
+        readonly property int extraSmall: root._gap(4)
+        readonly property int snug: root._gap(6)
+        readonly property int smaller: root._gap(8)
+        readonly property int small: root._gap(12)
+        readonly property int normal: root._gap(16)
+        readonly property int large: root._gap(20)
+        readonly property int larger: root._gap(24)
     }
 
+    // Between a thing and its own edge.
     component PaddingTokens: QtObject {
-        readonly property int smaller: 5
-        readonly property int small: 7
-        readonly property int medium: 9
-        readonly property int normal: 10
-        readonly property int large: 12
-        readonly property int larger: 15
+        readonly property int smaller: root._gap(5)
+        readonly property int small: root._gap(7)
+        readonly property int medium: root._gap(9)
+        readonly property int normal: root._gap(10)
+        readonly property int large: root._gap(12)
+        readonly property int larger: root._gap(15)
     }
 
     component FontSizeTokens: QtObject {
-        readonly property int smaller: 11
-        readonly property int small: 12
-        readonly property int normal: 13
-        readonly property int large: 15
-        readonly property int larger: 18
-        readonly property int extraLarge: 28
+        readonly property real tiny: root._text(9)
+        readonly property real smaller: root._text(11)
+        readonly property real small: root._text(12)
+        readonly property real normal: root._text(13)
+        readonly property real large: root._text(15)
+        readonly property real larger: root._text(18)
+        readonly property real heading: root._text(24)
+        readonly property real extraLarge: root._text(28)
+        readonly property real display: root._text(34)
     }
 
     component FontFamilyTokens: QtObject {
@@ -96,8 +104,15 @@ Singleton {
         property AnimDurationTokens animDurations: AnimDurationTokens {}
     }
 
-    // The row of controls under a picker.
-    readonly property int footerHeight: 40
+    readonly property Sizes size: Sizes {}
+
+    function _gap(base: int): int {
+        return Math.round(base * StyleConfig.density);
+    }
+
+    function _text(base: int): real {
+        return Math.round(base * StyleConfig.textSize * 2) / 2;
+    }
 
     readonly property AppearanceGroup appearance: AppearanceGroup {}
 }

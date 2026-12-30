@@ -24,12 +24,12 @@ StyledRect {
     property bool menuOpen: false
 
     Layout.alignment: Qt.AlignVCenter
-    implicitHeight: 32
+    implicitHeight: Tokens.size.barPill
     implicitWidth: row.implicitWidth
     clip: true
     // The whole pill lights up while the workspace is open, like the robot
     // alone used to.
-    color: Agents.workspaceOpen ? Qt.alpha(Theme.primary, 0.24) : Surfaces.pill.color
+    color: Agents.workspaceOpen ? Surfaces.active : Surfaces.pill.color
 
     Behavior on implicitWidth {
         Anim { type: Anim.Resize }
@@ -41,16 +41,16 @@ StyledRect {
         anchors.verticalCenter: parent.verticalCenter
         // With glyphs every icon sits in a 24px slot; the padding keeps the
         // ends as far from the pill's edge as the icons are from each other.
-        leftPadding: root.shown.length > 0 ? 3 : 0
-        rightPadding: root.shown.length > 0 ? 4 : 0
+        leftPadding: root.shown.length > 0 ? Tokens.appearance.spacing.tiny : 0
+        rightPadding: root.shown.length > 0 ? Tokens.appearance.spacing.extraSmall : 0
 
         // The robot: unchanged look and behaviour, always there as the entry
         // point (toggle / launch), even with no agent running.
         Item {
             // A 32px circle alone; next to glyphs it takes the same 24px slot
             // they do, so all the gaps between icons match.
-            implicitWidth: root.shown.length > 0 ? 24 : 32
-            implicitHeight: 32
+            implicitWidth: root.shown.length > 0 ? Tokens.size.controlTiny : Tokens.size.barPill
+            implicitHeight: Tokens.size.barPill
 
             Behavior on implicitWidth {
                 Anim { type: Anim.Resize }

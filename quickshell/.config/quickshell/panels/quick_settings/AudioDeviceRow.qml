@@ -27,11 +27,11 @@ ColumnLayout {
 
     Item {
         Layout.fillWidth: true
-        Layout.preferredHeight: 36
+        Layout.preferredHeight: Tokens.size.row
 
         StateLayer {
             anchors.fill: parent
-            radius: Tokens.appearance.rounding.small
+            radius: Surfaces.inner(Surfaces.inner(Surfaces.panel.radius, Tokens.appearance.padding.normal), Tokens.appearance.spacing.tiny)
             effectColor: Theme.primary
             enabled: root.devices.length > 1
             uiName: qsTr("%1 devices").arg(root.label)
@@ -40,7 +40,7 @@ ColumnLayout {
 
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 4
+            anchors.leftMargin: Tokens.appearance.spacing.extraSmall
             anchors.rightMargin: Tokens.appearance.padding.small
             spacing: Tokens.appearance.spacing.smaller
 
@@ -90,11 +90,11 @@ ColumnLayout {
                 readonly property bool isCurrent: device.modelData === root.current
 
                 width: list.width
-                height: 30
+                height: Tokens.size.menuRow
 
                 StateLayer {
                     anchors.fill: parent
-                    radius: Tokens.appearance.rounding.small
+                    radius: Surfaces.inner(Surfaces.inner(Surfaces.panel.radius, Tokens.appearance.padding.normal), Tokens.appearance.spacing.tiny)
                     effectColor: Theme.primary
                     uiName: Audio.deviceName(device.modelData)
                     onClicked: {
@@ -105,12 +105,12 @@ ColumnLayout {
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 4
+                    anchors.leftMargin: Tokens.appearance.spacing.extraSmall
                     anchors.rightMargin: Tokens.appearance.padding.small
                     spacing: Tokens.appearance.spacing.smaller
 
                     MaterialIcon {
-                        Layout.preferredWidth: 28
+                        Layout.preferredWidth: Tokens.size.controlSmall
                         horizontalAlignment: Text.AlignHCenter
                         text: device.isCurrent ? "check_circle" : "radio_button_unchecked"
                         fill: device.isCurrent ? 1 : 0

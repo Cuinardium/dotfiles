@@ -13,9 +13,9 @@ StyledRect {
     readonly property bool panelOpen: ShellState.openPanel === "quick"
 
     implicitWidth: layout.implicitWidth + Tokens.appearance.padding.small * 2
-    implicitHeight: layout.implicitHeight + Tokens.appearance.padding.small
+    implicitHeight: Tokens.size.barPill
     Layout.alignment: Qt.AlignVCenter
-    color: root.panelOpen ? Qt.alpha(Theme.primary, 0.24) : Surfaces.pill.color
+    color: root.panelOpen ? Surfaces.active : Surfaces.pill.color
 
     Accessible.role: Accessible.Button
     Accessible.name: qsTr("Quick settings")

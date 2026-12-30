@@ -13,7 +13,7 @@ Item {
     property alias iconColor: glyph.color
     property alias iconItem: glyph
     property alias iconSize: glyph.font.pointSize
-    property real size: 28
+    property real size: Tokens.size.controlSmall
     property bool tonal: false
     property bool active: false
     property color backdrop: root.active ? Theme.primary : root.tonal ? Surfaces.tonal : "transparent"

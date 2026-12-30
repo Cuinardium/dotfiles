@@ -11,8 +11,8 @@ Item {
 
     required property HyprlandMonitor monitor
 
-    implicitWidth: row.implicitWidth + 16
-    implicitHeight: row.implicitHeight + 8
+    implicitWidth: row.implicitWidth + 2 * Tokens.appearance.padding.small
+    implicitHeight: Tokens.size.barPill
 
     // --- Estado puro: datos escalares, sin referencias a Items hijos ---
     // Esto elimina el acoplamiento que causaba el Binding { target: workspacesRoot }

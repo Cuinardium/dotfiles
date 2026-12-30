@@ -18,7 +18,7 @@ RowLayout {
     signal back()
     signal toggled()
 
-    spacing: 4
+    spacing: Tokens.appearance.spacing.extraSmall
 
     IconButton {
         icon: "arrow_back"
@@ -46,7 +46,7 @@ RowLayout {
     StyledSwitch {
         Layout.preferredWidth: 40
         Layout.preferredHeight: 24
-        Layout.rightMargin: 2
+        Layout.rightMargin: Tokens.appearance.spacing.tiny
         uiName: qsTr("Toggle %1").arg(root.title)
         checked: root.checked
         enabled: root.switchEnabled

@@ -15,8 +15,8 @@ Item {
     signal toggled()
 
     implicitWidth: 52
-    implicitHeight: 32
-    opacity: root.enabled ? 1 : 0.38
+    implicitHeight: Tokens.size.chip
+    opacity: root.enabled ? 1 : Surfaces.disabledOpacity
 
     Accessible.role: Accessible.CheckBox
     Accessible.checkable: true
@@ -27,7 +27,7 @@ Item {
 
         anchors.fill: parent
         radius: Tokens.appearance.rounding.full
-        color: root.checked ? Theme.primary : Qt.alpha(Theme.on_surface, 0.08)
+        color: root.checked ? Theme.primary : Surfaces.neutral
         border.width: root.checked ? 0 : 2
         border.color: Theme.outline
 

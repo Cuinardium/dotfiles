@@ -17,7 +17,7 @@ ClippingRectangle {
     property bool running: false
     property color fillColor: Theme.primary
     property color sweepColor: Theme.primary
-    property color trackColor: Qt.alpha(Theme.primary, 0.18)
+    property color trackColor: Surfaces.track(Theme.primary)
 
     radius: height / 2
     color: bar.trackColor

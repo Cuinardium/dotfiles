@@ -21,7 +21,7 @@ Item {
     // The model keeps the first object it saw per address; read the live one.
     readonly property var agent: Agents.agents.find(a => a.address === root.modelData.address) ?? root.modelData
     readonly property string agentState: root.agent.state
-    readonly property int slot: 24
+    readonly property int slot: Tokens.size.controlTiny
 
     readonly property color stateColor: {
         switch (root.agentState) {
@@ -43,7 +43,7 @@ Item {
     property bool entered: false
     Component.onCompleted: entered = true
 
-    implicitHeight: 32
+    implicitHeight: Tokens.size.barPill
     implicitWidth: root.entered ? root.slot : 0
 
     Behavior on implicitWidth {
@@ -100,7 +100,7 @@ Item {
         // Named explicitly: left to fallback, Qt can pick a "Nerd Font Mono"
         // variant, which squeezes icons into one text cell.
         font.family: "Symbols Nerd Font"
-        font.pixelSize: 17
+        font.pointSize: Tokens.appearance.fontSize.normal
         scale: root.entered ? 1 : 0.5
 
         Behavior on scale {

@@ -21,7 +21,7 @@ Rectangle {
         input.forceActiveFocus();
     }
 
-    implicitHeight: 232
+    implicitHeight: Tokens.size.textBox
     radius: Tokens.appearance.rounding.large
     color: Surfaces.tonal
 
@@ -35,7 +35,7 @@ Rectangle {
             spacing: Tokens.appearance.spacing.smaller
 
             IconButton {
-                size: 36
+                size: Tokens.size.control
                 icon: "arrow_back"
                 label: qsTr("Back to projects")
                 onClicked: Launcher.leaveMode()

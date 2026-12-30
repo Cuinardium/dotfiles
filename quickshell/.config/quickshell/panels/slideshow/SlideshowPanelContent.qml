@@ -167,14 +167,12 @@ Item {
     // --- sizes ----------------------------------------------------------------
 
     readonly property real gap: Tokens.appearance.spacing.smaller
-    readonly property int cardHeight: 72
     readonly property int maxCards: 3
     readonly property int shownCards: Math.min(root.cardKeys.length, root.maxCards)
-    readonly property real cardsHeight: root.shownCards * root.cardHeight + Math.max(0, root.shownCards - 1) * cardList.spacing
-    readonly property real cardsMaxHeight: root.maxCards * root.cardHeight + (root.maxCards - 1) * cardList.spacing
+    readonly property real cardsHeight: root.shownCards * Tokens.size.card + Math.max(0, root.shownCards - 1) * cardList.spacing
+    readonly property real cardsMaxHeight: root.maxCards * Tokens.size.card + (root.maxCards - 1) * cardList.spacing
     readonly property real cardsChrome: openHeader.implicitHeight + root.gap + Tokens.appearance.spacing.normal
-    readonly property int footerHeight: Tokens.footerHeight
-    readonly property real feedsHeight: feedStrip.stripHeight + status.implicitHeight + root.footerHeight + hint.implicitHeight + 2 * root.gap + Tokens.appearance.spacing.small
+    readonly property real feedsHeight: feedStrip.stripHeight + status.implicitHeight + Tokens.size.footer + hint.implicitHeight + 2 * root.gap + Tokens.appearance.spacing.small
 
     readonly property real wantedHeight: (root.cardKeys.length > 0 ? root.cardsChrome + root.cardsHeight : 0) + root.feedsHeight
     readonly property real maxHeight: root.cardsChrome + root.cardsMaxHeight + root.feedsHeight
@@ -204,7 +202,7 @@ Item {
             Layout.preferredHeight: root.cardsHeight
             clip: true
             Layout.bottomMargin: Tokens.appearance.spacing.normal
-            spacing: 6
+            spacing: Tokens.appearance.spacing.snug
             interactive: root.cardKeys.length > root.maxCards
             boundsBehavior: Flickable.StopAtBounds
             model: root.cardKeys
@@ -229,7 +227,7 @@ Item {
                 id: sessionCard
                 required property int index
                 width: cardList.width
-                height: root.cardHeight
+                height: Tokens.size.card
                 selected: root.area === "cards" && sessionCard.index === root.cardIndex
                 onAction: name => Slideshow.control(sessionCard.modelData, name)
                 onClicked: {
@@ -250,27 +248,25 @@ Item {
             id: feedStrip
 
             // Room for the selection ring inside the clip.
-            readonly property int edge: 6
             readonly property int perView: 6
-            readonly property int cardGap: 10
             // A few feeds fill the width; past `perView` they scroll, with the
             // next one peeking in.
             readonly property int shown: Math.max(4, Math.min(root.feedNames.length, feedStrip.perView))
-            readonly property real cardWidth: Math.floor((feedStrip.width - 2 * feedStrip.edge - (feedStrip.shown - 1) * feedStrip.cardGap) / (root.feedNames.length > feedStrip.perView ? feedStrip.perView + 0.4 : feedStrip.shown))
-            readonly property real step: feedStrip.cardWidth + feedStrip.cardGap
+            readonly property real cardWidth: Math.floor((feedStrip.width - 2 * Tokens.appearance.spacing.snug - (feedStrip.shown - 1) * Tokens.appearance.spacing.smaller) / (root.feedNames.length > feedStrip.perView ? feedStrip.perView + 0.4 : feedStrip.shown))
+            readonly property real step: feedStrip.cardWidth + Tokens.appearance.spacing.smaller
             readonly property int index: root.feedNames.indexOf(root.feedName)
             readonly property int coverHeight: 176
-            readonly property real stripHeight: feedStrip.coverHeight + 2 * feedStrip.edge
+            readonly property real stripHeight: feedStrip.coverHeight + 2 * Tokens.appearance.spacing.snug
 
             Layout.fillWidth: true
             Layout.preferredHeight: feedStrip.stripHeight
-            contentWidth: feedRow.width + 2 * feedStrip.edge
+            contentWidth: feedRow.width + 2 * Tokens.appearance.spacing.snug
             contentHeight: height
             boundsBehavior: Flickable.StopAtBounds
             interactive: false
             clip: true
             // Dimmed while the keys drive the open slideshows.
-            opacity: root.area === "feeds" ? 1 : 0.55
+            opacity: root.area === "feeds" ? 1 : Surfaces.dimOpacity
 
             Behavior on opacity {
                 Anim {
@@ -286,7 +282,7 @@ Item {
                     return;
                 const peek = feedStrip.cardWidth * 0.4;
                 const left = feedStrip.index * feedStrip.step;
-                const right = left + feedStrip.cardWidth + 2 * feedStrip.edge;
+                const right = left + feedStrip.cardWidth + 2 * Tokens.appearance.spacing.snug;
                 stripScroll.show(left - peek, right + peek, 0, feedStrip.maxX, animate && root.animate);
             }
 
@@ -301,9 +297,9 @@ Item {
 
             Row {
                 id: feedRow
-                x: feedStrip.edge
-                y: feedStrip.edge
-                spacing: feedStrip.cardGap
+                x: Tokens.appearance.spacing.snug
+                y: Tokens.appearance.spacing.snug
+                spacing: Tokens.appearance.spacing.smaller
 
                 Repeater {
                     id: feedCards
@@ -332,8 +328,8 @@ Item {
 
             // In a layer of its own: a mark shares its target's coordinates.
             Item {
-                x: feedStrip.edge
-                y: feedStrip.edge
+                x: Tokens.appearance.spacing.snug
+                y: Tokens.appearance.spacing.snug
 
                 SelectionMark {
                     target: feedStrip.index >= 0 && feedStrip.index < feedCards.count ? feedCards.itemAt(feedStrip.index) : null
@@ -361,7 +357,7 @@ Item {
             id: status
             Layout.fillWidth: true
             Layout.topMargin: root.gap
-            Layout.leftMargin: feedStrip.edge
+            Layout.leftMargin: Tokens.appearance.spacing.snug
             elide: Text.ElideRight
             color: Slideshow.error ? Theme.error : Theme.on_surface_variant
             font.pointSize: Tokens.appearance.fontSize.smaller
@@ -389,8 +385,8 @@ Item {
             id: footer
             Layout.fillWidth: true
             Layout.fillHeight: false
-            Layout.preferredHeight: root.footerHeight
-            Layout.maximumHeight: root.footerHeight
+            Layout.preferredHeight: Tokens.size.footer
+            Layout.maximumHeight: Tokens.size.footer
             Layout.topMargin: root.gap
             spacing: Tokens.appearance.spacing.smaller
             enabled: root.selectedFeed !== null
@@ -406,7 +402,7 @@ Item {
 
             Rectangle {
                 Layout.fillHeight: true
-                Layout.preferredWidth: intervalRow.implicitWidth + 2 * 6
+                Layout.preferredWidth: intervalRow.implicitWidth + 2 * Tokens.appearance.padding.small
                 radius: Tokens.appearance.rounding.full
                 color: Surfaces.tonal
 
@@ -423,7 +419,7 @@ Item {
                     }
                     StyledText {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 40
+                        width: Tokens.size.footer
                         horizontalAlignment: Text.AlignHCenter
                         text: root.interval + "s"
                         font.weight: Font.DemiBold
@@ -441,7 +437,7 @@ Item {
             // Window keeps the slot's (or tile's) aspect; the image is cropped
             // to fill it instead of letterboxed.
             IconButton {
-                size: root.footerHeight
+                size: Tokens.size.footer
                 tonal: true
                 active: root.crop
                 icon: "crop"

@@ -14,7 +14,7 @@ ClippingRectangle {
     readonly property string image: root.entry?.image ?? ""
 
     radius: Tokens.appearance.rounding.normal
-    color: Qt.alpha(Theme.primary, 0.08)
+    color: Surfaces.card
 
     Image {
         id: picture
@@ -38,7 +38,7 @@ ClippingRectangle {
 
     StyledText {
         anchors.fill: parent
-        anchors.margins: Tokens.appearance.spacing.normal
+        anchors.margins: Tokens.appearance.padding.larger
         visible: root.image === "" && root.entry !== null
         text: root.entry?.text ?? ""
         wrapMode: Text.WrapAtWordBoundaryOrAnywhere

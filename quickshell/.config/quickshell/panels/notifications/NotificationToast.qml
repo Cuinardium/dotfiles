@@ -20,9 +20,9 @@ PanelWindow {
 
     readonly property bool shouldShow: Toasts.toasts.length > 0 && !ShellState.isOpen("notifications")
 
-    property int cardWidth: 320
-    property int cardMargin: 48
-    property int rightMargin: 24
+    property int cardWidth: Tokens.size.sidePanel
+    property int cardMargin: Tokens.size.bar + Tokens.appearance.spacing.smaller
+    property int rightMargin: Tokens.appearance.spacing.larger
 
     implicitWidth: cardWidth
     implicitHeight: Math.round(screen.height * 0.8)

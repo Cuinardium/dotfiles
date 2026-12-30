@@ -13,16 +13,18 @@ Rectangle {
 
     signal clicked
 
-    implicitHeight: 128
+    implicitHeight: lines.implicitHeight + 2 * Tokens.appearance.spacing.larger
     radius: Tokens.appearance.rounding.normal
-    color: Qt.alpha(Theme.primary, 0.08)
+    color: Surfaces.card
 
     Column {
+        id: lines
+
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        anchors.margins: Tokens.appearance.spacing.large
-        spacing: 2
+        anchors.margins: Tokens.appearance.padding.larger
+        spacing: Tokens.appearance.spacing.tiny
 
         StyledText {
             width: parent.width
@@ -36,13 +38,13 @@ Rectangle {
             width: parent.width
             horizontalAlignment: Text.AlignRight
             text: root.ok ? "= " + root.row.title : Launcher.query.trim() === "" ? "0" : root.row?.title ?? ""
-            color: root.ok ? Theme.primary : Qt.alpha(Theme.on_surface_variant, 0.6)
-            font.pointSize: root.ok || Launcher.query.trim() === "" ? 34 : Tokens.appearance.fontSize.larger
+            color: root.ok ? Theme.primary : Qt.alpha(Theme.on_surface_variant, Surfaces.dimOpacity)
+            font.pointSize: root.ok || Launcher.query.trim() === "" ? Tokens.appearance.fontSize.display : Tokens.appearance.fontSize.larger
             font.weight: Font.DemiBold
             fontSizeMode: Text.HorizontalFit
             minimumPointSize: Tokens.appearance.fontSize.normal
             // Fixed: an error in smaller type must not move the expression.
-            height: 52
+            height: Math.round(Tokens.appearance.fontSize.display * 1.55)
             verticalAlignment: Text.AlignVCenter
         }
     }

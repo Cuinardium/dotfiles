@@ -32,7 +32,7 @@ Item {
 
     signal activated()
 
-    implicitHeight: 30
+    implicitHeight: Tokens.size.menuRow
     implicitWidth: row.implicitWidth + Tokens.appearance.padding.normal * 2
 
     Accessible.role: Accessible.MenuItem
@@ -42,9 +42,9 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: Tokens.appearance.rounding.small
-        color: Theme.primary
-        opacity: root.highlighted ? 0.12 : 0
+        radius: Surfaces.inner(Surfaces.menu.radius, Tokens.appearance.padding.small)
+        color: Surfaces.tonal
+        opacity: root.highlighted ? 1 : 0
 
         Behavior on opacity {
             Anim { type: Anim.Hover }
@@ -62,8 +62,8 @@ Item {
         Item {
             anchors.verticalCenter: parent.verticalCenter
             visible: root.hasLeading || root.reserveLeading
-            width: 16
-            height: 16
+            width: Tokens.size.glyph
+            height: Tokens.size.glyph
 
             MaterialIcon {
                 anchors.centerIn: parent
@@ -83,7 +83,7 @@ Item {
             IconImage {
                 anchors.centerIn: parent
                 visible: root.checkType === "" && root.image.length > 0
-                implicitSize: 16
+                implicitSize: Tokens.size.glyph
                 source: root.image
                 mipmap: true
             }
@@ -111,7 +111,7 @@ Item {
         id: layer
 
         anchors.fill: parent
-        radius: Tokens.appearance.rounding.small
+        radius: Surfaces.inner(Surfaces.menu.radius, Tokens.appearance.padding.small)
         effectColor: root.destructive ? Theme.error : Theme.primary
         enabled: root.available
         onClicked: root.activated()

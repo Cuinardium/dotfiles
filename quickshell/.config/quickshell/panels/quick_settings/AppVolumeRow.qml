@@ -20,12 +20,12 @@ RowLayout {
     spacing: Tokens.appearance.spacing.smaller
 
     Item {
-        Layout.preferredWidth: 28
-        Layout.preferredHeight: 28
+        Layout.preferredWidth: Tokens.size.controlSmall
+        Layout.preferredHeight: Tokens.size.controlSmall
 
         IconImage {
             anchors.centerIn: parent
-            implicitSize: 18
+            implicitSize: Tokens.size.glyph
             visible: root.iconPath.length > 0
             source: root.iconPath
             mipmap: true
@@ -41,7 +41,7 @@ RowLayout {
     }
 
     StyledText {
-        Layout.preferredWidth: 72
+        Layout.preferredWidth: Math.round(6 * font.pointSize)
         text: Audio.programName(root.node)
         font.pointSize: Tokens.appearance.fontSize.small
         elide: Text.ElideRight

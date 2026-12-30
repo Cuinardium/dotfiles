@@ -14,15 +14,14 @@ GridView {
 
     // Takes the model only while it is the view in use.
     property bool active: false
-    readonly property int columns: Math.max(4, Math.round(grid.width / 124))
+    readonly property int columns: Math.max(4, Math.round(grid.width / (1.2 * grid.cellHeight)))
     readonly property int rows: 3
-    readonly property int cellMargin: 3
     readonly property real wantedHeight: grid.rows * grid.cellHeight
 
     signal activated(int index)
 
     cellWidth: Math.floor(grid.width / grid.columns)
-    cellHeight: 104
+    cellHeight: Tokens.size.tile
     clip: true
     boundsBehavior: Flickable.StopAtBounds
     keyNavigationEnabled: false
@@ -66,8 +65,8 @@ GridView {
     highlightFollowsCurrentItem: false
     highlight: SelectionMark {
         target: grid.currentItem
-        outset: -grid.cellMargin
-        targetRadius: Tokens.appearance.rounding.normal + grid.cellMargin
+        outset: -Tokens.appearance.spacing.tiny
+        targetRadius: Tokens.appearance.rounding.normal + Tokens.appearance.spacing.tiny
     }
 
     delegate: Item {
@@ -85,7 +84,7 @@ GridView {
         Accessible.name: cell.title
 
         StateLayer {
-            anchors.margins: grid.cellMargin
+            anchors.margins: Tokens.appearance.spacing.tiny
             radius: Tokens.appearance.rounding.normal
             effectColor: Theme.primary
             acceptsWheel: false
@@ -95,13 +94,13 @@ GridView {
 
         Column {
             anchors.centerIn: parent
-            width: parent.width - 20
-            spacing: 8
+            width: parent.width - 2 * Tokens.appearance.padding.normal
+            spacing: Tokens.appearance.spacing.smaller
 
             Item {
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: 44
-                height: 44
+                width: Tokens.size.controlLarge
+                height: Tokens.size.controlLarge
                 scale: cell.selected ? 1.1 : 1
 
                 Behavior on scale {

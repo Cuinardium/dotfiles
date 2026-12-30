@@ -34,11 +34,11 @@ Item {
             Row {
                 id: hint
                 required property var modelData
-                spacing: 5
+                spacing: Tokens.appearance.spacing.extraSmall
 
                 Row {
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 2
+                    spacing: Tokens.appearance.spacing.tiny
 
                     Repeater {
                         model: hint.modelData.keys
@@ -46,19 +46,19 @@ Item {
                         Rectangle {
                             id: cap
                             required property string modelData
-                            width: Math.max(height, capText.implicitWidth + 10)
-                            height: 20
+                            width: Math.max(height, capText.implicitWidth + 2 * Tokens.appearance.padding.smaller)
+                            height: Tokens.size.badge
                             radius: Tokens.appearance.rounding.extraSmall
-                            color: Qt.alpha(Theme.on_surface, 0.08)
+                            color: Surfaces.neutral
                             border.width: 1
-                            border.color: Qt.alpha(Theme.on_surface, 0.12)
+                            border.color: Surfaces.divider
 
                             StyledText {
                                 id: capText
                                 anchors.centerIn: parent
                                 text: cap.modelData
                                 color: Theme.on_surface
-                                font.pointSize: 9
+                                font.pointSize: Tokens.appearance.fontSize.tiny
                                 font.weight: Font.Medium
                             }
                         }

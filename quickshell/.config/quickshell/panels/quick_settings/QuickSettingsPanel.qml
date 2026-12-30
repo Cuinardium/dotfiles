@@ -30,7 +30,6 @@ PanelWindow {
     readonly property bool open: ShellState.openPanel === panel.name
 
     readonly property int padding: Tokens.appearance.padding.normal
-    readonly property int totalWidth: 320
     readonly property int maxHeight: Math.round(screen.height * 0.7)
     // How far the card travels while dropping in.
     readonly property int dropDistance: 16
@@ -69,7 +68,7 @@ PanelWindow {
     // unmap clears whatever panel's grab is up by then (closing it).
     readonly property bool isVisibleOrAnimating: panel.open || shownAnim.running
 
-    implicitWidth: panel.totalWidth
+    implicitWidth: Tokens.size.sidePanel
     implicitHeight: panel.maxHeight + panel.headroom
     focusable: true
     visible: panel.isVisibleOrAnimating
@@ -185,7 +184,7 @@ PanelWindow {
         SurfaceRect {
             id: card
 
-            width: panel.totalWidth
+            width: Tokens.size.sidePanel
             height: panel.bodyHeight + panel.padding * 2
             y: panel.headroom - (1 - panel.shown) * panel.dropDistance
             opacity: Math.max(0, Math.min(1, panel.shown))

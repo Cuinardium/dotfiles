@@ -10,7 +10,7 @@ Item {
     required property real progress
     required property string iconName
     property bool clickable: false
-    property int iconPointSize: 10
+    property real iconPointSize: Tokens.appearance.fontSize.smaller
     property int verticalOffset: 0
     property color color: Theme.primary
     // See StateLayer.uiName.
@@ -35,7 +35,7 @@ Item {
         // 1. The Empty Background Track (Replaces the Rectangle)
         ShapePath {
             fillColor: "transparent"
-            strokeColor: Qt.alpha(root.color, 0.15)
+            strokeColor: Surfaces.track(root.color)
             strokeWidth: 2
             capStyle: ShapePath.RoundCap
 

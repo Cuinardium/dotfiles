@@ -21,12 +21,10 @@ Item {
 
     readonly property int collapsedColumns: 6
     readonly property int expandedColumns: 3
-    readonly property int tileSize: 36
-    readonly property int labelHeight: 16
 
     readonly property int columns: root.expanded ? root.expandedColumns : root.collapsedColumns
     readonly property real cellWidth: root.width / root.columns
-    readonly property real cellHeight: root.expanded ? root.tileSize + root.labelHeight + 6 : root.tileSize
+    readonly property real cellHeight: root.expanded ? Tokens.size.control + Tokens.size.glyph + Tokens.appearance.spacing.snug : Tokens.size.control
     readonly property int rowCount: Math.ceil(root.items.length / root.columns)
 
     // Left click activated an item (usually: its window was raised).
@@ -35,7 +33,7 @@ Item {
     // expanded tile's label stays visible).
     signal menuRequested(Item tile, var item)
 
-    implicitHeight: root.expanded ? root.rowCount * root.cellHeight : (root.items.length > 0 ? root.tileSize : 0)
+    implicitHeight: root.expanded ? root.rowCount * root.cellHeight : (root.items.length > 0 ? Tokens.size.control : 0)
     clip: true
 
     // Growing or shrinking on its own.
@@ -82,19 +80,19 @@ Item {
                     id: tile
 
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: root.tileSize
-                    height: root.tileSize
-                    opacity: cell.passive ? 0.6 : 1
+                    width: Tokens.size.control
+                    height: Tokens.size.control
+                    opacity: cell.passive ? Surfaces.dimOpacity : 1
 
                     Rectangle {
                         anchors.fill: parent
                         radius: Tokens.appearance.rounding.full
-                        color: Qt.alpha(Theme.primary, 0.12)
+                        color: Surfaces.tonal
                     }
 
                     IconImage {
                         anchors.centerIn: parent
-                        implicitSize: 20
+                        implicitSize: Tokens.size.controlTiny - Tokens.appearance.spacing.extraSmall
                         source: cell.modelData.icon
                         mipmap: true
                     }
@@ -104,10 +102,10 @@ Item {
 
                         anchors.top: parent.top
                         anchors.right: parent.right
-                        anchors.margins: 2
+                        anchors.margins: Tokens.appearance.spacing.tiny
                         width: 8
                         height: 8
-                        radius: 4
+                        radius: height / 2
                         visible: cell.attention
                         color: Theme.tertiary
 
@@ -148,15 +146,15 @@ Item {
 
                 StyledText {
                     anchors.top: tile.bottom
-                    anchors.topMargin: 2
+                    anchors.topMargin: Tokens.appearance.spacing.tiny
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: root.cellWidth - 4
+                    width: root.cellWidth - 2 * Tokens.appearance.spacing.tiny
                     horizontalAlignment: Text.AlignHCenter
                     text: cell.label
                     color: Theme.on_surface_variant
                     font.pointSize: Tokens.appearance.fontSize.smaller
                     elide: Text.ElideRight
-                    opacity: root.expanded ? (cell.passive ? 0.6 : 1) : 0
+                    opacity: root.expanded ? (cell.passive ? Surfaces.dimOpacity : 1) : 0
 
                     Behavior on opacity {
                         Anim { type: Anim.Fade }

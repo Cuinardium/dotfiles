@@ -22,7 +22,7 @@ StyledRect {
 
     // ── Source strip config ───────────────────────────────────────────────
     readonly property int maxSources: 6
-    readonly property real maxDotsStripWidth: maxSources * 12 + (maxSources - 1) * 4  // 92px
+    readonly property real maxDotsStripWidth: maxSources * 12 + (maxSources - 1) * Tokens.appearance.spacing.extraSmall  // 92px
 
     // ── Audio ─────────────────────────────────────────────────────────────
     property real animatedVolume: Audio.volume
@@ -31,7 +31,7 @@ StyledRect {
     }
 
     implicitWidth: layout.implicitWidth + Tokens.appearance.padding.small * 2
-    implicitHeight: layout.implicitHeight + Tokens.appearance.padding.small
+    implicitHeight: Tokens.size.barPill
     Layout.alignment: Qt.AlignVCenter
 
     Connections {
@@ -66,10 +66,10 @@ StyledRect {
             uiName: "Volume"
             clickable: true
             progress: root.animatedVolume
-            iconPointSize: 12
+            iconPointSize: Tokens.appearance.fontSize.small
             Layout.alignment: Qt.AlignVCenter
-            Layout.preferredWidth: 24
-            Layout.preferredHeight: 24
+            Layout.preferredWidth: Tokens.size.controlTiny
+            Layout.preferredHeight: Tokens.size.controlTiny
 
             readonly property bool hasVolume: root.animatedVolume > 0
             readonly property bool isLowVolume: root.animatedVolume <= 0.4
@@ -97,11 +97,11 @@ StyledRect {
                 (titleRowLoader.item?.implicitWidth ?? 0) + Tokens.appearance.padding.small * 2,
                 root.maxDotsStripWidth + Tokens.appearance.padding.small * 2
             )
-            Layout.preferredHeight: 24
+            Layout.preferredHeight: Tokens.size.controlTiny
 
             clip: true
             radius: Tokens.appearance.rounding.full
-            color: Qt.alpha(Theme.primary, root.isActive ? 0.12 : 0.05)
+            color: root.isActive ? Surfaces.tonal : Surfaces.neutral
 
             Behavior on Layout.preferredWidth {
                 Anim { type: Anim.Resize }
@@ -133,7 +133,7 @@ StyledRect {
 
                 Row {
                     anchors.centerIn: parent
-                    spacing: 8
+                    spacing: Tokens.appearance.spacing.smaller
                     // bridge outer id into Row so delegate can reach it via parent
                     property int activeDash: standbyDisplay.activeDash
                     property real fade: standbyDisplay.fade
@@ -144,7 +144,7 @@ StyledRect {
                             required property int index
                             text: "—"
                             color: Theme.primary
-                            font.pointSize: 10
+                            font.pointSize: Tokens.appearance.fontSize.tiny
                             opacity: 0.15 + 0.55 * (index === parent.activeDash ? parent.fade
                                 : index === (parent.activeDash + 4) % 5 ? 1 - parent.fade : 0)
                         }
@@ -170,7 +170,7 @@ StyledRect {
                         MarqueeText {
                             title: root.activePlayer?.trackTitle ?? ""
                             Layout.maximumWidth: maxWidth
-                            textPointSize: 10
+                            textPointSize: Tokens.appearance.fontSize.tiny
                             scrollEnabled: root.playerCount > 1
                             scrolling: root.activePlayer?.isPlaying ?? false
                             onWheeled: wheel => {
@@ -191,9 +191,9 @@ StyledRect {
             Row {
                 id: sourceStrip
                 anchors.bottom: parent.bottom
-                anchors.bottomMargin: 2
+                anchors.bottomMargin: Tokens.appearance.spacing.tiny
                 anchors.horizontalCenter: parent.horizontalCenter
-                spacing: 4
+                spacing: Tokens.appearance.spacing.extraSmall
                 height: root.isActive && root.playerCount > 1 ? 3 : 0
                 opacity: root.isActive && root.playerCount > 1 ? 1 : 0
                 // bridge outer id into Row so delegate can reach it via parent
@@ -210,9 +210,9 @@ StyledRect {
                         required property int index
                         width: 12
                         height: 3
-                        radius: 1.5
+                        radius: height / 2
                         color: index === parent.playerIndex
-                            ? Theme.primary : Qt.alpha(Theme.primary, 0.2)
+                            ? Theme.primary : Surfaces.track(Theme.primary)
                         Behavior on color { Anim { type: Anim.Tint } }
                     }
                 }
@@ -227,9 +227,9 @@ StyledRect {
             clickable: root.canTogglePlaying || root.canSeek
             verticalOffset: 1
             Layout.alignment: Qt.AlignVCenter
-            Layout.preferredWidth: 24
-            Layout.preferredHeight: 24
-            opacity: root.isActive ? 1 : 0.25
+            Layout.preferredWidth: Tokens.size.controlTiny
+            Layout.preferredHeight: Tokens.size.controlTiny
+            opacity: root.isActive ? 1 : Surfaces.disabledOpacity
             color: Theme.primary
 
             Behavior on opacity { Anim { type: Anim.Fade } }

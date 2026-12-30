@@ -36,8 +36,8 @@ Item {
         x: root.handleSize / 2
         width: root.width - root.handleSize
         height: 4
-        radius: 2
-        color: Qt.alpha(root.accent, 0.15)
+        radius: height / 2
+        color: Surfaces.track(root.accent)
 
         Rectangle {
             width: track.width * root.clampedValue

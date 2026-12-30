@@ -49,14 +49,14 @@ Column {
             implicitWidth: icon.implicitWidth + Tokens.appearance.padding.larger
             implicitHeight: icon.implicitHeight + Tokens.appearance.padding.larger
             radius: Tokens.appearance.rounding.full
-            color: Qt.alpha(Theme.primary, 0.12)
+            color: Surfaces.tonal
 
             MaterialIcon {
                 id: icon
                 anchors.centerIn: parent
                 text: modelData.icon
                 color: Theme.primary
-                font.pointSize: 24
+                font.pointSize: Tokens.appearance.fontSize.heading
             }
 
             StateLayer {

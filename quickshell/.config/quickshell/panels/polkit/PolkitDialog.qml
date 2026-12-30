@@ -30,8 +30,8 @@ PanelWindow {
     readonly property bool settled: dialog.open && dialog.shown === 1 && !shownAnim.running
 
     // Taller than any card, so a growing one never reconfigures the surface.
-    implicitWidth: 420
-    implicitHeight: 480
+    implicitWidth: Tokens.size.dialog + 20
+    implicitHeight: Tokens.size.dialog + 80
 
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
@@ -70,7 +70,7 @@ PanelWindow {
         id: card
 
         anchors.centerIn: parent
-        width: 400
+        width: Tokens.size.dialog
         height: content.implicitHeight + Tokens.appearance.spacing.larger * 2
         opacity: Math.max(0, Math.min(1, dialog.shown))
         scale: 0.94 + 0.06 * dialog.shown

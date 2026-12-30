@@ -18,11 +18,11 @@ RowLayout {
 
     readonly property string iconSource: Notifications.iconOf(root.notification)
 
-    spacing: 6
+    spacing: Tokens.appearance.spacing.snug
 
     Item {
-        Layout.preferredWidth: 16
-        Layout.preferredHeight: 16
+        Layout.preferredWidth: Tokens.size.glyph
+        Layout.preferredHeight: Tokens.size.glyph
 
         IconImage {
             id: appIcon

@@ -35,7 +35,7 @@ ColumnLayout {
 
     Item {
         Layout.fillWidth: true
-        Layout.preferredHeight: 28
+        Layout.preferredHeight: Tokens.size.controlSmall
 
         StateLayer {
             anchors.fill: parent

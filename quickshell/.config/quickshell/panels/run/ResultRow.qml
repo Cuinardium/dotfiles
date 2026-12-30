@@ -39,17 +39,17 @@ Item {
 
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: Tokens.appearance.spacing.smaller
-        anchors.rightMargin: Tokens.appearance.spacing.small
+        anchors.leftMargin: Tokens.appearance.padding.medium
+        anchors.rightMargin: Tokens.appearance.padding.large
         spacing: Tokens.appearance.spacing.small
 
         Item {
-            Layout.preferredWidth: 40
-            Layout.preferredHeight: 40
+            Layout.preferredWidth: Tokens.size.thumbnail
+            Layout.preferredHeight: Tokens.size.thumbnail
 
             IconImage {
                 anchors.fill: parent
-                anchors.margins: 4
+                anchors.margins: Tokens.appearance.spacing.extraSmall
                 visible: root.icon.startsWith("image://")
                 source: visible ? root.icon : ""
                 mipmap: true
@@ -67,8 +67,8 @@ Item {
             ClippingRectangle {
                 anchors.fill: parent
                 visible: root.icon.startsWith("file://")
-                radius: Tokens.appearance.rounding.extraSmall
-                color: Qt.alpha(Theme.primary, 0.12)
+                radius: Surfaces.inner(Tokens.appearance.rounding.normal, Tokens.appearance.spacing.smaller)
+                color: Surfaces.tonal
 
                 Image {
                     id: thumb
@@ -98,7 +98,7 @@ Item {
 
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 1
+            spacing: Tokens.appearance.spacing.tiny
 
             StyledText {
                 Layout.fillWidth: true
@@ -126,7 +126,7 @@ Item {
 
         Row {
             visible: root.running !== ""
-            spacing: 2
+            spacing: Tokens.appearance.spacing.tiny
 
             Repeater {
                 model: root.running === "" ? [] : root.running.split(",")
@@ -134,7 +134,7 @@ Item {
                 AgentIcon {
                     required property string modelData
                     kind: modelData
-                    size: 16
+                    size: Tokens.size.glyph
                 }
             }
         }

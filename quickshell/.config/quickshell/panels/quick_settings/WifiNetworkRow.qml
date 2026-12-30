@@ -63,7 +63,7 @@ ColumnLayout {
 
     Item {
         Layout.fillWidth: true
-        Layout.preferredHeight: 36
+        Layout.preferredHeight: Tokens.size.row
 
         StateLayer {
             anchors.fill: parent

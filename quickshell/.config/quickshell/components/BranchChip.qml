@@ -12,14 +12,14 @@ Rectangle {
 
     visible: root.branch !== ""
     implicitWidth: row.implicitWidth + 2 * Tokens.appearance.padding.small
-    implicitHeight: 22
+    implicitHeight: Tokens.size.tag
     radius: Tokens.appearance.rounding.full
-    color: Qt.alpha(Theme.on_surface, 0.07)
+    color: Surfaces.neutral
 
     Row {
         id: row
         anchors.centerIn: parent
-        spacing: 3
+        spacing: Tokens.appearance.spacing.tiny
 
         MaterialIcon {
             anchors.verticalCenter: parent.verticalCenter
@@ -32,7 +32,7 @@ Rectangle {
             width: Math.min(implicitWidth, root.maxTextWidth)
             text: root.branch
             color: Theme.on_surface_variant
-            font.pointSize: 10
+            font.pointSize: Tokens.appearance.fontSize.tiny
             elide: Text.ElideRight
         }
     }

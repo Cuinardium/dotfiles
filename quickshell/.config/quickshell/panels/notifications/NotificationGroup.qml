@@ -106,9 +106,9 @@ Item {
         // ── Group header: [app ···] [N] [⌄] [clear] ─────────────────────────
         RowLayout {
             Layout.fillWidth: true
-            Layout.leftMargin: 4
+            Layout.leftMargin: Tokens.appearance.spacing.extraSmall
             visible: root.stacked
-            spacing: 4
+            spacing: Tokens.appearance.spacing.extraSmall
 
             StyledText {
                 Layout.fillWidth: true
@@ -119,10 +119,10 @@ Item {
             }
 
             StyledRect {
-                implicitWidth: Math.max(20, countLabel.implicitWidth + 10)
-                implicitHeight: 18
+                implicitWidth: Math.max(height, countLabel.implicitWidth + Tokens.appearance.padding.normal)
+                implicitHeight: Tokens.size.badge
                 radius: Tokens.appearance.rounding.full
-                color: Qt.alpha(Theme.primary, 0.15)
+                color: Surfaces.tonal
 
                 StyledText {
                     id: countLabel
@@ -134,14 +134,14 @@ Item {
             }
 
             IconButton {
-                size: 24
+                size: Tokens.size.controlTiny
                 icon: root.expanded ? "expand_less" : "expand_more"
                 label: root.expanded ? qsTr("Collapse") : qsTr("Expand")
                 onClicked: root.toggle()
             }
 
             IconButton {
-                size: 24
+                size: Tokens.size.controlTiny
                 icon: "clear_all"
                 iconColor: Theme.error
                 label: qsTr("Clear %1").arg(root.group?.appName ?? "")
@@ -169,7 +169,7 @@ Item {
         // ── "+N more" — click to unfold the stack ───────────────────────────
         Item {
             Layout.fillWidth: true
-            Layout.preferredHeight: 24
+            Layout.preferredHeight: Tokens.size.controlTiny
             visible: root.stacked && !root.expanded
 
             StyledText {

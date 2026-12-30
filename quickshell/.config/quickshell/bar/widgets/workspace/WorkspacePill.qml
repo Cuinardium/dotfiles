@@ -53,7 +53,7 @@ Item {
     }
 
     // --- Sizing ---
-    height: 22
+    height: Tokens.size.barPill - 2 * Tokens.appearance.spacing.extraSmall
     visible: isCurrentMonitor
     clip: true  // enmascara iconos entrantes hasta que el ancho se expande
 
@@ -84,12 +84,12 @@ Item {
         anchors.centerIn: parent
         visible: !root.isEmpty
 
-        color: root.isFocused ? Qt.alpha(Theme.on_primary, 0.7) : (root.isActive ? Theme.primary : Theme.tertiary)
+        color: root.isFocused ? Qt.alpha(Theme.on_primary, Surfaces.dimOpacity) : (root.isActive ? Theme.primary : Theme.tertiary)
         text: root.icons
         textFormat: Text.PlainText
         wrapMode: Text.NoWrap
         font.bold: true
-        font.pixelSize: MachineConfig.iconFontSize
+        font.pointSize: MachineConfig.iconFontSize * 0.75
 
         opacity: root.isEmpty ? 0 : 1
         scale: root.isEmpty ? 0.5 : (root.isFocused ? 1.1 : 1.0)
@@ -121,7 +121,7 @@ Item {
         height: 8
         radius: width / 2
 
-        color: root.isFocused ? Qt.alpha(Theme.on_primary, 0.7) : (root.isActive ? Theme.primary : Theme.outline_variant)
+        color: root.isFocused ? Qt.alpha(Theme.on_primary, Surfaces.dimOpacity) : (root.isActive ? Theme.primary : Theme.outline_variant)
         opacity: root.isEmpty ? 1 : 0
         scale: root.isFocused ? 1.2 : 1.0
 

@@ -34,7 +34,7 @@ ColumnLayout {
         ColumnLayout {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignTop
-            spacing: 2
+            spacing: Tokens.appearance.spacing.tiny
 
             StyledText {
                 Layout.fillWidth: true
@@ -71,12 +71,12 @@ ColumnLayout {
         }
 
         ClippingRectangle {
-            Layout.preferredWidth: 48
-            Layout.preferredHeight: 48
+            Layout.preferredWidth: Tokens.size.picture
+            Layout.preferredHeight: Tokens.size.picture
             Layout.alignment: Qt.AlignTop
             visible: root.hasImage && !root.wideImage
             radius: Tokens.appearance.rounding.small
-            color: Qt.alpha(Theme.primary, 0.12)
+            color: Surfaces.tonal
 
             Image {
                 id: probe
@@ -101,7 +101,7 @@ ColumnLayout {
         Layout.preferredHeight: Math.min(120, width * probe.implicitHeight / Math.max(1, probe.implicitWidth))
         visible: root.wideImage
         radius: Tokens.appearance.rounding.small
-        color: Qt.alpha(Theme.primary, 0.12)
+        color: Surfaces.tonal
 
         Image {
             id: wide

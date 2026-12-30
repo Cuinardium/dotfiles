@@ -98,7 +98,7 @@ ColumnLayout {
             id: networks
 
             width: list.width
-            spacing: 2
+            spacing: Tokens.appearance.spacing.tiny
 
             Repeater {
                 model: ScriptModel {

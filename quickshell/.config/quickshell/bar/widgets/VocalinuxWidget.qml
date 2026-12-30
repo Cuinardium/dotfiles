@@ -13,13 +13,13 @@ StyledRect {
     id: root
 
     Layout.alignment: Qt.AlignVCenter
-    implicitWidth: 32
-    implicitHeight: 32
+    implicitWidth: Tokens.size.barPill
+    implicitHeight: Tokens.size.barPill
     visible: Vocalinux.running
 
     property bool menuOpen: false
 
-    color: Vocalinux.active ? Qt.alpha(Theme.primary, 0.24) : Surfaces.pill.color
+    color: Vocalinux.active ? Surfaces.active : Surfaces.pill.color
 
     Accessible.role: Accessible.Button
     Accessible.name: qsTr("Voice typing")

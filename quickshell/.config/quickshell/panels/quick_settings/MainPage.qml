@@ -31,7 +31,7 @@ Flickable {
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: Tokens.appearance.padding.smaller
+            spacing: Tokens.appearance.spacing.extraSmall
 
             // Machines without a Wi-Fi card (or without NetworkManager) get a
             // read-only wired status instead.
@@ -70,15 +70,15 @@ Flickable {
 
         StyledRect {
             Layout.fillWidth: true
-            implicitHeight: devices.implicitHeight + 4
-            radius: Tokens.appearance.rounding.small
-            color: Qt.alpha(Theme.primary, 0.12)
+            implicitHeight: devices.implicitHeight + Tokens.appearance.spacing.tiny * 2
+            radius: Surfaces.inner(Surfaces.panel.radius, Tokens.appearance.padding.normal)
+            color: Surfaces.card
 
             ColumnLayout {
                 id: devices
 
                 anchors.fill: parent
-                anchors.margins: 2
+                anchors.margins: Tokens.appearance.spacing.tiny
                 spacing: 0
 
                 AudioDeviceRow {
@@ -129,7 +129,7 @@ Flickable {
                 required property var modelData
 
                 Layout.fillWidth: true
-                Layout.leftMargin: 2
+                Layout.leftMargin: Tokens.appearance.spacing.tiny
                 node: modelData
             }
         }

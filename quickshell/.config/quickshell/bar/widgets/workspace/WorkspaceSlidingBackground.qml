@@ -19,11 +19,11 @@ Rectangle {
     x: targetX
     y: rowY + (rowHeight - height) / 2
     width: targetWidth
-    height: 22
+    height: Tokens.size.barPill - 2 * Tokens.appearance.spacing.extraSmall
 
     // --- Apariencia ---
     radius: height / 2
-    color: Qt.alpha(Theme.primary, 1)
+    color: Theme.primary
 
     // Fade suave cuando el monitor pierde/gana foco
     opacity: isFocused ? 1 : 0

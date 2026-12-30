@@ -3,6 +3,7 @@ import QtQuick
 
 import qs.panels
 import qs.services.launcher
+import qs.style
 
 PanelShell {
     id: panel
@@ -10,10 +11,10 @@ PanelShell {
     name: "run"
     edge: "bottom"
 
-    topPadding: 24
-    bottomPadding: 10
-    leftPadding: 24
-    rightPadding: 24
+    topPadding: Tokens.appearance.spacing.larger
+    bottomPadding: Tokens.appearance.padding.normal
+    leftPadding: Tokens.appearance.spacing.larger
+    rightPadding: Tokens.appearance.spacing.larger
 
     cardLength: panel.pickerLength
     // The card grows with the results (up to 8 rows) inside a window sized

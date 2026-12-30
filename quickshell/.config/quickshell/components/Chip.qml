@@ -31,6 +31,7 @@ Item {
     signal clicked
 
     implicitWidth: row.implicitWidth + 2 * Tokens.appearance.padding.larger
+    implicitHeight: Tokens.size.chip
 
     Accessible.role: Accessible.RadioButton
     Accessible.name: root.name
@@ -48,7 +49,7 @@ Item {
     Row {
         id: row
         anchors.centerIn: parent
-        spacing: 6
+        spacing: Tokens.appearance.spacing.snug
 
         MaterialIcon {
             anchors.verticalCenter: parent.verticalCenter
@@ -65,7 +66,7 @@ Item {
             sourceComponent: AgentIcon {
                 kind: root.agent
                 color: root.ink
-                size: 15
+                size: Tokens.size.glyph
             }
         }
         StyledText {
@@ -82,7 +83,7 @@ Item {
             visible: root.hint !== ""
             text: root.hint
             color: root.ink
-            opacity: 0.6
+            opacity: Surfaces.dimOpacity
             font.weight: Font.DemiBold
         }
         Rectangle {

@@ -33,7 +33,7 @@ StyledRect {
         input.forceActiveFocus();
     }
 
-    implicitHeight: root.large ? 44 : 36
+    implicitHeight: root.large ? Tokens.size.controlLarge : Tokens.size.control
     color: Surfaces.tonal
 
     RowLayout {
@@ -62,7 +62,7 @@ StyledRect {
             verticalAlignment: TextInput.AlignVCenter
             clip: true
             readOnly: root.readOnly
-            opacity: root.readOnly ? 0.5 : 1
+            opacity: root.readOnly ? Surfaces.dimOpacity : 1
             echoMode: root.secret && !root.revealed ? TextInput.Password : TextInput.Normal
             passwordCharacter: "•"
             inputMethodHints: root.secret ? Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase : Qt.ImhNone

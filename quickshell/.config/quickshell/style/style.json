@@ -2,5 +2,7 @@
     "motion": "lively",
     "speed": 1,
     "roundness": 1,
-    "opacity": 1
+    "opacity": 1,
+    "density": 1,
+    "textSize": 1
 }

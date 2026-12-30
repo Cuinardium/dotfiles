@@ -35,15 +35,15 @@ Item {
         Rectangle {
             anchors.fill: parent
             gradient: Gradient {
-                GradientStop { position: 0; color: Qt.alpha(Theme.primary, 0.26) }
-                GradientStop { position: 1; color: Qt.alpha(Theme.tertiary, 0.1) }
+                GradientStop { position: 0; color: Surfaces.activeTint(Theme.primary) }
+                GradientStop { position: 1; color: Surfaces.tint(Theme.tertiary) }
             }
 
             MaterialIcon {
                 anchors.centerIn: parent
                 anchors.verticalCenterOffset: -10
                 text: root.isPrivate ? "lock" : root.coverHidden ? "visibility_off" : "photo_library"
-                color: Qt.alpha(Theme.primary, 0.7)
+                color: Qt.alpha(Theme.primary, Surfaces.dimOpacity)
                 font.pointSize: Tokens.appearance.fontSize.extraLarge
             }
         }
@@ -105,14 +105,14 @@ Item {
             anchors.margins: Tokens.appearance.padding.small
             visible: root.openCount > 0 || root.starting
             width: Math.max(height, badge.implicitWidth + 2 * Tokens.appearance.padding.small)
-            height: 22
+            height: Tokens.size.tag
             radius: Tokens.appearance.rounding.full
             color: Theme.primary
 
             Row {
                 id: badge
                 anchors.centerIn: parent
-                spacing: 2
+                spacing: Tokens.appearance.spacing.tiny
 
                 MaterialIcon {
                     anchors.verticalCenter: parent.verticalCenter

@@ -8,8 +8,8 @@ import qs
 Item {
     id: root
 
-    implicitWidth: 32
-    implicitHeight: 32
+    implicitWidth: Tokens.size.barPill
+    implicitHeight: Tokens.size.barPill
 
     readonly property bool panelOpen: ShellState.openPanel === "notifications"
     readonly property bool hasNotifications: Notifications.hasNotifications
@@ -17,7 +17,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: Tokens.appearance.rounding.full
-        color: root.panelOpen ? Qt.alpha(Theme.primary, 0.24) : Surfaces.pill.color
+        color: root.panelOpen ? Surfaces.active : Surfaces.pill.color
 
         MaterialIcon {
             id: icon
@@ -56,8 +56,8 @@ Item {
         anchors.rightMargin: -2
         anchors.topMargin: -2
         visible: Notifications.count > 1
-        implicitWidth: Math.max(14, badgeLabel.implicitWidth + 6)
-        implicitHeight: 14
+        implicitWidth: Math.max(Tokens.size.counter, badgeLabel.implicitWidth + 2 * Tokens.appearance.spacing.tiny)
+        implicitHeight: Tokens.size.counter
         radius: Tokens.appearance.rounding.full
         color: Theme.primary
 
@@ -66,7 +66,7 @@ Item {
             anchors.centerIn: parent
             text: Notifications.count > 99 ? "99+" : Notifications.count
             color: Theme.on_primary
-            font.pointSize: Tokens.appearance.fontSize.smaller - 3
+            font.pointSize: Tokens.appearance.fontSize.tiny
             font.weight: Font.DemiBold
         }
     }

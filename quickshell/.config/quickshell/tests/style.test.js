@@ -16,6 +16,8 @@ const RULES = {
     radius: new RegExp(String.raw`\b(?:\w+R|r)adius: *${N}`, "g"),
     space: new RegExp(String.raw`\b(?:spacing|margins|\w+(?:Margin|Spacing|Padding)|padding): *${N}`, "g"),
     font: new RegExp(String.raw`\b(?:pointSize|pixelSize): *${N}`, "g"),
+    // From 10 up: less than that is a line or a dot.
+    height: new RegExp(String.raw`(?<!sourceSize\.)\b(?:height|implicitHeight|cellHeight|Layout\.\w+Height|\w+(?:Row|Card|Bar)Height|cardHeight): *\d{2,}\b`, "g"),
     alpha: new RegExp(String.raw`\bQt\.(?:alpha|rgba)\(.*?${N}\)`, "g"),
     color: /"#[0-9a-fA-F]{3,8}"/g,
 };
@@ -35,6 +37,7 @@ test("the rules see what they should", () => {
     expect(count('NumberAnimation { duration: 200; easing.type: Easing.OutCubic }')).toEqual({ duration: 1, easing: 1, animation: 1 });
     expect(count("anchors.margins: 6\nspacing: 0\nradius: Surfaces.menu.radius // radius: 4")).toEqual({ space: 1 });
     expect(count("color: Qt.alpha(Theme.primary, 0.12)\nfont.pointSize: 9")).toEqual({ alpha: 1, font: 1 });
+    expect(count("implicitHeight: 36\nLayout.preferredHeight: Tokens.size.row\nheight: 1")).toEqual({ height: 1 });
 });
 
 test("no new fixed looks or timings", () => {

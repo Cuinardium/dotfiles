@@ -22,9 +22,9 @@ StyledRect {
     signal toggled()
     signal pageRequested()
 
-    implicitHeight: 44
-    radius: Tokens.appearance.rounding.small
-    color: Qt.alpha(Theme.primary, root.active ? 0.24 : 0.12)
+    implicitHeight: Tokens.size.controlLarge
+    radius: Surfaces.inner(Surfaces.panel.radius, Tokens.appearance.padding.normal)
+    color: root.active ? Surfaces.active : Surfaces.neutral
 
     Accessible.role: Accessible.Button
     Accessible.name: root.hasPage ? qsTr("%1 settings").arg(root.title) : root.title
@@ -41,16 +41,16 @@ StyledRect {
 
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: 6
-        anchors.rightMargin: 2
+        anchors.leftMargin: Tokens.appearance.padding.smaller
+        anchors.rightMargin: Tokens.appearance.spacing.tiny
         spacing: Tokens.appearance.spacing.smaller
 
         StyledRect {
-            implicitWidth: 30
-            implicitHeight: 30
+            implicitWidth: Tokens.size.controlSmall
+            implicitHeight: Tokens.size.controlSmall
             radius: Tokens.appearance.rounding.full
             // Filled only when it is a switch: a wired status has nothing to press.
-            color: !root.toggleable ? "transparent" : root.active ? Theme.primary : Qt.alpha(Theme.primary, 0.16)
+            color: !root.toggleable ? "transparent" : root.active ? Theme.primary : Surfaces.tint(Theme.primary)
 
             Accessible.role: Accessible.CheckBox
             Accessible.name: root.active ? qsTr("Turn off %1").arg(root.title) : qsTr("Turn on %1").arg(root.title)

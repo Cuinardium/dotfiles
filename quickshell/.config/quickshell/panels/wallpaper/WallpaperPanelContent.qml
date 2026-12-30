@@ -466,8 +466,8 @@ Item {
         // (folderTabs/feedTabs) only changes when tabs come or go.
         TabStrip {
             Layout.fillWidth: true
-            Layout.preferredHeight: 36
-            Layout.maximumHeight: 36
+            Layout.preferredHeight: Tokens.size.control
+            Layout.maximumHeight: Tokens.size.control
             tabs: root.folderTabs.concat(root.feedTabs)
             separatorBefore: root.folderTabs.length
             current: root.folderKey
@@ -505,24 +505,23 @@ Item {
 
             // Room for the selection ring (offset + scale) inside the clip, so
             // it isn't cut by the grid's edges.
-            readonly property int edge: 8
-            leftMargin: edge
-            rightMargin: edge
-            topMargin: edge
-            bottomMargin: edge
+            leftMargin: Tokens.appearance.spacing.smaller
+            rightMargin: Tokens.appearance.spacing.smaller
+            topMargin: Tokens.appearance.spacing.smaller
+            bottomMargin: Tokens.appearance.spacing.smaller
             boundsBehavior: Flickable.StopAtBounds
 
             readonly property bool portraitCells: root.targetOrientation === "portrait"
-            readonly property int columns: Math.max(2, Math.round((grid.width - 2 * grid.edge) / (grid.portraitCells ? 170 : 300)))
-            cellWidth: Math.floor((grid.width - 2 * grid.edge) / grid.columns)
+            readonly property int columns: Math.max(2, Math.round((grid.width - 2 * Tokens.appearance.spacing.smaller) / (grid.portraitCells ? 170 : 300)))
+            cellWidth: Math.floor((grid.width - 2 * Tokens.appearance.spacing.smaller) / grid.columns)
             cellHeight: Math.floor(grid.cellWidth * (grid.portraitCells ? 16 / 9 : 9 / 16))
 
             onCurrentIndexChanged: {
                 if (grid.currentIndex < 0 || grid.columns <= 0)
                     return;
-                const top = Math.floor(grid.currentIndex / grid.columns) * grid.cellHeight + grid.originY - grid.edge;
+                const top = Math.floor(grid.currentIndex / grid.columns) * grid.cellHeight + grid.originY - Tokens.appearance.spacing.smaller;
                 const low = grid.originY - grid.topMargin;
-                scrollAnim.show(top, top + grid.cellHeight + 2 * grid.edge, low,
+                scrollAnim.show(top, top + grid.cellHeight + 2 * Tokens.appearance.spacing.smaller, low,
                     Math.max(low, grid.originY + grid.contentHeight + grid.bottomMargin - grid.height));
             }
 
@@ -570,14 +569,13 @@ Item {
             highlight: SelectionMark {
                 target: grid.currentItem
                 outline: true
-                outset: 3 - grid.cellPadding
-                targetRadius: Tokens.appearance.rounding.small + grid.cellPadding
+                outset: 3 - Tokens.appearance.spacing.snug
+                targetRadius: Tokens.appearance.rounding.small + Tokens.appearance.spacing.snug
                 visible: root.selected !== null
                 // Grows with the selected cell so the ring stays concentric.
                 scale: grid.selectedScale
             }
 
-            readonly property int cellPadding: 6
             readonly property real selectedScale: 1.03
 
             delegate: Item {
@@ -603,9 +601,9 @@ Item {
                     id: skeleton
                     visible: cell.isSkeleton
                     anchors.fill: parent
-                    anchors.margins: grid.cellPadding
+                    anchors.margins: Tokens.appearance.spacing.snug
                     radius: Tokens.appearance.rounding.small
-                    color: Qt.alpha(Theme.primary, 0.08)
+                    color: Surfaces.tonal
 
                     Rectangle {
                         readonly property real sweep: grid.width + 2 * width
@@ -626,7 +624,8 @@ Item {
                     MaterialIcon {
                         anchors.centerIn: parent
                         text: "image"
-                        color: Qt.alpha(Theme.primary, 0.35)
+                        color: Theme.primary
+                        opacity: Surfaces.disabledOpacity
                         font.pointSize: Tokens.appearance.fontSize.extraLarge * 0.7
                     }
                 }
@@ -638,12 +637,12 @@ Item {
                     id: frame
                     visible: !cell.isSkeleton
                     anchors.fill: parent
-                    anchors.margins: grid.cellPadding
+                    anchors.margins: Tokens.appearance.spacing.snug
                     radius: Tokens.appearance.rounding.small
-                    color: Qt.alpha(Theme.primary, 0.12)
+                    color: Surfaces.tonal
                     scale: cell.isSelected ? grid.selectedScale : 1
                     // Still selectable, just quieter: it would be cropped hard.
-                    opacity: cell.otherOrientation ? 0.45 : 1
+                    opacity: cell.otherOrientation ? Surfaces.dimOpacity : 1
 
                     Behavior on scale {
                         Anim { type: Anim.Highlight }
@@ -676,7 +675,7 @@ Item {
                         id: decoding
 
                         anchors.fill: parent
-                        color: Qt.alpha(Theme.primary, 0.10)
+                        color: Surfaces.card
                         visible: img.status !== Image.Ready
 
                         PulseMotion {
@@ -699,7 +698,7 @@ Item {
                         anchors.top: parent.top
                         anchors.right: parent.right
                         anchors.margins: Tokens.appearance.padding.small
-                        height: 22
+                        height: Tokens.size.tag
                         width: badgeRow.implicitWidth + 2 * Tokens.appearance.padding.small
                         radius: Tokens.appearance.rounding.full
                         color: Theme.primary
@@ -707,7 +706,7 @@ Item {
                         Row {
                             id: badgeRow
                             anchors.centerIn: parent
-                            spacing: 3
+                            spacing: Tokens.appearance.spacing.tiny
 
                             MaterialIcon {
                                 anchors.verticalCenter: parent.verticalCenter
@@ -757,7 +756,7 @@ Item {
             footer: Item {
                 id: gridFooter
                 width: grid.width - grid.leftMargin - grid.rightMargin
-                height: root.isFeed && root.realCount > 0 ? 44 : 0
+                height: root.isFeed && root.realCount > 0 ? Tokens.size.controlLarge : 0
                 visible: height > 0
 
                 readonly property var progress: root.isFeed ? Wallpapers.fetchProgress[root.folder.name] ?? null : null
@@ -766,10 +765,10 @@ Item {
                 Rectangle {
                     id: footerPill
                     anchors.centerIn: parent
-                    height: 30
+                    height: Tokens.size.menuRow
                     width: footerRow.implicitWidth + 2 * Tokens.appearance.padding.larger
                     radius: Tokens.appearance.rounding.full
-                    color: Qt.alpha(Theme.primary, 0.06)
+                    color: Surfaces.card
 
                     Behavior on width {
                         Anim { type: Anim.Resize }
@@ -780,8 +779,8 @@ Item {
                         anchors.fill: parent
                         running: root.fetchingHere
                         progress: root.isFeed ? Wallpapers.fetchFraction(root.folder.name) : 0
-                        trackColor: Qt.alpha(Theme.primary, 0.06)
-                        fillColor: Qt.alpha(Theme.primary, 0.16)
+                        trackColor: "transparent" // the pill's own
+                        fillColor: Surfaces.selected
                         sweepColor: Qt.alpha(Theme.primary, 0.14)
                         opacity: root.fetchingHere ? 1 : 0
                         visible: opacity > 0
@@ -794,7 +793,7 @@ Item {
                     Row {
                         id: footerRow
                         anchors.centerIn: parent
-                        spacing: 6
+                        spacing: Tokens.appearance.spacing.snug
 
                         MaterialIcon {
                             anchors.verticalCenter: parent.verticalCenter
@@ -856,8 +855,8 @@ Item {
             // Fixed: its children fill *its* height, which would otherwise make
             // the row compete with the grid for the column's free space.
             Layout.fillHeight: false
-            Layout.preferredHeight: Tokens.footerHeight
-            Layout.maximumHeight: Tokens.footerHeight
+            Layout.preferredHeight: Tokens.size.footer
+            Layout.maximumHeight: Tokens.size.footer
             spacing: Tokens.appearance.spacing.smaller
 
             // Palette: one chip per candidate seed.
@@ -866,7 +865,7 @@ Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 radius: Tokens.appearance.rounding.full
-                color: Qt.alpha(Theme.primary, 0.12)
+                color: Surfaces.card
                 clip: true
 
                 readonly property var candidates: root.palette?.candidates ?? []
@@ -874,7 +873,7 @@ Item {
                 MaterialIcon {
                     id: paletteIcon
                     anchors.left: parent.left
-                    anchors.leftMargin: 14
+                    anchors.leftMargin: Tokens.appearance.padding.larger
                     anchors.verticalCenter: parent.verticalCenter
                     text: "palette"
                     color: Theme.primary
@@ -886,15 +885,14 @@ Item {
                     anchors.leftMargin: Tokens.appearance.spacing.smaller
                     anchors.verticalCenter: parent.verticalCenter
                     width: chipRow.implicitWidth
-                    height: 32
+                    height: Tokens.size.chip
 
-                    readonly property int chipWidth: 50
-                    readonly property int chipSpacing: 6
+                    readonly property int chipWidth: 3 * Tokens.size.glyph - 2 * 5 + 2 * Tokens.appearance.spacing.snug // three dots, overlapping
 
                     // Placeholders while matugen answers.
                     Row {
                         visible: root.palette === undefined && root.selected !== null
-                        spacing: chips.chipSpacing
+                        spacing: Tokens.appearance.spacing.snug
 
                         Repeater {
                             model: 4
@@ -905,7 +903,7 @@ Item {
                                 width: chips.chipWidth
                                 height: chips.height
                                 radius: Tokens.appearance.rounding.full
-                                color: Qt.alpha(Theme.on_surface, 0.08)
+                                color: Surfaces.neutral
 
                                 PulseMotion {
                                     running: root.palette === undefined
@@ -918,7 +916,7 @@ Item {
 
                     Row {
                         id: chipRow
-                        spacing: chips.chipSpacing
+                        spacing: Tokens.appearance.spacing.snug
 
                         Repeater {
                             id: seedChips
@@ -935,7 +933,7 @@ Item {
                                 color: chip.modelData.surface
                                 // Too dark/grey to carry a hue: set-theme skips
                                 // these unless pinned.
-                                opacity: chip.modelData.usable ? 1 : 0.55
+                                opacity: chip.modelData.usable ? 1 : Surfaces.dimOpacity
 
                                 Row {
                                     anchors.centerIn: parent
@@ -946,9 +944,9 @@ Item {
 
                                         Rectangle {
                                             required property var modelData
-                                            width: 16
-                                            height: 16
-                                            radius: 8
+                                            width: Tokens.size.glyph
+                                            height: Tokens.size.glyph
+                                            radius: height / 2
                                             color: modelData
                                             border.width: 1.5
                                             border.color: chip.modelData.surface
@@ -982,7 +980,7 @@ Item {
                     anchors.left: chips.right
                     anchors.leftMargin: Tokens.appearance.spacing.small
                     anchors.right: parent.right
-                    anchors.rightMargin: 14
+                    anchors.rightMargin: Tokens.appearance.padding.larger
                     anchors.verticalCenter: parent.verticalCenter
                     elide: Text.ElideRight
                     color: Theme.on_surface_variant
@@ -1019,7 +1017,7 @@ Item {
             // Keep: copy the selected feed image into the library.
             IconButton {
                 visible: root.selected !== null && Wallpapers.isFeedImage(root.selected.path)
-                size: Tokens.footerHeight
+                size: Tokens.size.footer
                 tonal: true
                 icon: "keep"
                 label: qsTr("Keep in the library (s)")
@@ -1029,7 +1027,7 @@ Item {
 
             // Random
             IconButton {
-                size: Tokens.footerHeight
+                size: Tokens.size.footer
                 tonal: true
                 icon: "shuffle"
                 label: root.isFeed ? qsTr("A fresh one from the feed (r)") : qsTr("Random from this folder (r)")

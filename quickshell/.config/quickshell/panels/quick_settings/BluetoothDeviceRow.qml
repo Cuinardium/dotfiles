@@ -45,7 +45,7 @@ ColumnLayout {
 
     Item {
         Layout.fillWidth: true
-        Layout.preferredHeight: 36
+        Layout.preferredHeight: Tokens.size.row
 
         StateLayer {
             anchors.fill: parent
@@ -101,7 +101,7 @@ ColumnLayout {
 
             Row {
                 visible: root.device.batteryAvailable && root.stateText.length === 0
-                spacing: 2
+                spacing: Tokens.appearance.spacing.tiny
 
                 MaterialIcon {
                     anchors.verticalCenter: parent.verticalCenter

@@ -7,8 +7,8 @@ import qs
 Item {
     id: root
 
-    implicitWidth: 32
-    implicitHeight: 32
+    implicitWidth: Tokens.size.barPill
+    implicitHeight: Tokens.size.barPill
 
     // Estado del menú
     readonly property bool menuOpen: ShellState.openPanel === "power"
@@ -17,7 +17,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: Tokens.appearance.rounding.full
-        color: root.menuOpen ? Qt.alpha(Theme.error, 0.24) : Surfaces.pill.color
+        color: root.menuOpen ? Surfaces.activeTint(Theme.error) : Surfaces.pill.color
 
         Behavior on color {
             Anim { type: Anim.Tint }

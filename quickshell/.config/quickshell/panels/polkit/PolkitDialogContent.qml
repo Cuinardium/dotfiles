@@ -145,7 +145,7 @@ FocusScope {
             // Whose password. A click moves to the next one when there are more.
             Item {
                 Layout.fillWidth: true
-                implicitHeight: 36
+                implicitHeight: Tokens.size.row
 
                 StyledText {
                     anchors.fill: parent

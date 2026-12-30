@@ -9,7 +9,7 @@ StyledRect {
     id: root
 
     property color widgetColor: Theme.primary
-    property int iconSize: 24
+    property int iconSize: Tokens.size.controlTiny
 
     readonly property var batteryDevice: UPower.displayDevice
     readonly property bool hasBattery: batteryDevice.isLaptopBattery
@@ -19,7 +19,7 @@ StyledRect {
     readonly property color batteryIconColor: batteryPct <= 0.2 ? Theme.error : Theme.primary
 
     implicitWidth: layout.implicitWidth + (Tokens.appearance.padding.small * 2)
-    implicitHeight: layout.implicitHeight + Tokens.appearance.padding.small
+    implicitHeight: Tokens.size.barPill
 
     RowLayout {
         id: layout
@@ -36,7 +36,7 @@ StyledRect {
             progress: Resources.memoryUsedPercentage
             iconName: "memory_alt"
             color: root.widgetColor
-            iconPointSize: 11
+            iconPointSize: Tokens.appearance.fontSize.smaller
         }
 
         ProgressIcon {
@@ -47,7 +47,7 @@ StyledRect {
             progress: Resources.cpuUsage
             iconName: "memory"
             color: root.widgetColor
-            iconPointSize: 12
+            iconPointSize: Tokens.appearance.fontSize.small
         }
 
         ProgressIcon {
@@ -59,7 +59,7 @@ StyledRect {
             progress: Math.max(0, Math.min(1.0, Resources.cpuTemp / 100))
             iconName: "device_thermostat"
             color: root.widgetColor
-            iconPointSize: 11
+            iconPointSize: Tokens.appearance.fontSize.smaller
         }
 
         ProgressIcon {
@@ -70,7 +70,7 @@ StyledRect {
             progress: root.batteryPct
             iconName: root.batteryCharging ? "battery_charging_full" : "battery_full"
             color: root.batteryIconColor
-            iconPointSize: 11
+            iconPointSize: Tokens.appearance.fontSize.smaller
         }
     }
 }

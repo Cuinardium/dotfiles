@@ -40,7 +40,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: Tokens.appearance.rounding.normal
-        color: Qt.alpha(Theme.primary, 0.06)
+        color: Surfaces.card
     }
 
     StateLayer {
@@ -58,10 +58,10 @@ Item {
         spacing: Tokens.appearance.spacing.small
 
         ClippingRectangle {
-            Layout.preferredWidth: 104
+            Layout.preferredWidth: Math.round(Layout.preferredHeight * 16 / 9)
             Layout.preferredHeight: root.height - 2 * Tokens.appearance.padding.small
-            radius: Tokens.appearance.rounding.small
-            color: Qt.alpha(Theme.primary, 0.12)
+            radius: Surfaces.inner(Tokens.appearance.rounding.normal, Tokens.appearance.padding.small)
+            color: Surfaces.tonal
 
             readonly property bool video: Slideshow.isVideo(root.path)
 
@@ -101,7 +101,7 @@ Item {
 
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 1
+            spacing: Tokens.appearance.spacing.tiny
 
             StyledText {
                 Layout.fillWidth: true
@@ -137,7 +137,7 @@ Item {
         Row {
             visible: !root.placeholder && opacity > 0
             opacity: root.active ? 1 : 0
-            spacing: 2
+            spacing: Tokens.appearance.spacing.tiny
 
             Behavior on opacity {
                 Anim {
@@ -146,32 +146,32 @@ Item {
             }
 
             IconButton {
-                size: 32
+                size: Tokens.size.chip
                 icon: "skip_previous"
                 label: qsTr("Back")
                 onClicked: root.action("back")
             }
             IconButton {
-                size: 32
+                size: Tokens.size.chip
                 icon: root.paused ? "play_arrow" : "pause"
                 fill: root.paused ? 1 : 0
                 label: root.paused ? qsTr("Resume") : qsTr("Pause")
                 onClicked: root.action("pause")
             }
             IconButton {
-                size: 32
+                size: Tokens.size.chip
                 icon: "skip_next"
                 label: qsTr("Next")
                 onClicked: root.action("next")
             }
             IconButton {
-                size: 32
+                size: Tokens.size.chip
                 icon: "star"
                 label: qsTr("Keep")
                 onClicked: root.action("keep")
             }
             IconButton {
-                size: 32
+                size: Tokens.size.chip
                 icon: "close"
                 iconColor: Theme.error
                 label: qsTr("Close")

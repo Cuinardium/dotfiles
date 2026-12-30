@@ -9,13 +9,12 @@ import qs.services.launcher
 ListView {
     id: list
 
-    readonly property int rowHeight: 56
     readonly property int maxRows: 8
     // What the list would like to be: up to maxRows rows, one row when empty
     // (room for the "no results" line). The panel animates towards it.
     readonly property int shownRows: Math.max(1, Math.min(list.count, list.maxRows))
-    readonly property real wantedHeight: list.shownRows * list.rowHeight + (list.shownRows - 1) * list.spacing
-    readonly property real maxHeight: list.maxRows * list.rowHeight + (list.maxRows - 1) * list.spacing
+    readonly property real wantedHeight: list.shownRows * Tokens.size.resultRow + (list.shownRows - 1) * list.spacing
+    readonly property real maxHeight: list.maxRows * Tokens.size.resultRow + (list.maxRows - 1) * list.spacing
 
     property string emptyText: "No results"
     // Off while the panel is hidden or sliding in: transitions started in a
@@ -26,7 +25,7 @@ ListView {
     signal activated(int index)
 
     clip: true
-    spacing: 2
+    spacing: Tokens.appearance.spacing.tiny
     boundsBehavior: Flickable.StopAtBounds
     // Takes the model only while it is the view in use.
     property bool active: true
@@ -56,8 +55,8 @@ ListView {
     onCurrentIndexChanged: {
         if (list.currentIndex < 0)
             return;
-        const top = list.currentIndex * (list.rowHeight + list.spacing) + list.originY;
-        scrollAnim.show(top, top + list.rowHeight, list.originY, Math.max(list.originY, list.originY + list.contentHeight - list.height));
+        const top = list.currentIndex * (Tokens.size.resultRow + list.spacing) + list.originY;
+        scrollAnim.show(top, top + Tokens.size.resultRow, list.originY, Math.max(list.originY, list.originY + list.contentHeight - list.height));
     }
     onCountChanged: {
         if (list.currentIndex < 0 && list.count > 0)
@@ -77,7 +76,7 @@ ListView {
 
     delegate: ResultRow {
         width: list.width
-        height: list.rowHeight
+        height: Tokens.size.resultRow
         selected: ListView.isCurrentItem
         onClicked: list.activated(index)
     }

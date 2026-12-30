@@ -17,11 +17,11 @@ StyledRect {
 
     Layout.alignment: Qt.AlignVCenter
     implicitWidth: shown ? layout.implicitWidth + Tokens.appearance.padding.small * 2 : 0
-    implicitHeight: layout.implicitHeight + Tokens.appearance.padding.small
+    implicitHeight: Tokens.size.barPill
     visible: implicitWidth > 0
     opacity: shown ? 1 : 0
     clip: true
-    color: Qt.alpha(root.activeColor, 0.12)
+    color: Surfaces.tint(root.activeColor)
 
     Behavior on implicitWidth {
         Anim { type: Anim.Resize }

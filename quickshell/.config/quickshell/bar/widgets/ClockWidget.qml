@@ -11,7 +11,7 @@ StyledRect {
     property bool showDate: true
 
     implicitWidth: layout.implicitWidth + Tokens.appearance.padding.small * 2
-    implicitHeight: 24 + Tokens.appearance.padding.small
+    implicitHeight: Tokens.size.barPill
     Layout.alignment: Qt.AlignVCenter
 
     RowLayout {

@@ -36,7 +36,7 @@ Item {
 
     signal picked(string key)
 
-    implicitHeight: 36
+    implicitHeight: Tokens.size.control
 
     readonly property bool overflowing: tabRow.width > flick.width + 1
     readonly property real fadeWidth: 36
@@ -110,8 +110,8 @@ Item {
                 visible: root._split
                 anchors.verticalCenter: parent.verticalCenter
                 width: 1
-                height: 16
-                color: Qt.alpha(Theme.on_surface_variant, 0.3)
+                height: Tokens.size.glyph
+                color: Surfaces.divider
             }
 
             Repeater {
@@ -188,7 +188,7 @@ Item {
             FetchBar {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
-                anchors.bottomMargin: 4
+                anchors.bottomMargin: Tokens.appearance.spacing.extraSmall
                 width: tab.contentWidth
                 height: 3
                 running: tab.progress?.running ?? false

@@ -98,7 +98,7 @@ ColumnLayout {
             id: sections
 
             width: list.width
-            spacing: 2
+            spacing: Tokens.appearance.spacing.tiny
 
             SectionLabel {
                 visible: BluetoothState.connectedDevices.length > 0

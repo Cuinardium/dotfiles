@@ -47,7 +47,7 @@ Scope {
                 left: true
                 right: true
             }
-            implicitHeight: 40
+            implicitHeight: Tokens.size.bar
             color: "transparent"
 
             UiWindow {

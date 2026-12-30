@@ -22,9 +22,9 @@ Item {
     readonly property var _values: root.options.map(o => typeof o === "string" ? o : o.value ?? o.label)
     readonly property int currentIndex: root._values.indexOf(root.current)
     // Track padding around the chips, in filled mode.
-    readonly property int inset: root.filled ? 4 : 0
+    readonly property int inset: root.filled ? Tokens.appearance.spacing.extraSmall : 0
 
-    implicitHeight: 32
+    implicitHeight: Tokens.size.chip
     implicitWidth: row.implicitWidth + 2 * root.inset
 
     Rectangle {
@@ -48,7 +48,7 @@ Item {
         Row {
             id: row
             height: parent.height
-            spacing: root.filled ? 0 : 2
+            spacing: root.filled ? 0 : Tokens.appearance.spacing.tiny
 
             Repeater {
                 id: repeater

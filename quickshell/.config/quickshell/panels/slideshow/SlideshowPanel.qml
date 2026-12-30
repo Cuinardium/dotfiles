@@ -5,6 +5,7 @@ import Quickshell.Wayland
 import qs
 import qs.panels
 import qs.services
+import qs.style
 
 // Slideshow picker: open a feed and drive the windows already open.
 PanelShell {
@@ -13,10 +14,10 @@ PanelShell {
     name: "slideshow"
     edge: "bottom"
 
-    topPadding: 24
-    bottomPadding: 10
-    leftPadding: 24
-    rightPadding: 24
+    topPadding: Tokens.appearance.spacing.larger
+    bottomPadding: Tokens.appearance.padding.normal
+    leftPadding: Tokens.appearance.spacing.larger
+    rightPadding: Tokens.appearance.spacing.larger
 
     cardLength: panel.pickerLength
     cardDepth: content.wantedHeight + panel.topPadding + panel.bottomPadding
