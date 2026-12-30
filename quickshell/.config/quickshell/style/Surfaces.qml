@@ -6,12 +6,6 @@ import Quickshell
 Singleton {
     id: root
 
-    component Surface: QtObject {
-        property color color
-        property real radius
-        property color borderColor: Qt.alpha(Theme.outline, 0.2)
-    }
-
     // A panel, whether it floats or is glued to an edge.
     readonly property Surface panel: Surface {
         color: root._fill(Theme.background, 0.48)

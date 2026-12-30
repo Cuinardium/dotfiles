@@ -123,12 +123,6 @@ QtObject {
     property color tertiary_fixed: jsonColors.tertiary_fixed
     property color tertiary_fixed_dim: jsonColors.tertiary_fixed_dim
 
-    property int animationDuration: Tokens.appearance.animDurations.large
-
-    component ColorFade: ColorAnimation {
-        duration: root.animationDuration
-    }
-
     Behavior on background { ColorFade {} }
     Behavior on error { ColorFade {} }
     Behavior on error_container { ColorFade {} }
