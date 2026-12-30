@@ -34,6 +34,7 @@ FocusScope {
 
         function onFailed(): void {
             input.text = "";
+            root.revealed = false;
             input.forceActiveFocus();
             shake.restart();
         }
