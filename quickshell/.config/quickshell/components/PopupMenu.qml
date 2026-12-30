@@ -277,14 +277,11 @@ PopupWindow {
         item: root.wanted ? surface : null
     }
 
-    StyledRect {
+    SurfaceRect {
         id: card
 
         anchors.fill: parent
-        color: Surfaces.menu.color
-        radius: Surfaces.menu.radius
-        border.width: 1
-        border.color: Surfaces.menu.borderColor
+        surface: Surfaces.menu
         implicitHeight: column.implicitHeight + Tokens.appearance.padding.small * 2
         opacity: root.fade
         scale: 0.94 + 0.06 * root.motion

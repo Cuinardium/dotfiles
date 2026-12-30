@@ -1,7 +1,9 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import Quickshell
 import Quickshell.Services.Notifications
 import qs.style
+import qs.components
 
 // Action pills, plus a "Reply" pill for notifications with an inline reply.
 // The "default" action has no pill: clicking the card body runs it.
@@ -23,17 +25,23 @@ Flow {
     Repeater {
         model: root.actions
 
-        NotificationActionButton {
+        ActionButton {
             required property NotificationAction modelData
-            action: modelData
-            iconMode: root.notification?.hasActionIcons ?? false
+            tonal: true
+            compact: true
+            text: modelData?.text ?? ""
+            // The action's identifier is then an icon's name, if the theme has it.
+            image: root.notification?.hasActionIcons ? Quickshell.iconPath(modelData?.identifier ?? "", true) : ""
+            onClicked: modelData?.invoke()
         }
     }
 
-    NotificationActionButton {
+    ActionButton {
         visible: root.hasReply
-        label: qsTr("Reply")
-        materialIcon: "reply"
+        tonal: true
+        compact: true
+        text: qsTr("Reply")
+        icon: "reply"
         active: root.replyOpen
         onClicked: root.replyToggled()
     }

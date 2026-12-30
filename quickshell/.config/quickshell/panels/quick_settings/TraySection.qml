@@ -6,7 +6,6 @@ import qs
 import qs.components
 import qs.services
 import qs.style
-import qs.style.motions
 
 // "Background apps": the hidden system tray. Rarely used, so it lives at the
 // bottom of quick settings instead of in the bar, collapsed to a single row.
@@ -69,15 +68,8 @@ ColumnLayout {
                 Layout.fillWidth: true
             }
 
-            MaterialIcon {
-                text: "expand_more"
-                color: Theme.on_surface_variant
-                font.pointSize: Tokens.appearance.fontSize.normal
-                rotation: root.expanded ? 180 : 0
-
-                Behavior on rotation {
-                    Anim { type: Anim.Resize }
-                }
+            ExpandIcon {
+                open: root.expanded
             }
         }
 

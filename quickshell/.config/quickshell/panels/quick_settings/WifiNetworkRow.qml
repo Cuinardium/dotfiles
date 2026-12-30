@@ -40,7 +40,7 @@ ColumnLayout {
     onExpandedChanged: {
         password.text = "";
         if (root.expanded)
-            password.forceActiveFocus();
+            password.focusInput();
     }
 
     Connections {
@@ -118,74 +118,34 @@ ColumnLayout {
         }
     }
 
-    Item {
+    Expander {
         Layout.fillWidth: true
-        Layout.preferredHeight: root.expanded ? passwordBox.height + Tokens.appearance.padding.smaller * 2 : 0
-        clip: true
-        visible: Layout.preferredHeight > 0
+        open: root.expanded
+        topPadding: Tokens.appearance.padding.smaller
+        bottomPadding: Tokens.appearance.padding.smaller
 
-        Behavior on Layout.preferredHeight {
-            Anim { type: Anim.Resize }
-        }
+        TextField {
+            id: password
 
-        Rectangle {
-            id: passwordBox
-
-            y: Tokens.appearance.padding.smaller
             width: parent.width
-            height: 32
-            radius: Tokens.appearance.rounding.full
-            color: Qt.alpha(Theme.primary, 0.12)
+            icon: "key"
+            secret: true
+            placeholder: qsTr("Password")
+            label: qsTr("Password for %1").arg(root.network.name)
+            onAccepted: {
+                if (submit.enabled)
+                    submit.clicked();
+            }
 
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: Tokens.appearance.padding.normal
-                anchors.rightMargin: 2
-                spacing: Tokens.appearance.spacing.smaller
+            IconButton {
+                id: submit
 
-                MaterialIcon {
-                    text: "key"
-                    color: Theme.primary
-                    font.pointSize: Tokens.appearance.fontSize.smaller
-                }
-
-                TextInput {
-                    id: password
-
-                    Layout.fillWidth: true
-                    verticalAlignment: TextInput.AlignVCenter
-                    color: Theme.on_surface_variant
-                    font.pointSize: Tokens.appearance.fontSize.small
-                    font.family: Tokens.appearance.fontFamily.sans
-                    echoMode: TextInput.Password
-                    clip: true
-
-                    Accessible.role: Accessible.EditableText
-                    Accessible.name: qsTr("Password for %1").arg(root.network.name)
-
-                    StyledText {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: qsTr("Password")
-                        color: Theme.on_surface_variant
-                        visible: !parent.text
-                    }
-
-                    onAccepted: {
-                        if (submit.enabled)
-                            submit.clicked();
-                    }
-                }
-
-                IconButton {
-                    id: submit
-
-                    icon: "arrow_forward"
-                    label: qsTr("Connect")
-                    enabled: password.text.length > 0
-                    onClicked: {
-                        root.error = "";
-                        root.pskSubmitted(password.text);
-                    }
+                icon: "arrow_forward"
+                label: qsTr("Connect")
+                enabled: password.text.length > 0
+                onClicked: {
+                    root.error = "";
+                    root.pskSubmitted(password.text);
                 }
             }
         }

@@ -23,7 +23,7 @@ Rectangle {
 
     implicitHeight: 232
     radius: Tokens.appearance.rounding.large
-    color: Qt.alpha(Theme.primary, 0.1)
+    color: Surfaces.tonal
 
     ColumnLayout {
         anchors.fill: parent
@@ -83,13 +83,14 @@ Rectangle {
                 wrapMode: TextEdit.Wrap
                 textFormat: TextEdit.PlainText
                 color: Theme.on_surface
-                selectionColor: Qt.alpha(Theme.primary, 0.4)
-                font.pixelSize: Tokens.appearance.fontSize.large
+                selectionColor: Surfaces.textSelection
+                font.pointSize: Tokens.appearance.fontSize.normal
                 font.family: Tokens.appearance.fontFamily.sans
 
                 StyledText {
                     visible: input.text === ""
                     text: qsTr("First message (optional)")
+                    font.pointSize: input.font.pointSize
                     color: Theme.on_surface_variant
                 }
 
@@ -131,7 +132,6 @@ Rectangle {
                 Layout.fillWidth: true
             }
             ActionButton {
-                implicitHeight: 36
                 icon: "rocket_launch"
                 text: qsTr("Launch")
                 onClicked: Launcher.activate(0)

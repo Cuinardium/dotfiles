@@ -215,6 +215,7 @@ class Instance:
         (self.config / "machine.json").write_text(json.dumps({"primaryScreen": SCREEN, "agentsMonitor": SCREEN}))
         shutil.copy(QA / "colors.json", self.config / "style/colors.json")
         shutil.copytree(QA / "overlay", self.config, dirs_exist_ok=True)
+        self._patch("services/Polkit.qml", r"^    PolkitAgent \{$", "    FakePolkitAgent {")
         self._patch("Ipc.qml", r"^    UiIpc \{\}$", "    UiIpc {}\n    TraceIpc {}")
         if slow != 1:
             style = self.config / "style/style.json"

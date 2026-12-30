@@ -517,39 +517,19 @@ Item {
             cellWidth: Math.floor((grid.width - 2 * grid.edge) / grid.columns)
             cellHeight: Math.floor(grid.cellWidth * (grid.portraitCells ? 16 / 9 : 9 / 16))
 
-            // The highlight is positioned by hand (to slide with Anim), which
-            // also turns off GridView's own keep-current-in-view, so scroll
-            // here: just enough to bring the selected row fully into view.
-            onCurrentIndexChanged: grid.ensureVisible(grid.currentIndex)
-
-            function ensureVisible(index: int): void {
-                if (index < 0 || grid.columns <= 0)
+            onCurrentIndexChanged: {
+                if (grid.currentIndex < 0 || grid.columns <= 0)
                     return;
-                const top = Math.floor(index / grid.columns) * grid.cellHeight + grid.originY - grid.edge;
-                const bottom = top + grid.cellHeight + 2 * grid.edge;
-                const viewTop = scrollAnim.running ? scrollAnim.to : grid.contentY;
-                let y = viewTop;
-                if (top < viewTop)
-                    y = top;
-                else if (bottom > viewTop + grid.height)
-                    y = bottom - grid.height;
-                y = Math.max(grid.originY - grid.topMargin,
-                    Math.min(y, grid.originY + grid.contentHeight + grid.bottomMargin - grid.height));
-                if (y === viewTop)
-                    return;
-                scrollAnim.to = y;
-                scrollAnim.restart();
+                const top = Math.floor(grid.currentIndex / grid.columns) * grid.cellHeight + grid.originY - grid.edge;
+                const low = grid.originY - grid.topMargin;
+                scrollAnim.show(top, top + grid.cellHeight + 2 * grid.edge, low,
+                    Math.max(low, grid.originY + grid.contentHeight + grid.bottomMargin - grid.height));
             }
 
-            Anim {
+            ScrollAnim {
                 id: scrollAnim
                 target: grid
-                property: "contentY"
-                type: Anim.Scroll
             }
-
-            // A wheel or drag takes over from a running keyboard scroll.
-            onMovementStarted: scrollAnim.stop()
 
             // Scrolling (wheel or drag) to the bottom of a feed asks for more.
             // Only a user's movement: a refresh or a keyboard scroll landing at
@@ -586,38 +566,15 @@ Item {
             }
 
             highlightFollowsCurrentItem: false
-            property real ringX: 0
-            property real ringY: 0
-            onCurrentItemChanged: {
-                if (currentItem) {
-                    ringX = currentItem.x;
-                    ringY = currentItem.y;
-                }
-            }
-
-            highlight: Rectangle {
-                // Over the cells, sliding with the selection. Keeps its place
-                // while the model is swapped (currentItem null for a frame).
-                z: 2
-                x: (grid.currentItem ? grid.currentItem.x : grid.ringX) + grid.cellPadding - 3
-                y: (grid.currentItem ? grid.currentItem.y : grid.ringY) + grid.cellPadding - 3
-                width: grid.cellWidth - 2 * grid.cellPadding + 6
-                height: grid.cellHeight - 2 * grid.cellPadding + 6
+            // Keeps its place while the model is swapped.
+            highlight: SelectionMark {
+                target: grid.currentItem
+                outline: true
+                outset: 3 - grid.cellPadding
+                targetRadius: Tokens.appearance.rounding.small + grid.cellPadding
                 visible: root.selected !== null
-                radius: Tokens.appearance.rounding.small + 3
-                // Grows with the selected cell so the ring stays concentric
-                // with it (same 3px gap, radius = cell radius + gap).
+                // Grows with the selected cell so the ring stays concentric.
                 scale: grid.selectedScale
-                color: "transparent"
-                border.width: 2
-                border.color: Theme.primary
-
-                Behavior on x {
-                    Anim { type: Anim.Highlight }
-                }
-                Behavior on y {
-                    Anim { type: Anim.Highlight }
-                }
             }
 
             readonly property int cellPadding: 6
@@ -899,8 +856,8 @@ Item {
             // Fixed: its children fill *its* height, which would otherwise make
             // the row compete with the grid for the column's free space.
             Layout.fillHeight: false
-            Layout.preferredHeight: 44
-            Layout.maximumHeight: 44
+            Layout.preferredHeight: Tokens.footerHeight
+            Layout.maximumHeight: Tokens.footerHeight
             spacing: Tokens.appearance.spacing.smaller
 
             // Palette: one chip per candidate seed.
@@ -964,6 +921,7 @@ Item {
                         spacing: chips.chipSpacing
 
                         Repeater {
+                            id: seedChips
                             model: paletteStrip.candidates
 
                             Rectangle {
@@ -1012,25 +970,11 @@ Item {
                         }
                     }
 
-                    // Slides to the chosen chip, in that chip's primary.
-                    Rectangle {
-                        readonly property var chosen: paletteStrip.candidates[root.shownSeed] ?? null
-                        visible: chosen !== null
-                        x: root.shownSeed * (chips.chipWidth + chips.chipSpacing) - 3
-                        y: -3
-                        width: chips.chipWidth + 6
-                        height: chips.height + 6
-                        radius: Tokens.appearance.rounding.full
-                        color: "transparent"
-                        border.width: 2
-                        border.color: chosen?.primary ?? "transparent"
-
-                        Behavior on x {
-                            Anim { type: Anim.Highlight }
-                        }
-                        Behavior on border.color {
-                            Anim { type: Anim.Tint }
-                        }
+                    // In the chosen chip's primary.
+                    SelectionMark {
+                        target: root.shownSeed >= 0 && root.shownSeed < seedChips.count ? seedChips.itemAt(root.shownSeed) : null
+                        outline: true
+                        ink: paletteStrip.candidates[root.shownSeed]?.primary ?? "transparent"
                     }
                 }
 
@@ -1073,37 +1017,25 @@ Item {
             }
 
             // Keep: copy the selected feed image into the library.
-            Rectangle {
+            IconButton {
                 visible: root.selected !== null && Wallpapers.isFeedImage(root.selected.path)
-                Layout.fillHeight: true
-                Layout.preferredWidth: height
-                radius: Tokens.appearance.rounding.full
-                color: Qt.alpha(Theme.primary, 0.12)
-
-                IconButton {
-                    anchors.fill: parent
-                    icon: "keep"
-                    label: qsTr("Keep in the library (s)")
-                    iconSize: Tokens.appearance.fontSize.large
-                    onClicked: root.keepSelected()
-                }
+                size: Tokens.footerHeight
+                tonal: true
+                icon: "keep"
+                label: qsTr("Keep in the library (s)")
+                iconSize: Tokens.appearance.fontSize.large
+                onClicked: root.keepSelected()
             }
 
             // Random
-            Rectangle {
-                Layout.fillHeight: true
-                Layout.preferredWidth: height
-                radius: Tokens.appearance.rounding.full
-                color: Qt.alpha(Theme.primary, 0.12)
-
-                IconButton {
-                    anchors.fill: parent
-                    icon: "shuffle"
-                    label: root.isFeed ? qsTr("A fresh one from the feed (r)") : qsTr("Random from this folder (r)")
-                    iconSize: Tokens.appearance.fontSize.large
-                    enabled: root.folder !== null
-                    onClicked: root.randomize()
-                }
+            IconButton {
+                size: Tokens.footerHeight
+                tonal: true
+                icon: "shuffle"
+                label: root.isFeed ? qsTr("A fresh one from the feed (r)") : qsTr("Random from this folder (r)")
+                iconSize: Tokens.appearance.fontSize.large
+                enabled: root.folder !== null
+                onClicked: root.randomize()
             }
 
             // Apply

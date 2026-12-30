@@ -11,14 +11,13 @@ import qs.style.motions
 FocusScope {
     id: root
 
-    property bool revealed: false
 
     implicitHeight: column.implicitHeight
 
     function reset(): void {
         input.text = "";
-        root.revealed = false;
-        input.forceActiveFocus();
+        input.revealed = false;
+        input.focusInput();
     }
 
     function submit(): void {
@@ -34,8 +33,8 @@ FocusScope {
 
         function onFailed(): void {
             input.text = "";
-            root.revealed = false;
-            input.forceActiveFocus();
+            input.revealed = false;
+            input.focusInput();
             shake.restart();
         }
 
@@ -43,36 +42,6 @@ FocusScope {
         function onActiveChanged(): void {
             if (!Polkit.active)
                 input.text = "";
-        }
-    }
-
-    component Pill: StyledRect {
-        id: pill
-
-        property alias label: pillText.text
-        property bool filled: false
-
-        signal clicked
-
-        implicitWidth: pillText.implicitWidth + Tokens.appearance.spacing.larger * 2
-        implicitHeight: 36
-        color: pill.filled ? Theme.primary : Qt.alpha(Theme.primary, 0.12)
-        opacity: pill.enabled ? 1 : 0.38
-
-        Accessible.role: Accessible.Button
-        Accessible.name: pill.label
-
-        StyledText {
-            id: pillText
-            anchors.centerIn: parent
-            color: pill.filled ? Theme.on_primary : Theme.primary
-            font.weight: Font.DemiBold
-        }
-
-        StateLayer {
-            radius: Tokens.appearance.rounding.full
-            effectColor: pillText.color
-            onClicked: pill.clicked()
         }
     }
 
@@ -126,13 +95,16 @@ FocusScope {
             font.pointSize: Tokens.appearance.fontSize.smaller
         }
 
-        StyledRect {
-            id: field
+        TextField {
+            id: input
 
             Layout.fillWidth: true
             Layout.topMargin: Tokens.appearance.spacing.smaller
-            implicitHeight: 44
-            color: Qt.alpha(Theme.primary, 0.12)
+            large: true
+            readOnly: Polkit.checking
+            secret: !Polkit.responseVisible
+            placeholder: Polkit.prompt || qsTr("Password")
+            onAccepted: root.submit()
 
             transform: Translate {
                 id: offset
@@ -146,50 +118,11 @@ FocusScope {
                 NumberAnimation { target: offset; property: "x"; to: 0; duration: 60 }
             }
 
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: Tokens.appearance.spacing.normal
-                anchors.rightMargin: Tokens.appearance.spacing.smaller
-                spacing: Tokens.appearance.spacing.smaller
-
-                TextInput {
-                    id: input
-
-                    Layout.fillWidth: true
-                    verticalAlignment: TextInput.AlignVCenter
-                    focus: true
-                    clip: true
-                    readOnly: Polkit.checking
-                    echoMode: root.revealed || Polkit.responseVisible ? TextInput.Normal : TextInput.Password
-                    passwordCharacter: "•"
-                    inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
-                    color: Theme.on_surface
-                    opacity: Polkit.checking ? 0.5 : 1
-                    selectionColor: Qt.alpha(Theme.primary, 0.4)
-                    font.pointSize: Tokens.appearance.fontSize.normal
-                    font.family: Tokens.appearance.fontFamily.sans
-
-                    Accessible.role: Accessible.EditableText
-                    Accessible.passwordEdit: input.echoMode === TextInput.Password
-                    Accessible.name: placeholder.text
-
-                    onAccepted: root.submit()
-
-                    StyledText {
-                        id: placeholder
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: Polkit.prompt || qsTr("Password")
-                        color: Theme.on_surface_variant
-                        visible: !input.text
-                    }
-                }
-
-                IconButton {
-                    visible: !Polkit.responseVisible
-                    icon: root.revealed ? "visibility_off" : "visibility"
-                    label: root.revealed ? qsTr("Hide password") : qsTr("Show password")
-                    onClicked: root.revealed = !root.revealed
-                }
+            IconButton {
+                visible: !Polkit.responseVisible
+                icon: input.revealed ? "visibility_off" : "visibility"
+                label: input.revealed ? qsTr("Hide password") : qsTr("Show password")
+                onClicked: input.revealed = !input.revealed
             }
         }
 
@@ -232,14 +165,14 @@ FocusScope {
                 }
             }
 
-            Pill {
-                label: qsTr("Cancel")
+            ActionButton {
+                tonal: true
+                text: qsTr("Cancel")
                 onClicked: Polkit.cancel()
             }
 
-            Pill {
-                label: qsTr("Authenticate")
-                filled: true
+            ActionButton {
+                text: qsTr("Authenticate")
                 enabled: input.text !== "" && !Polkit.checking
                 onClicked: root.submit()
             }

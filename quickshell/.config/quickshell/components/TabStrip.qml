@@ -60,23 +60,7 @@ Item {
         const t = root.currentTab;
         if (!t)
             return;
-        const max = Math.max(0, tabRow.width - flick.width);
-        const from = scroll.running ? scroll.to : flick.contentX;
-        let x = from;
-        if (t.x - root.fadeWidth < x)
-            x = t.x - root.fadeWidth;
-        else if (t.x + t.width + root.fadeWidth > x + flick.width)
-            x = t.x + t.width + root.fadeWidth - flick.width;
-        x = Math.max(0, Math.min(x, max));
-        if (x === from)
-            return;
-        scroll.stop();
-        if (animate && root.animate) {
-            scroll.to = x;
-            scroll.start();
-        } else {
-            flick.contentX = x;
-        }
+        scroll.show(t.x - root.fadeWidth, t.x + t.width + root.fadeWidth, 0, Math.max(0, tabRow.width - flick.width), animate && root.animate);
     }
 
     onCurrentTabChanged: Qt.callLater(root.reveal, true)
@@ -102,16 +86,14 @@ Item {
             maskSource: fade
         }
 
-        Anim {
+        ScrollAnim {
             id: scroll
             target: flick
             property: "contentX"
-            type: Anim.Scroll
         }
 
-        SlidingPill {
+        SelectionMark {
             target: root.currentTab
-            height: root.height
         }
 
         Row {
@@ -186,69 +168,28 @@ Item {
     Component {
         id: tabDelegate
 
-        Item {
+        Chip {
             id: tab
             required property string modelData
             readonly property string key: tab.modelData
-            readonly property string label: root.labelFor(tab.key)
-            readonly property bool isCurrent: tab.key === root.current
-            readonly property var icon: root.iconFor ? root.iconFor(tab.key) : null
-            readonly property bool dot: root.dotFor ? root.dotFor(tab.key) : false
+            readonly property var iconInfo: root.iconFor ? root.iconFor(tab.key) : null
             readonly property var progress: root.progressFor ? root.progressFor(tab.key) : null
 
-            // Sized for the bold label, so selecting a tab doesn't nudge the
-            // ones after it.
-            width: labelRow.implicitWidth + 2 * Tokens.appearance.padding.larger
             height: root.height
-
-            TextMetrics {
-                id: boldName
-                text: tab.label
-                font.family: nameText.font.family
-                font.pointSize: nameText.font.pointSize
-                font.weight: Font.DemiBold
-            }
-
-            Row {
-                id: labelRow
-                anchors.centerIn: parent
-                spacing: 4
-
-                MaterialIcon {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: tab.icon !== null
-                    text: tab.icon?.name ?? ""
-                    fill: tab.icon?.filled ? 1 : 0
-                    color: tab.isCurrent || tab.icon?.active ? Theme.primary : Theme.on_surface_variant
-                    font.pointSize: Tokens.appearance.fontSize.small
-                }
-
-                StyledText {
-                    id: nameText
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Math.ceil(boldName.advanceWidth)
-                    horizontalAlignment: Text.AlignHCenter
-                    text: tab.label
-                    color: tab.isCurrent ? Theme.primary : Theme.on_surface_variant
-                    font.pointSize: Tokens.appearance.fontSize.small
-                    font.weight: tab.isCurrent ? Font.DemiBold : Font.Normal
-                }
-
-                Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: tab.dot
-                    width: 6
-                    height: 6
-                    radius: 3
-                    color: Theme.primary
-                }
-            }
+            text: root.labelFor(tab.key)
+            icon: tab.iconInfo?.name ?? ""
+            iconFilled: tab.iconInfo?.filled ?? false
+            iconActive: tab.iconInfo?.active ?? false
+            dot: root.dotFor ? root.dotFor(tab.key) : false
+            selected: tab.key === root.current
+            acceptsWheel: false
+            onClicked: root.picked(tab.key)
 
             FetchBar {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 4
-                width: labelRow.implicitWidth
+                width: tab.contentWidth
                 height: 3
                 running: tab.progress?.running ?? false
                 progress: tab.progress?.progress ?? 0
@@ -260,13 +201,6 @@ Item {
                         type: Anim.Fade
                     }
                 }
-            }
-
-            StateLayer {
-                radius: Tokens.appearance.rounding.full
-                effectColor: Theme.primary
-                acceptsWheel: false
-                onClicked: root.picked(tab.key)
             }
         }
     }

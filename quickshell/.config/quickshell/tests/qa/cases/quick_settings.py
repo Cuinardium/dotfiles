@@ -130,7 +130,7 @@ class QuickSettings(ShellCase):
                 self.assertEqual([p for p in report["problems"] if p["kind"] == "cut off"], [])
                 trace = json.loads((self.qa.dir / "trace.json").read_text())
                 card = next(i for i, item in enumerate(trace["items"])
-                            if item["path"] == "QQuickRectangle" and item["text"] == "")
+                            if item["path"] == "SurfaceRect")
                 parts = [change[6] for _, changes, _ in trace["frames"]
                          for change in changes if change[0] == card and len(change) > 1]
                 self.assertTrue(any(p > 0 for p in parts))

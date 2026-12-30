@@ -97,21 +97,12 @@ Item {
                 color: Theme.primary
             }
 
-            Item {
-                implicitWidth: 28
-                implicitHeight: 28
-
-                MaterialIcon {
-                    anchors.centerIn: parent
-                    text: "delete_sweep"
-                    color: Theme.error
-                }
-
-                StateLayer {
-                    radius: Tokens.appearance.rounding.full
-                    uiName: "Clear all"
-                    onClicked: root.clearAll()
-                }
+            IconButton {
+                icon: "delete_sweep"
+                iconColor: Theme.error
+                iconSize: Tokens.appearance.fontSize.large
+                label: "Clear all"
+                onClicked: root.clearAll()
             }
         }
 
@@ -138,28 +129,15 @@ Item {
                 cacheBuffer: 10000
                 keyNavigationEnabled: false
 
-                // Slides between groups instead of snapping (see
-                // WorkspaceSlidingBackground). Drawn over the cards as an
+                // Drawn over the cards as an
                 // outline since they have their own fill.
                 highlightFollowsCurrentItem: false
-                highlight: Rectangle {
-                    z: 2
-                    x: 0
-                    width: notifList.width
-                    y: notifList.currentItem?.y ?? 0
-                    height: notifList.currentItem?.height ?? 0
-                    visible: root.keyboardActive && notifList.currentItem !== null
-                    radius: Tokens.appearance.rounding.normal
-                    color: "transparent"
-                    border.width: 2
-                    border.color: Theme.primary
-
-                    Behavior on y {
-                        Anim { type: Anim.Highlight }
-                    }
-                    Behavior on height {
-                        Anim { type: Anim.Highlight }
-                    }
+                highlight: SelectionMark {
+                    target: notifList.currentItem
+                    outline: true
+                    outset: 0
+                    targetRadius: Tokens.appearance.rounding.normal
+                    visible: root.keyboardActive && target !== null
                 }
 
                 remove: Transition {

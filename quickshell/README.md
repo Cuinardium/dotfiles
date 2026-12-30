@@ -30,6 +30,18 @@ Components never pick numbers. They say what something is and `style/` decides:
 `style/motions/Anim.qml`), `Surfaces.menu.radius` for backgrounds, `Tokens` for
 the rest. `bun test style` fails when a fixed value is added outside `style/`.
 
+Build with what is in `components/` before drawing something new:
+
+| For | Use |
+|---|---|
+| a background that floats | `SurfaceRect` (edge panels: `panels/PanelShell`) |
+| a one-line field, passwords included | `TextField` |
+| a button | `ActionButton` (`tonal`, `compact`), `IconButton` (`tonal`, `active`) |
+| choosing one of a few | `ChipGroup`; `TabStrip` when they may not fit |
+| marking what is selected in a row, list or grid | `SelectionMark`, with `ScrollAnim` to keep it in view |
+| something that unfolds | `Expander`, `ExpandIcon` |
+| "working on it" | `BusyPulse` |
+
 ## Shortcuts and IPC
 
 Global shortcuts (bind with `hl.dsp.global("quickshell:<name>")`):

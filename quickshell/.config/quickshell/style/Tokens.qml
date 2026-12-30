@@ -96,5 +96,8 @@ Singleton {
         property AnimDurationTokens animDurations: AnimDurationTokens {}
     }
 
+    // The row of controls under a picker.
+    readonly property int footerHeight: 40
+
     readonly property AppearanceGroup appearance: AppearanceGroup {}
 }

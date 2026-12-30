@@ -53,59 +53,26 @@ ListView {
         list.contentY = list.originY;
     }
 
-    // The highlight is positioned by hand (to slide with Anim), which also
-    // turns off ListView's own keep-current-in-view, so scroll here: just
-    // enough to bring the selected row fully into view.
     onCurrentIndexChanged: {
-        list.ensureVisible(list.currentIndex);
+        if (list.currentIndex < 0)
+            return;
+        const top = list.currentIndex * (list.rowHeight + list.spacing) + list.originY;
+        scrollAnim.show(top, top + list.rowHeight, list.originY, Math.max(list.originY, list.originY + list.contentHeight - list.height));
     }
     onCountChanged: {
         if (list.currentIndex < 0 && list.count > 0)
             list.currentIndex = 0;
     }
 
-    function ensureVisible(index: int): void {
-        if (index < 0)
-            return;
-        const top = index * (list.rowHeight + list.spacing) + list.originY;
-        const bottom = top + list.rowHeight;
-        const viewTop = scrollAnim.running ? scrollAnim.to : list.contentY;
-        let y = viewTop;
-        if (top < viewTop)
-            y = top;
-        else if (bottom > viewTop + list.height)
-            y = bottom - list.height;
-        y = Math.max(list.originY, Math.min(y, list.originY + list.contentHeight - list.height));
-        if (y === viewTop)
-            return;
-        scrollAnim.to = y;
-        scrollAnim.restart();
-    }
-
-    Anim {
+    ScrollAnim {
         id: scrollAnim
         target: list
-        property: "contentY"
-        type: Anim.Scroll
     }
 
-    // A wheel or drag takes over from a running keyboard scroll.
-    onMovementStarted: scrollAnim.stop()
-
     highlightFollowsCurrentItem: false
-    highlight: Rectangle {
-        width: list.width
-        height: list.rowHeight
-        y: list.currentItem ? list.currentItem.y : 0
-        visible: list.count > 0 && list.currentIndex >= 0
-        radius: Tokens.appearance.rounding.normal
-        color: Qt.alpha(Theme.primary, 0.14)
-
-        Behavior on y {
-            Anim {
-                type: Anim.Highlight
-            }
-        }
+    highlight: SelectionMark {
+        target: list.currentItem
+        targetRadius: Tokens.appearance.rounding.normal
     }
 
     delegate: ResultRow {

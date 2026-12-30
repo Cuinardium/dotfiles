@@ -182,17 +182,13 @@ PanelWindow {
         onVisibleChanged: if (panel.open)
             forceActiveFocus()
 
-        Rectangle {
+        SurfaceRect {
             id: card
 
             width: panel.totalWidth
             height: panel.bodyHeight + panel.padding * 2
             y: panel.headroom - (1 - panel.shown) * panel.dropDistance
             opacity: Math.max(0, Math.min(1, panel.shown))
-            radius: Surfaces.panel.radius
-            color: Surfaces.panel.color
-            border.width: 1
-            border.color: Surfaces.panel.borderColor
 
             Item {
                 id: pages

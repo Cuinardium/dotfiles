@@ -58,8 +58,9 @@ screens. It records whatever is on them: ask the user every time.
 ## Limits
 
 - It needs a running Hyprland session to nest in, so it doesn't work in CI.
-- There is no Bluetooth, network or polkit in there: their tiles are off, and
-  the password dialog can't be tried.
+- There is no Bluetooth or network in there: their tiles are off. Polkit is a
+  fake that opens the real password dialog: `./qa ipc -- fakePolkit request`,
+  then `fakePolkit answer right` (or anything else, to be refused).
 - Theme, clock, wallpapers, apps and audio devices are fixtures, the same every
   time (`qalib/fixtures.py`, `colors.json`). CPU and memory gauges are real.
 

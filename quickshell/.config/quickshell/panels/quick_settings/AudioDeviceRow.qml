@@ -5,7 +5,6 @@ import QtQuick.Layouts
 import qs.components
 import qs.services
 import qs.style
-import qs.style.motions
 
 // Default device row (output or input) that expands inline into the device list.
 ColumnLayout {
@@ -19,7 +18,7 @@ ColumnLayout {
     property var devices: []
     property bool expanded: false
     // The list is sliding open or shut.
-    readonly property bool resizing: resizeAnim.running
+    readonly property bool resizing: list.resizing
 
     signal muteToggled()
     signal selected(var node)
@@ -67,81 +66,64 @@ ColumnLayout {
                 elide: Text.ElideRight
             }
 
-            MaterialIcon {
+            ExpandIcon {
                 visible: root.devices.length > 1
-                text: "expand_more"
-                color: Theme.on_surface_variant
-                font.pointSize: Tokens.appearance.fontSize.normal
-                rotation: root.expanded ? 180 : 0
-
-                Behavior on rotation {
-                    Anim { type: Anim.Resize }
-                }
+                open: root.expanded
             }
         }
     }
 
-    Item {
+    Expander {
+        id: list
+
         Layout.fillWidth: true
-        Layout.preferredHeight: root.expanded ? list.implicitHeight : 0
-        clip: true
-        visible: Layout.preferredHeight > 0
+        open: root.expanded
+        bottomPadding: Tokens.appearance.padding.smaller
 
-        Behavior on Layout.preferredHeight {
-            Anim { id: resizeAnim; type: Anim.Resize }
-        }
+        Repeater {
+            model: root.devices
 
-        Column {
-            id: list
+            delegate: Item {
+                id: device
 
-            width: parent.width
-            bottomPadding: Tokens.appearance.padding.smaller
+                required property var modelData
+                readonly property bool isCurrent: device.modelData === root.current
 
-            Repeater {
-                model: root.devices
+                width: list.width
+                height: 30
 
-                delegate: Item {
-                    id: device
+                StateLayer {
+                    anchors.fill: parent
+                    radius: Tokens.appearance.rounding.small
+                    effectColor: Theme.primary
+                    uiName: Audio.deviceName(device.modelData)
+                    onClicked: {
+                        root.selected(device.modelData);
+                        root.expanded = false;
+                    }
+                }
 
-                    required property var modelData
-                    readonly property bool isCurrent: device.modelData === root.current
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 4
+                    anchors.rightMargin: Tokens.appearance.padding.small
+                    spacing: Tokens.appearance.spacing.smaller
 
-                    width: list.width
-                    height: 30
-
-                    StateLayer {
-                        anchors.fill: parent
-                        radius: Tokens.appearance.rounding.small
-                        effectColor: Theme.primary
-                        uiName: Audio.deviceName(device.modelData)
-                        onClicked: {
-                            root.selected(device.modelData);
-                            root.expanded = false;
-                        }
+                    MaterialIcon {
+                        Layout.preferredWidth: 28
+                        horizontalAlignment: Text.AlignHCenter
+                        text: device.isCurrent ? "check_circle" : "radio_button_unchecked"
+                        fill: device.isCurrent ? 1 : 0
+                        color: device.isCurrent ? Theme.primary : Theme.outline
+                        font.pointSize: Tokens.appearance.fontSize.normal
                     }
 
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 4
-                        anchors.rightMargin: Tokens.appearance.padding.small
-                        spacing: Tokens.appearance.spacing.smaller
-
-                        MaterialIcon {
-                            Layout.preferredWidth: 28
-                            horizontalAlignment: Text.AlignHCenter
-                            text: device.isCurrent ? "check_circle" : "radio_button_unchecked"
-                            fill: device.isCurrent ? 1 : 0
-                            color: device.isCurrent ? Theme.primary : Theme.outline
-                            font.pointSize: Tokens.appearance.fontSize.normal
-                        }
-
-                        StyledText {
-                            Layout.fillWidth: true
-                            text: Audio.deviceName(device.modelData)
-                            color: device.isCurrent ? Theme.primary : Theme.on_surface
-                            font.pointSize: Tokens.appearance.fontSize.smaller
-                            elide: Text.ElideRight
-                        }
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: Audio.deviceName(device.modelData)
+                        color: device.isCurrent ? Theme.primary : Theme.on_surface
+                        font.pointSize: Tokens.appearance.fontSize.smaller
+                        elide: Text.ElideRight
                     }
                 }
             }

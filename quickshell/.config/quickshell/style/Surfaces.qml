@@ -27,6 +27,14 @@ Singleton {
         radius: Tokens.appearance.rounding.full
     }
 
+    // Tints of the accent, over any of the above.
+    readonly property color tonal: Qt.alpha(Theme.primary, 0.12) // fields, buttons, tracks
+    readonly property color tonalActive: Qt.alpha(Theme.primary, 0.28)
+    readonly property color selected: Qt.alpha(Theme.primary, 0.16)
+    readonly property color textSelection: Qt.alpha(Theme.primary, 0.4)
+
+    readonly property real disabledOpacity: 0.38
+
     function _fill(color: color, alpha: real): color {
         return Qt.alpha(color, Math.min(1, alpha * StyleConfig.opacity));
     }

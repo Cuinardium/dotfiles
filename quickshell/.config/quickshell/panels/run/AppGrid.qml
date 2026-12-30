@@ -16,6 +16,7 @@ GridView {
     property bool active: false
     readonly property int columns: Math.max(4, Math.round(grid.width / 124))
     readonly property int rows: 3
+    readonly property int cellMargin: 3
     readonly property real wantedHeight: grid.rows * grid.cellHeight
 
     signal activated(int index)
@@ -50,51 +51,23 @@ GridView {
 
     onCountChanged: if (grid.currentIndex < 0 && grid.count > 0) grid.currentIndex = 0
 
-    // The highlight is placed by hand (to slide), so scroll by hand too.
     onCurrentIndexChanged: {
         if (grid.currentIndex < 0)
             return;
         const top = Math.floor(grid.currentIndex / grid.columns) * grid.cellHeight + grid.originY;
-        const viewTop = scrollAnim.running ? scrollAnim.to : grid.contentY;
-        let y = viewTop;
-        if (top < viewTop)
-            y = top;
-        else if (top + grid.cellHeight > viewTop + grid.height)
-            y = top + grid.cellHeight - grid.height;
-        if (y === viewTop)
-            return;
-        scrollAnim.to = y;
-        scrollAnim.restart();
+        scrollAnim.show(top, top + grid.cellHeight, grid.originY, Math.max(grid.originY, grid.originY + grid.contentHeight - grid.height));
     }
 
-    Anim {
+    ScrollAnim {
         id: scrollAnim
         target: grid
-        property: "contentY"
-        type: Anim.Scroll
     }
-    onMovementStarted: scrollAnim.stop()
 
     highlightFollowsCurrentItem: false
-    highlight: Rectangle {
-        x: (grid.currentItem?.x ?? 0) + 3
-        y: (grid.currentItem?.y ?? 0) + 3
-        width: grid.cellWidth - 6
-        height: grid.cellHeight - 6
-        visible: grid.currentItem !== null
-        radius: Tokens.appearance.rounding.normal
-        color: Qt.alpha(Theme.primary, 0.14)
-
-        Behavior on x {
-            Anim {
-                type: Anim.Highlight
-            }
-        }
-        Behavior on y {
-            Anim {
-                type: Anim.Highlight
-            }
-        }
+    highlight: SelectionMark {
+        target: grid.currentItem
+        outset: -grid.cellMargin
+        targetRadius: Tokens.appearance.rounding.normal + grid.cellMargin
     }
 
     delegate: Item {
@@ -112,7 +85,7 @@ GridView {
         Accessible.name: cell.title
 
         StateLayer {
-            anchors.margins: 3
+            anchors.margins: grid.cellMargin
             radius: Tokens.appearance.rounding.normal
             effectColor: Theme.primary
             acceptsWheel: false

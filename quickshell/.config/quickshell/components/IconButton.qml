@@ -3,7 +3,8 @@ import QtQuick
 import qs.style
 import qs.style.motions
 
-// Round icon-only button.
+// Round icon-only button; `tonal` gives it a background and `active` a solid
+// one, for something switched on.
 Item {
     id: root
 
@@ -13,22 +14,32 @@ Item {
     property alias iconItem: glyph
     property alias iconSize: glyph.font.pointSize
     property real size: 28
+    property bool tonal: false
+    property bool active: false
+    property color backdrop: root.active ? Theme.primary : root.tonal ? Surfaces.tonal : "transparent"
     property string label: ""
 
     signal clicked()
 
     implicitWidth: root.size
     implicitHeight: root.size
-    opacity: root.enabled ? 1 : 0.38
+    opacity: root.enabled ? 1 : Surfaces.disabledOpacity
 
     Accessible.role: Accessible.Button
     Accessible.name: root.label
+
+    StyledRect {
+        anchors.fill: parent
+        radius: Tokens.appearance.rounding.full
+        color: root.backdrop
+    }
 
     MaterialIcon {
         id: glyph
 
         anchors.centerIn: parent
-        color: Theme.primary
+        fill: root.active ? 1 : 0
+        color: root.active ? Theme.on_primary : Theme.primary
         font.pointSize: Tokens.appearance.fontSize.normal
 
         Behavior on fill {

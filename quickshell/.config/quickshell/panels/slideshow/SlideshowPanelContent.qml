@@ -173,7 +173,7 @@ Item {
     readonly property real cardsHeight: root.shownCards * root.cardHeight + Math.max(0, root.shownCards - 1) * cardList.spacing
     readonly property real cardsMaxHeight: root.maxCards * root.cardHeight + (root.maxCards - 1) * cardList.spacing
     readonly property real cardsChrome: openHeader.implicitHeight + root.gap + Tokens.appearance.spacing.normal
-    readonly property int footerHeight: 40
+    readonly property int footerHeight: Tokens.footerHeight
     readonly property real feedsHeight: feedStrip.stripHeight + status.implicitHeight + root.footerHeight + hint.implicitHeight + 2 * root.gap + Tokens.appearance.spacing.small
 
     readonly property real wantedHeight: (root.cardKeys.length > 0 ? root.cardsChrome + root.cardsHeight : 0) + root.feedsHeight
@@ -211,19 +211,11 @@ Item {
             currentIndex: root.cardIndex
             highlightFollowsCurrentItem: false
 
-            highlight: Rectangle {
-                width: cardList.width
-                height: root.cardHeight
-                y: cardList.currentItem?.y ?? 0
-                radius: Tokens.appearance.rounding.normal
-                color: Qt.alpha(Theme.primary, 0.12)
+            highlight: SelectionMark {
+                target: cardList.currentItem
+                targetRadius: Tokens.appearance.rounding.normal
                 opacity: root.area === "cards" ? 1 : 0
 
-                Behavior on y {
-                    Anim {
-                        type: Anim.Highlight
-                    }
-                }
                 Behavior on opacity {
                     Anim {
                         type: Anim.Fade
@@ -295,32 +287,16 @@ Item {
                 const peek = feedStrip.cardWidth * 0.4;
                 const left = feedStrip.index * feedStrip.step;
                 const right = left + feedStrip.cardWidth + 2 * feedStrip.edge;
-                const from = stripScroll.running ? stripScroll.to : feedStrip.contentX;
-                let x = from;
-                if (left - peek < x)
-                    x = left - peek;
-                else if (right + peek > x + feedStrip.width)
-                    x = right + peek - feedStrip.width;
-                x = Math.max(0, Math.min(x, feedStrip.maxX));
-                if (x === from)
-                    return;
-                stripScroll.stop();
-                if (animate && root.animate) {
-                    stripScroll.to = x;
-                    stripScroll.start();
-                } else {
-                    feedStrip.contentX = x;
-                }
+                stripScroll.show(left - peek, right + peek, 0, feedStrip.maxX, animate && root.animate);
             }
 
             onIndexChanged: Qt.callLater(feedStrip.reveal, true)
             onMaxXChanged: Qt.callLater(feedStrip.reveal, false)
 
-            Anim {
+            ScrollAnim {
                 id: stripScroll
                 target: feedStrip
                 property: "contentX"
-                type: Anim.Scroll
             }
 
             Row {
@@ -330,6 +306,7 @@ Item {
                 spacing: feedStrip.cardGap
 
                 Repeater {
+                    id: feedCards
                     model: root.feedNames
 
                     FeedCard {
@@ -353,23 +330,16 @@ Item {
                 }
             }
 
-            // Selection ring, sliding between cards (as in the wallpaper grid).
-            Rectangle {
-                visible: feedStrip.index >= 0
-                x: feedStrip.edge + feedStrip.index * feedStrip.step - 3
-                y: feedStrip.edge - 3
-                width: feedStrip.cardWidth + 6
-                height: feedStrip.coverHeight + 6
-                radius: Tokens.appearance.rounding.small + 3
-                color: "transparent"
-                border.width: 2
-                border.color: Theme.primary
+            // In a layer of its own: a mark shares its target's coordinates.
+            Item {
+                x: feedStrip.edge
+                y: feedStrip.edge
 
-                Behavior on x {
-                    enabled: root.animate
-                    Anim {
-                        type: Anim.Highlight
-                    }
+                SelectionMark {
+                    target: feedStrip.index >= 0 && feedStrip.index < feedCards.count ? feedCards.itemAt(feedStrip.index) : null
+                    outline: true
+                    targetRadius: Tokens.appearance.rounding.small
+                    animate: root.animate
                 }
             }
 
@@ -424,7 +394,7 @@ Item {
             Layout.topMargin: root.gap
             spacing: Tokens.appearance.spacing.smaller
             enabled: root.selectedFeed !== null
-            opacity: footer.enabled ? 1 : 0.38
+            opacity: footer.enabled ? 1 : Surfaces.disabledOpacity
 
             ChipGroup {
                 Layout.fillHeight: true
@@ -438,7 +408,7 @@ Item {
                 Layout.fillHeight: true
                 Layout.preferredWidth: intervalRow.implicitWidth + 2 * 6
                 radius: Tokens.appearance.rounding.full
-                color: Qt.alpha(Theme.primary, 0.12)
+                color: Surfaces.tonal
 
                 Row {
                     id: intervalRow
@@ -470,20 +440,13 @@ Item {
 
             // Window keeps the slot's (or tile's) aspect; the image is cropped
             // to fill it instead of letterboxed.
-            StyledRect {
-                Layout.fillHeight: true
-                Layout.preferredWidth: height
-                radius: Tokens.appearance.rounding.full
-                color: root.crop ? Theme.primary : Qt.alpha(Theme.primary, 0.12)
-
-                IconButton {
-                    anchors.fill: parent
-                    icon: "crop"
-                    fill: root.crop ? 1 : 0
-                    iconColor: root.crop ? Theme.on_primary : Theme.primary
-                    label: qsTr("Crop to fill the window (c)")
-                    onClicked: root.pickedCrop = root.crop ? 0 : 1
-                }
+            IconButton {
+                size: root.footerHeight
+                tonal: true
+                active: root.crop
+                icon: "crop"
+                label: qsTr("Crop to fill the window (c)")
+                onClicked: root.pickedCrop = root.crop ? 0 : 1
             }
 
             Item {

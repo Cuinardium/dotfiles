@@ -66,16 +66,12 @@ PanelWindow {
         }
     }
 
-    Rectangle {
+    SurfaceRect {
         id: card
 
         anchors.centerIn: parent
         width: 400
         height: content.implicitHeight + Tokens.appearance.spacing.larger * 2
-        radius: Surfaces.panel.radius
-        color: Surfaces.panel.color
-        border.width: 1
-        border.color: Surfaces.panel.borderColor
         opacity: Math.max(0, Math.min(1, dialog.shown))
         scale: 0.94 + 0.06 * dialog.shown
 

@@ -132,24 +132,17 @@ Item {
             }
         }
 
-        Rectangle {
+        IconButton {
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.margins: Tokens.appearance.padding.smaller
             visible: !root.isPrivate && hover.hovered
-            width: 26
-            height: 26
-            radius: Tokens.appearance.rounding.full
-            color: Qt.alpha(Theme.surface_container_lowest, 0.7)
-
-            IconButton {
-                anchors.fill: parent
-                icon: root.coverHidden ? "visibility" : "visibility_off"
-                iconColor: Theme.on_surface
-                iconSize: Tokens.appearance.fontSize.small
-                label: root.coverHidden ? qsTr("Show cover (v)") : qsTr("Hide cover (v)")
-                onClicked: SlideshowCovers.toggleHidden(root.feed)
-            }
+            icon: root.coverHidden ? "visibility" : "visibility_off"
+            iconColor: Theme.on_surface
+            iconSize: Tokens.appearance.fontSize.small
+            backdrop: Qt.alpha(Theme.surface_container_lowest, 0.7)
+            label: root.coverHidden ? qsTr("Show cover (v)") : qsTr("Hide cover (v)")
+            onClicked: SlideshowCovers.toggleHidden(root.feed)
         }
     }
 }
