@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Services.Notifications
 import qs
+import qs.components
 import qs.services
 import qs.style
 import qs.style.motions
@@ -32,6 +33,12 @@ PanelWindow {
     visible: shouldShow || list.count > 0 || list.removing
     // Keyboard only while a reply field is open (the grab below delivers it).
     focusable: Toasts.replying
+
+    UiWindow {
+        name: "toasts"
+        active: toast.shouldShow
+        info: ({ paused: Toasts.paused, replying: Toasts.replying })
+    }
 
     mask: Region {
         item: hitArea

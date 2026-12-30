@@ -17,6 +17,8 @@ Item {
     // Set by the first arrow press after opening, so mouse users never see
     // the keyboard highlight.
     property bool keyboardActive: false
+    // Key of the highlighted group, "" for none.
+    readonly property string currentGroup: root.keyboardActive ? notifList.currentItem?.modelData ?? "" : ""
 
     // On open: no highlight, and scrolled to the newest (BottomToTop starts at
     // index 0, the oldest, when the list overflows).
@@ -106,6 +108,7 @@ Item {
 
                 StateLayer {
                     radius: Tokens.appearance.rounding.full
+                    uiName: "Clear all"
                     onClicked: root.clearAll()
                 }
             }

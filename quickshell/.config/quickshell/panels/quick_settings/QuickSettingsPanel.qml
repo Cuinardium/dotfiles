@@ -57,6 +57,14 @@ PanelWindow {
     visible: panel.isVisibleOrAnimating
     color: "transparent"
 
+    UiWindow {
+        name: panel.name
+        level: 2
+        active: panel.open
+        settled: panel.open && card.opacity === 1
+        info: ({ page: panel.page, menuOpen: panel.menuOpen })
+    }
+
     // Clicks below the card go through to whatever is under it (and count as
     // outside for the grab).
     mask: Region {
@@ -230,6 +238,7 @@ PanelWindow {
             anchors.fill: parent
             enabled: panel.menuOpen
             acceptedButtons: Qt.AllButtons
+            readonly property string uiName: "Dismiss menu"
             onPressed: panel.menuOpen = false
         }
     }
@@ -255,6 +264,7 @@ PanelWindow {
     PopupMenu {
         id: contextMenu
 
+        uiName: "menu:quick"
         ownGrab: false
         // The panel hugs the right screen edge: menus slide back on screen
         // instead of spilling off it.

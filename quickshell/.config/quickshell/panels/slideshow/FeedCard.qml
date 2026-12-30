@@ -93,6 +93,7 @@ Item {
             radius: Tokens.appearance.rounding.small
             effectColor: Theme.on_surface
             acceptsWheel: false
+            uiName: root.feed
             onClicked: root.clicked()
         }
 

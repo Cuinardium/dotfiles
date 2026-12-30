@@ -32,6 +32,7 @@ Item {
         radius: Tokens.appearance.rounding.normal
         effectColor: Theme.primary
         acceptsWheel: false
+        uiName: root.title
         onClicked: root.clicked()
     }
 

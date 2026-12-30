@@ -40,6 +40,7 @@ Item {
         StateLayer {
             anchors.fill: parent
             radius: Tokens.appearance.rounding.full
+            uiName: "Power menu"
             onClicked: ShellState.toggle("power")
         }
     }

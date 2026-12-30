@@ -73,6 +73,7 @@ Rectangle {
                     StateLayer {
                         radius: Tokens.appearance.rounding.full
                         effectColor: chip.ink
+                        uiName: Agents.kindNames[chip.modelData]
                         onClicked: {
                             AgentsLaunch.pick(chip.modelData);
                             root.picked();

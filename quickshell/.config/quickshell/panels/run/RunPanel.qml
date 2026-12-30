@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 import qs.panels
+import qs.services.launcher
 
 PanelShell {
     id: panel
@@ -19,6 +20,8 @@ PanelShell {
     // for the tallest.
     cardDepth: content.wantedHeight + panel.topPadding + panel.bottomPadding
     maxCardDepth: content.maxHeight + panel.topPadding + panel.bottomPadding
+
+    uiInfo: ({ mode: Launcher.mode, step: Launcher.mode === "agents" ? AgentsLaunch.step : "" })
 
     onOpened: content.focusInput()
 

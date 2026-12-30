@@ -77,6 +77,7 @@ StyledRect {
                 effectColor: Theme.primary
                 radius: Tokens.appearance.rounding.full
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
+                uiName: "Agents"
 
                 onClicked: mouse => {
                     if (mouse.button === Qt.RightButton)

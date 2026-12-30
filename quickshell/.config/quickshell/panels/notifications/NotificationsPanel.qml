@@ -15,6 +15,8 @@ PanelShell {
     leftPadding: panel.cornerRadius
     rightPadding: 14
 
+    uiInfo: ({ keyboardActive: content.keyboardActive, current: content.currentGroup })
+
     onOpened: content.reset()
     onKeyPressed: event => content.handleKey(event)
 

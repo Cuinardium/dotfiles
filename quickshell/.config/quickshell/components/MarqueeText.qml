@@ -35,6 +35,7 @@ Item {
 
     signal wheeled(var wheel)
     StateLayer {
+        uiName: marqueeRoot.title
         visible: marqueeRoot.scrollEnabled
         onWheeled: wheel => {
             marqueeRoot.wheeled(wheel);

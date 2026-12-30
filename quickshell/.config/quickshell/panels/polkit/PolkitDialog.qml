@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Wayland
 
 import qs
+import qs.components
 import qs.services
 import qs.style
 import qs.style.motions
@@ -29,6 +30,14 @@ PanelWindow {
     // Nothing else gets the keys while a password is being typed. Constant:
     // changing it on a mapped surface makes Hyprland move focus.
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+
+    // Over IPC it can be seen and cancelled (`polkit cancel`), never answered.
+    UiWindow {
+        name: "polkit"
+        level: 9
+        active: dialog.open
+        guarded: true
+    }
 
     mask: Region {
         item: card

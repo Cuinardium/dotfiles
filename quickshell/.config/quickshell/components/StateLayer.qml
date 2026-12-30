@@ -19,6 +19,8 @@ Item {
     // Off for layers inside a scrolling view (a grid cell, a list row): the
     // MouseArea would otherwise swallow the wheel and the view never scrolls.
     property bool acceptsWheel: true
+    // What `qs ipc call ui` calls this one, for buttons without words on them.
+    property string uiName: ""
 
     // --- Forwarded Signals ---
     signal clicked(var mouse)

@@ -47,6 +47,16 @@ PopupWindow {
     property var rows: []
     property var menuHandle: null
 
+    // The window's name for `qs ipc call ui`; flyouts go one level up.
+    property string uiName: "menu"
+    property int uiLevel: 3
+
+    UiWindow {
+        name: root.uiName
+        level: root.uiLevel
+        active: root.open
+    }
+
     // This menu plus any open flyout, for whoever holds the focus grab: a click
     // in a flyout must not count as outside.
     readonly property var windows: [root].concat(subLoader.item?.windows ?? [])
@@ -344,6 +354,20 @@ PopupWindow {
         target: subLoader.item
         property: "adjustment"
         value: PopupAdjustment.FlipX | PopupAdjustment.SlideY
+    }
+
+    Binding {
+        when: subLoader.item !== null
+        target: subLoader.item
+        property: "uiName"
+        value: root.uiName + "/flyout"
+    }
+
+    Binding {
+        when: subLoader.item !== null
+        target: subLoader.item
+        property: "uiLevel"
+        value: root.uiLevel + 1
     }
 
     Binding {

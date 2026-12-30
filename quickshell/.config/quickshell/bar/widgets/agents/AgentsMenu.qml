@@ -12,6 +12,8 @@ import qs.services.launcher
 PopupMenu {
     id: root
 
+    uiName: "menu:agents"
+
     readonly property var stateIcons: ({
         working: "progress_activity",
         waiting: "notifications_active",

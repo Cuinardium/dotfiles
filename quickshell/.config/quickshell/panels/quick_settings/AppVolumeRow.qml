@@ -50,6 +50,7 @@ RowLayout {
     StyledSlider {
         Layout.fillWidth: true
         value: root.node?.audio?.volume ?? 0
+        uiName: qsTr("%1 volume").arg(Audio.programName(root.node))
         accent: root.muted ? Theme.outline : Theme.primary
         onMoved: value => Audio.setProgramVolume(root.node, value)
     }

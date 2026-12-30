@@ -79,6 +79,7 @@ StyledRect {
         anchors.fill: parent
         radius: Tokens.appearance.rounding.full
         effectColor: Theme.primary
+        uiName: "Quick settings"
         onClicked: ShellState.toggle("quick")
     }
 }

@@ -116,6 +116,7 @@ GridView {
             radius: Tokens.appearance.rounding.normal
             effectColor: Theme.primary
             acceptsWheel: false
+            uiName: cell.title
             onClicked: grid.activated(cell.index)
         }
 

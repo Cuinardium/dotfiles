@@ -41,6 +41,7 @@ ColumnLayout {
             anchors.fill: parent
             radius: Tokens.appearance.rounding.small
             effectColor: Theme.primary
+            uiName: "Background apps"
             onClicked: root.expanded = !root.expanded
         }
 

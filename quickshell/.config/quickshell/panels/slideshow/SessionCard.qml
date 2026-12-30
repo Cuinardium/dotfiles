@@ -47,6 +47,7 @@ Item {
         radius: Tokens.appearance.rounding.normal
         effectColor: Theme.primary
         acceptsWheel: false
+        uiName: `Session ${root.modelData}`
         onClicked: root.clicked()
     }
 

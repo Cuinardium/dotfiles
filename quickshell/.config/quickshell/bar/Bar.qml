@@ -7,6 +7,7 @@ import QtQuick.Layouts
 
 import qs.bar.widgets.workspace
 import qs.bar.widgets
+import qs.components
 import qs.style
 import qs
 
@@ -48,6 +49,11 @@ Scope {
             }
             implicitHeight: 40
             color: "transparent"
+
+            UiWindow {
+                name: `bar:${bar.modelData?.name ?? ""}`
+                level: 0
+            }
 
             Loader {
                 anchors.fill: parent

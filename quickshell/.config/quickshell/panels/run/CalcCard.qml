@@ -51,6 +51,7 @@ Rectangle {
         radius: root.radius
         effectColor: Theme.primary
         enabled: root.ok
+        uiName: "Copy result"
         onClicked: root.clicked()
     }
 }

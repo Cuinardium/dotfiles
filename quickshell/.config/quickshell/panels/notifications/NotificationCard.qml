@@ -15,6 +15,8 @@ Item {
     required property Notification notification
     // Toasts cap the body length; the panel shows everything.
     property bool compact: false
+    // See StateLayer.uiName.
+    readonly property string uiName: `${root.notification?.appName ?? ""}: ${root.notification?.summary ?? ""}`
     readonly property alias replyOpen: reply.open
 
     signal dismissed()

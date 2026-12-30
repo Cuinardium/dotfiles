@@ -57,12 +57,15 @@ StyledRect {
         anchors.fill: parent
         radius: Tokens.appearance.rounding.full
         effectColor: Theme.primary
+        uiName: "Voice typing"
         onClicked: Vocalinux.toggle()
     }
 
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.RightButton
+        // Right clicks land here, on top of the layer above.
+        readonly property string uiName: "Voice typing menu"
 
         onPressed: root.menuOpen = !root.menuOpen
     }

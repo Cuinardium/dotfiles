@@ -76,6 +76,7 @@ RowLayout {
 
         StateLayer {
             radius: Tokens.appearance.rounding.full
+            uiName: `Dismiss ${root.notification?.summary ?? ""}`
             onClicked: root.closeClicked()
         }
     }

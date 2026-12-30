@@ -758,6 +758,7 @@ Item {
                         radius: Tokens.appearance.rounding.small
                         effectColor: Theme.on_surface
                         acceptsWheel: false
+                        uiName: root.baseName(cell.imgPath)
                         onClicked: {
                             grid.currentIndex = cell.index;
                             root.applySelected();
@@ -848,6 +849,7 @@ Item {
                         radius: Tokens.appearance.rounding.full
                         effectColor: Theme.primary
                         acceptsWheel: false
+                        uiName: "Fetch more"
                         onClicked: {
                             root._followArrival = true;
                             root.fetchMore(false);
@@ -983,6 +985,7 @@ Item {
                                     radius: Tokens.appearance.rounding.full
                                     effectColor: chip.modelData.primary
                                     acceptsWheel: false
+                                    uiName: `Seed ${chip.index + 1}`
                                     onClicked: {
                                         root.seedChoice = chip.index;
                                         root.forceActiveFocus();

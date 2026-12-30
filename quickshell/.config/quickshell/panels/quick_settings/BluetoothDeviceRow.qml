@@ -51,6 +51,7 @@ ColumnLayout {
             radius: Tokens.appearance.rounding.small
             effectColor: Theme.primary
             acceptedButtons: Qt.LeftButton | Qt.RightButton
+            uiName: root.device.name
             onClicked: mouse => {
                 if (mouse.button === Qt.RightButton) {
                     root.contextRequested(mouse.x, mouse.y);

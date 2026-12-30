@@ -13,6 +13,8 @@ Item {
     property int iconPointSize: 10
     property int verticalOffset: 0
     property color color: Theme.primary
+    // See StateLayer.uiName.
+    property string uiName: ""
     
     implicitWidth: innerIcon.implicitWidth + Tokens.appearance.padding.medium
     implicitHeight: innerIcon.implicitHeight + Tokens.appearance.padding.medium
@@ -94,6 +96,7 @@ Item {
             StateLayer {
                 radius: Tokens.appearance.rounding.full
                 effectColor: root.color
+                uiName: root.uiName
                 onClicked: root.clicked()
                 onWheeled: wheel => root.wheeled(wheel)
             }

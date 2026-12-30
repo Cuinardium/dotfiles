@@ -60,6 +60,7 @@ Item {
         effectColor: Theme.primary
         radius: Tokens.appearance.rounding.full
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+        uiName: `Agent ${root.agent.address}`
 
         onClicked: mouse => {
             if (mouse.button === Qt.RightButton)

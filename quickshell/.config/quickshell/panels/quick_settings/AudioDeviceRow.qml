@@ -33,6 +33,7 @@ ColumnLayout {
             radius: Tokens.appearance.rounding.small
             effectColor: Theme.primary
             enabled: root.devices.length > 1
+            uiName: qsTr("%1 devices").arg(root.label)
             onClicked: root.expanded = !root.expanded
         }
 
@@ -110,6 +111,7 @@ ColumnLayout {
                         anchors.fill: parent
                         radius: Tokens.appearance.rounding.small
                         effectColor: Theme.primary
+                        uiName: Audio.deviceName(device.modelData)
                         onClicked: {
                             root.selected(device.modelData);
                             root.expanded = false;

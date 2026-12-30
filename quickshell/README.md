@@ -18,18 +18,19 @@ docs/plans/         plans for upcoming features
 
 Global shortcuts (bind with `hl.dsp.global("quickshell:<name>")`):
 `toggle-bar`, `toggle-power-menu`, `toggle-run-menu`, `toggle-clipboard`,
-`toggle-agents-launcher`, `toggle-notifications`, `clear-notifications`.
+`toggle-agents-launcher`, `toggle-notifications`, `toggle-quick-settings`,
+`toggle-wallpaper`, `toggle-slideshow`, `clear-notifications`.
 
 Scripts can drive the shell with `qs ipc call <target> <function> [args]`
 (`qs ipc show` lists everything):
 
-| Target | Functions |
-|--------|-----------|
-| `bar` | `toggle`, `show`, `hide`, `isVisible` |
-| `panels` | `toggle <name>`, `open <name>`, `close <name>`, `closeAll` (`power`, `run`, `notifications`) |
-| `notifications` | `clear`, `count` |
-| `polkit` | `state` (is the agent registered, is a request open), `cancel` |
-| `privacy` | `status` (JSON of apps using mic/camera, and whether the screen is shared) |
+- `ui` clicks, types, scrolls and reads whatever is on screen, for testing.
+- The rest (`panels`, `launcher`, `audio`, `wifi`, `notifications`...) work with
+  nothing open.
+
+[docs/ipc.md](.config/quickshell/docs/ipc.md) explains them and
+[docs/interactions.md](.config/quickshell/docs/interactions.md) maps everything a person
+can do in the shell to its call.
 
 Panels open on the monitor that has focus when they open.
 

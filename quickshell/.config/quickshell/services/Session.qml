@@ -10,24 +10,52 @@ Singleton {
     // boots and on firmware that doesn't expose the OsIndications variable.
     property bool canRebootToFirmware: false
 
+    readonly property var actions: ["lock", "suspend", "reboot", "poweroff", "rebootToFirmware"]
+
+    // Testing the power menu without the consequences (`qs ipc call session
+    // dryRun`): actions are only noted. It always runs out on its own, so the
+    // real buttons can't stay dead.
+    readonly property bool dryRun: pretending.running
+    // The last action asked for, "" for none.
+    property string last: ""
+
+    function pretend(seconds: int): void {
+        root.last = "";
+        pretending.stop();
+        if (seconds > 0) {
+            pretending.interval = Math.min(seconds, 600) * 1000;
+            pretending.start();
+        }
+    }
+
+    Timer {
+        id: pretending
+    }
+
+    function _run(action: string, command: var): void {
+        root.last = action;
+        if (!root.dryRun)
+            Quickshell.execDetached(command);
+    }
+
     function lock() {
-        Quickshell.execDetached(["hyprlock"]);
+        root._run("lock", ["hyprlock"]);
     }
 
     function suspend() {
-        Quickshell.execDetached(["systemctl", "suspend"]);
+        root._run("suspend", ["systemctl", "suspend"]);
     }
 
     function poweroff() {
-        Quickshell.execDetached(["systemctl", "poweroff"]);
+        root._run("poweroff", ["systemctl", "poweroff"]);
     }
 
     function reboot() {
-        Quickshell.execDetached(["systemctl", "reboot"]);
+        root._run("reboot", ["systemctl", "reboot"]);
     }
 
     function rebootToFirmware() {
-        Quickshell.execDetached(["systemctl", "reboot", "--firmware-setup"]);
+        root._run("rebootToFirmware", ["systemctl", "reboot", "--firmware-setup"]);
     }
 
     Process {

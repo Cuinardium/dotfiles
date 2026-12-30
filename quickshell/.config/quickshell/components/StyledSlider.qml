@@ -11,6 +11,8 @@ Item {
     property real value: 0
     property real wheelStep: 0.02
     property color accent: Theme.primary
+    // See StateLayer.uiName.
+    property string uiName: ""
 
     signal moved(real value)
 

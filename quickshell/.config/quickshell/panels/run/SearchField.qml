@@ -127,6 +127,7 @@ StyledRect {
 
             StateLayer {
                 radius: Tokens.appearance.rounding.full
+                uiName: "Clear"
                 onClicked: input.text = ""
             }
         }

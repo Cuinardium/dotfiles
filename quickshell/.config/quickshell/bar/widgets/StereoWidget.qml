@@ -63,6 +63,7 @@ StyledRect {
         ProgressIcon {
             id: volumeKnob
 
+            uiName: "Volume"
             clickable: true
             progress: root.animatedVolume
             iconPointSize: 12
@@ -222,6 +223,7 @@ StyledRect {
         ProgressIcon {
             id: playPauseKnob
 
+            uiName: "Play/pause"
             clickable: root.canTogglePlaying || root.canSeek
             verticalOffset: 1
             Layout.alignment: Qt.AlignVCenter

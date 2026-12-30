@@ -9,6 +9,8 @@ import qs.services
 PopupMenu {
     id: root
 
+    uiName: "menu:dictation"
+
     // Prefixes into vocalinux's own menu, grouped as rendered. Labels, enabled
     // state and visibility all come from that menu; a missing entry is hidden.
     // "Recent Snippets" is left out because it needs a nested flyout.

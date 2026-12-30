@@ -121,6 +121,7 @@ Item {
                         radius: Tokens.appearance.rounding.full
                         effectColor: Theme.primary
                         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+                        uiName: cell.label
 
                         onClicked: mouse => {
                             const item = cell.modelData;

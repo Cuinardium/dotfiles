@@ -63,6 +63,17 @@ PanelWindow {
     // Extra windows that count as inside for the focus grab (popups).
     property var grabWindows: []
 
+    // What the panel is showing, for `qs ipc call ui tree` to report.
+    property var uiInfo: ({})
+
+    UiWindow {
+        name: shell.name
+        level: 2
+        active: shell.open
+        settled: shell.settled
+        info: shell.uiInfo
+    }
+
     readonly property bool open: ShellState.openPanel === shell.name
     // Fully slid in: content can start its own animations.
     readonly property bool settled: shell.open && shell.shown === 1

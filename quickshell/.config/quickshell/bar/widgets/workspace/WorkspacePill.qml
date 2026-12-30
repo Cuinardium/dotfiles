@@ -151,6 +151,7 @@ Item {
                 anchors.fill: parent
                 effectColor: Theme.primary
                 radius: Tokens.appearance.rounding.full
+                uiName: `Workspace ${root.modelData?.name ?? ""}`
 
                 onClicked: {
                     if (root.modelData && !root.isFocused)

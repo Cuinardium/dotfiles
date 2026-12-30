@@ -47,6 +47,7 @@ RowLayout {
         Layout.preferredWidth: 40
         Layout.preferredHeight: 24
         Layout.rightMargin: 2
+        uiName: qsTr("Toggle %1").arg(root.title)
         checked: root.checked
         enabled: root.switchEnabled
         onToggled: root.toggled()

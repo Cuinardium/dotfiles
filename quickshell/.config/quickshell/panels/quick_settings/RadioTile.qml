@@ -35,6 +35,7 @@ StyledRect {
         radius: root.radius
         effectColor: Theme.primary
         enabled: root.hasPage
+        uiName: qsTr("%1 settings").arg(root.title)
         onClicked: root.pageRequested()
     }
 
@@ -75,6 +76,7 @@ StyledRect {
                 radius: Tokens.appearance.rounding.full
                 effectColor: tileIcon.color
                 enabled: root.toggleable
+                uiName: qsTr("Toggle %1").arg(root.title)
                 onClicked: root.toggled()
             }
         }

@@ -40,6 +40,15 @@ PanelShell {
         value: panel.open
     }
 
+    uiInfo: ({
+            area: content.area,
+            feed: content.feedName,
+            session: content.currentSession,
+            mode: content.mode,
+            interval: content.interval,
+            crop: content.crop
+        })
+
     onOpened: {
         content.reset();
         content.focusInput();

@@ -87,6 +87,7 @@ Item {
                 StateLayer {
                     radius: Tokens.appearance.rounding.full
                     effectColor: Theme.primary
+                    uiName: tab.modelData.label
                     onClicked: {
                         if (!tab.selected)
                             Launcher.setMode(tab.modelData.mode);

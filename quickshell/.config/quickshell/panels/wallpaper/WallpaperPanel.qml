@@ -21,6 +21,13 @@ PanelShell {
     rightPadding: 24
 
     // arg: a feed to land on ("" = the current wallpaper's folder).
+    uiInfo: ({
+            tab: content.folderKey,
+            selected: content.selectedPath,
+            target: content.target?.id ?? "",
+            seed: content.shownSeed
+        })
+
     onOpened: arg => content.opened(arg)
 
     content: WallpaperPanelContent {

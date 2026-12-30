@@ -9,6 +9,8 @@ Item {
     id: root
 
     property bool checked: false
+    // See StateLayer.uiName.
+    property string uiName: ""
 
     signal toggled()
 
