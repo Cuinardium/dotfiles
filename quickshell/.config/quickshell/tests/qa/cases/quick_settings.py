@@ -61,6 +61,27 @@ class QuickSettings(ShellCase):
         self.key("Escape", "quick")
         self.eventually(lambda: not self.is_open("quick"), "quick settings to close")
 
+    def test_panel_reopens_while_closing(self):
+        self.open("quick")
+        self.ipc("panels", "close", "quick")
+        self.ipc("panels", "open", "quick")
+        self.settled("quick")
+        self.assertTrue(self.is_open("quick"))
+        self.assertTrue(self.visible("quick"))
+
+    def test_menu_reopens_while_closing_with_its_flyout(self):
+        self.open("quick")
+        self.click("quick", "Fake Tray", "right")
+        self.eventually(lambda: self.visible("menu:quick"), "the tray menu")
+        self.key("Escape", "quick")
+        self.click("quick", "Fake Tray", "right")
+        self.eventually(lambda: self.info("quick")["menuOpen"] and self.visible("menu:quick"), "the tray menu to reopen")
+        self.ui("hover", "menu:quick", "More")
+        self.eventually(lambda: self.visible("menu:quick/flyout"), "the submenu flyout")
+        self.key("Escape", "quick")
+        self.eventually(lambda: not self.info("quick")["menuOpen"] and not self.visible("menu:quick"), "the reopened menu to close")
+        self.assertTrue(self.is_open("quick"))
+
     def test_radio_tiles_are_disabled(self):
         wifi = self.ipc("wifi", "state")
         bluetooth = self.ipc("bluetooth", "state")

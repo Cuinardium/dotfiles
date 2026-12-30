@@ -6,6 +6,7 @@ import Quickshell
 import Quickshell.Hyprland
 
 import qs.style
+import qs.style.motions
 
 // Small popup menu anchored to an item.
 //
@@ -54,12 +55,12 @@ PopupWindow {
     UiWindow {
         name: root.uiName
         level: root.uiLevel
-        active: root.open
+        active: root.wanted
     }
 
     // This menu plus any open flyout, for whoever holds the focus grab: a click
-    // in a flyout must not count as outside.
-    readonly property var windows: [root].concat(subLoader.item?.windows ?? [])
+    // in a flyout must not count as outside. A closing menu no longer counts.
+    readonly property var windows: root.wanted ? [root].concat(subLoader.item?.wanted ? subLoader.item.windows : []) : []
 
     property real openedAt: 0
 
@@ -112,14 +113,27 @@ PopupWindow {
         return all[i - 1].separator !== true;
     })
 
+    // A dbusmenu drops its entries as soon as the menu closes; keep the last
+    // ones on screen until the exit animation is over.
+    property var retainedRows: []
+    readonly property var displayRows: root.visibleRows.length > 0 ? root.visibleRows : root.retainedRows
+    onVisibleRowsChanged: {
+        if (root.visibleRows.length > 0)
+            root.retainedRows = root.visibleRows;
+    }
+    Component.onCompleted: {
+        if (root.visibleRows.length > 0)
+            root.retainedRows = root.visibleRows;
+    }
+
     // Every row shares one width, so the widest label sizes the card.
-    readonly property string widestLabel: root.visibleRows.reduce((widest, row) => {
+    readonly property string widestLabel: root.displayRows.reduce((widest, row) => {
         const text = row.text ?? "";
         return text.length > widest.length ? text : widest;
     }, "")
-    readonly property bool hasLeading: root.visibleRows.some(row =>
+    readonly property bool hasLeading: root.displayRows.some(row =>
         (row.icon ?? "").length > 0 || (row.image ?? "").length > 0 || (row.check ?? "").length > 0)
-    readonly property bool hasSubmenus: root.visibleRows.some(row => !!row.submenu)
+    readonly property bool hasSubmenus: root.displayRows.some(row => !!row.submenu)
 
     TextMetrics {
         id: metrics
@@ -132,24 +146,51 @@ PopupWindow {
     // The row whose flyout is open, and the row item it hangs from.
     property var submenuRow: null
     property Item submenuAnchor: null
+    // Keeps the flyout loaded until its exit animation has ended.
+    property bool _flyoutClosing: false
 
     function openSubmenu(row: var, item: Item): void {
+        root._flyoutClosing = false;
         root.submenuAnchor = item;
         root.submenuRow = row;
     }
 
     function closeSubmenu(): void {
         root.submenuRow = null;
+        root._flyoutClosing = subLoader.item !== null && subLoader.item.visible;
     }
 
-    visible: root.open && root.ready && root.visibleRows.length > 0 && root.anchorItem !== null
+    // Wanted on screen: the open condition, without the closing animation.
+    readonly property bool wanted: root.open && root.ready && root.visibleRows.length > 0 && root.anchorItem !== null
+    property real motion: root.wanted ? 1 : 0
+    Behavior on motion {
+        Anim {
+            id: motionAnim
+            type: Anim.Popup
+        }
+    }
+    property real fade: root.wanted ? 1 : 0
+    Behavior on fade {
+        Anim {
+            id: fadeAnim
+            type: Anim.Fade
+        }
+    }
+    // Tied to the animations running, not to their value: they overshoot and
+    // would remap the window for a frame on the way back.
+    visible: root.wanted || motionAnim.running || fadeAnim.running
     color: "transparent"
     implicitWidth: Math.max(180, metrics.advanceWidth + Tokens.appearance.padding.normal * 2
         + Tokens.appearance.padding.small * 2 + 8 + (root.hasLeading ? 24 : 0) + (root.hasSubmenus ? 24 : 0))
     implicitHeight: card.implicitHeight
 
+    onWantedChanged: {
+        if (!root.wanted && root.open && root.closeOnHide)
+            root.closeRequested();
+    }
+
     onVisibleChanged: {
-        if (!visible && root.open && root.closeOnHide)
+        if (!root.visible && root.open && root.wanted && root.closeOnHide)
             root.closeRequested();
     }
 
@@ -196,7 +237,7 @@ PopupWindow {
 
     // A grab needs an xdg_popup grab, which a layer-shell bar cannot provide.
     HyprlandFocusGrab {
-        active: root.ownGrab && root.visible
+        active: root.ownGrab && root.wanted
         windows: root.windows
 
         // A clear landing while the popup is still being mapped would close the
@@ -225,6 +266,17 @@ PopupWindow {
         root.anchor.rect.height = root.anchorHeight;
     }
 
+    // Unchanged during the enter/exit: the card scales and fades inside it.
+    Item {
+        id: surface
+        anchors.fill: parent
+    }
+
+    // Input stops landing on the menu as soon as it starts closing.
+    mask: Region {
+        item: root.wanted ? surface : null
+    }
+
     StyledRect {
         id: card
 
@@ -234,6 +286,8 @@ PopupWindow {
         border.width: 1
         border.color: Surfaces.menu.borderColor
         implicitHeight: column.implicitHeight + Tokens.appearance.padding.small * 2
+        opacity: root.fade
+        scale: 0.94 + 0.06 * root.motion
 
         Column {
             id: column
@@ -243,7 +297,7 @@ PopupWindow {
             spacing: 2
 
             Repeater {
-                model: root.visibleRows
+                model: root.displayRows
 
                 delegate: Item {
                     id: row
@@ -315,7 +369,9 @@ PopupWindow {
     LazyLoader {
         id: subLoader
 
-        active: root.visible && root.submenuRow !== null
+        // Stay loaded until the flyout's exit ends, so closing it does not
+        // destroy it mid-animation.
+        active: root.submenuRow !== null || root._flyoutClosing
         source: Qt.resolvedUrl("PopupMenu.qml")
     }
 
@@ -407,6 +463,11 @@ PopupWindow {
 
     Connections {
         target: subLoader.item
+
+        function onVisibleChanged(): void {
+            if (root.submenuRow === null && subLoader.item && !subLoader.item.visible)
+                root._flyoutClosing = false;
+        }
 
         function onActivated(key: string): void {
             root.activated(key);

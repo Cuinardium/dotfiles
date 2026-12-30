@@ -97,7 +97,7 @@ PanelWindow {
     Behavior on shown {
         Anim {
             id: slideAnim
-            type: Anim.SlowSpatial
+            type: Anim.Panel
         }
     }
 
@@ -105,7 +105,7 @@ PanelWindow {
     Behavior on cardDepth {
         enabled: shell.open && !slideAnim.running
         Anim {
-            type: Anim.DefaultSpatial
+            type: Anim.Resize
         }
     }
 
@@ -126,7 +126,7 @@ PanelWindow {
     // Clicks beside the card go through to whatever is under it (and count as
     // outside for the grab).
     mask: Region {
-        item: card
+        item: shell.open ? card : null
     }
 
     HyprlandFocusGrab {

@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell.Widgets
 
 import qs.style
+import qs.style.motions
 
 Item {
     id: root
@@ -44,6 +45,10 @@ Item {
         radius: Tokens.appearance.rounding.small
         color: Theme.primary
         opacity: root.highlighted ? 0.12 : 0
+
+        Behavior on opacity {
+            Anim { type: Anim.Hover }
+        }
     }
 
     Row {

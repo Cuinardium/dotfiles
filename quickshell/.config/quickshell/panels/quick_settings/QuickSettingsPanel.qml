@@ -45,14 +45,29 @@ PanelWindow {
     readonly property real pageHeight: panel.page === "main" ? mainPage.implicitHeight : (subLoader.item?.implicitHeight ?? 0)
     property real bodyHeight: Math.min(panel.pageHeight, panel.maxHeight - panel.padding * 2)
 
+    // 0 = hidden above the resting place, 1 = shown. Drives both the drop and
+    // the fade, so the exit is not cut short when the fade would finish first.
+    property real shown: panel.open ? 1 : 0
+    Behavior on shown {
+        Anim {
+            id: shownAnim
+            type: Anim.Panel
+        }
+    }
+    readonly property bool settled: panel.open && panel.shown === 1 && !shownAnim.running
+
     // Content changes resize the card; opening doesn't (it starts at size). Nor
     // do lists sliding open: chasing a moving height would cut off the last row.
     Behavior on bodyHeight {
-        enabled: panel.open && card.opacity === 1 && !(panel.page === "main" && mainPage.resizing)
-        Anim { type: Anim.DefaultSpatial }
+        enabled: panel.settled && !(panel.page === "main" && mainPage.resizing)
+        Anim { type: Anim.Resize }
     }
 
-    readonly property bool isVisibleOrAnimating: panel.open || card.opacity > 0
+    // Tied to the animation running, not to `shown` > 0: the curve overshoots
+    // and comes back, so `shown` pops above 0 again just before a close ends.
+    // That would remap the window for a frame, and Hyprland moving focus on the
+    // unmap clears whatever panel's grab is up by then (closing it).
+    readonly property bool isVisibleOrAnimating: panel.open || shownAnim.running
 
     implicitWidth: panel.totalWidth
     implicitHeight: panel.maxHeight + panel.headroom
@@ -64,14 +79,14 @@ PanelWindow {
         name: panel.name
         level: 2
         active: panel.open
-        settled: panel.open && card.opacity === 1
+        settled: panel.settled
         info: ({ page: panel.page, menuOpen: panel.menuOpen })
     }
 
     // Clicks below the card go through to whatever is under it (and count as
-    // outside for the grab).
+    // outside for the grab). A closing card takes none.
     mask: Region {
-        item: card
+        item: panel.open ? card : null
     }
 
     // Context menu shared by every row; owned here so it can join the grab.
@@ -172,19 +187,12 @@ PanelWindow {
 
             width: panel.totalWidth
             height: panel.bodyHeight + panel.padding * 2
-            y: panel.headroom - (panel.open ? 0 : panel.dropDistance)
-            opacity: panel.open ? 1 : 0
+            y: panel.headroom - (1 - panel.shown) * panel.dropDistance
+            opacity: Math.max(0, Math.min(1, panel.shown))
             radius: Surfaces.panel.radius
             color: Surfaces.panel.color
             border.width: 1
             border.color: Surfaces.panel.borderColor
-
-            Behavior on y {
-                Anim { type: Anim.DefaultSpatial }
-            }
-            Behavior on opacity {
-                Anim { type: Anim.StandardSmall }
-            }
 
             Item {
                 id: pages
@@ -208,10 +216,10 @@ PanelWindow {
                     onDismissRequested: ShellState.close(panel.name)
 
                     Behavior on x {
-                        Anim { type: Anim.DefaultSpatial }
+                        Anim { type: Anim.Page }
                     }
                     Behavior on opacity {
-                        Anim { type: Anim.StandardSmall }
+                        Anim { type: Anim.Fade }
                     }
                 }
 
@@ -226,10 +234,10 @@ PanelWindow {
                     sourceComponent: panel.subPage === "wifi" ? wifiPage : bluetoothPage
 
                     Behavior on x {
-                        Anim { type: Anim.DefaultSpatial }
+                        Anim { type: Anim.Page }
                     }
                     Behavior on opacity {
-                        Anim { type: Anim.StandardSmall }
+                        Anim { type: Anim.Fade }
                     }
                 }
             }

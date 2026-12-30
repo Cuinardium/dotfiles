@@ -32,7 +32,7 @@ class Style(ShellCase):
         slow = self.opening()
         self.set(speed=5)
         fast = self.opening()
-        self.assertGreater(slow, 1.1)
+        self.assertGreater(slow, 0.8)
         self.assertLess(fast, 0.6)
 
     def test_reduced_motion_opens_and_closes_everything(self):
@@ -42,9 +42,21 @@ class Style(ShellCase):
                 self.open(panel)
                 self.ipc("panels", "close", panel)
                 self.eventually(lambda: not self.visible(panel), "the panel to go")
+        self.click(self.bar, "Agents", "right")
+        self.eventually(lambda: self.visible("menu:agents"), "the agents menu")
+        self.click(self.bar, "Agents", "right")
+        self.eventually(lambda: not self.visible("menu:agents"), "the agents menu to close")
+        self.open("quick")
+        self.click("quick", "Fake Tray", "right")
+        self.eventually(lambda: self.visible("menu:quick"), "the tray menu")
+        self.key("Escape", "quick")
+        self.eventually(lambda: not self.info("quick")["menuOpen"] and not self.visible("menu:quick"), "the tray menu to close")
+        self.ipc("panels", "close", "quick")
+        self.eventually(lambda: not self.visible("quick"), "quick settings to close")
 
     def test_nonsense_is_survived(self):
         self.set(speed=0, roundness=-3, motion="wild")
         self.file.write_text("{ not json")
         time.sleep(0.5)
-        self.open("quick")
+        self.ipc("panels", "open", "quick")
+        self.eventually(lambda: self.is_open("quick"), "quick settings to open")

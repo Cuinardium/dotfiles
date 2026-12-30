@@ -142,6 +142,16 @@ class Bar(ShellCase):
         self.click(self.bar, "Agents", "right")
         self.eventually(lambda: not self.visible("menu:agents"), "the agents menu to close")
 
+    def test_agents_menu_reopens_while_closing(self):
+        self.click(self.bar, "Agents", "right")
+        self.eventually(lambda: self.visible("menu:agents"), "the agents menu")
+        self.click(self.bar, "Agents", "right")
+        self.click(self.bar, "Agents", "right")
+        self.eventually(lambda: self.visible("menu:agents"), "the agents menu to reopen")
+        self.assertTrue(self.labels("menu:agents"))
+        self.click(self.bar, "Agents", "right")
+        self.eventually(lambda: not self.visible("menu:agents"), "the agents menu to close")
+
     def test_agents_menu_lists_new_agent_entries(self):
         dir_name = self.qa.home.name
         self.click(self.bar, "Agents", "right")
