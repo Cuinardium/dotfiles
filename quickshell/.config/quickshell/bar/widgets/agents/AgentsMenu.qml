@@ -50,9 +50,11 @@ PopupMenu {
         else if (action === "choose")
             // Let the popup finish closing before the panel takes the grab.
             Qt.callLater(() => Launcher.show("agents"));
-        else if (action === "launch")
+        else if (action === "launch") {
+            AgentsLaunch.trackLaunch(Agents.lastDir, value);
             // The empty prompt is required: QML coerces a missing string
             // argument to "undefined".
             Agents.launch(value, Agents.lastDir, "");
+        }
     }
 }
