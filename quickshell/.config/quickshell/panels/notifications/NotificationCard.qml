@@ -129,6 +129,8 @@ Item {
 
     DragHandler {
         id: dragger
+        // Only feed swipeX; the card moves through its transform.
+        target: null
         yAxis.enabled: false
         onActiveTranslationChanged: {
             if (active) {

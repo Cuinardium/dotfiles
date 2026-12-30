@@ -4,6 +4,19 @@ REPLY = (("inline-reply", "Reply"),)
 
 
 class Notifications(ShellCase):
+    def card_x(self, window, label):
+        return next(e["x"] for e in self.elements(window, kind="card", label=label))
+
+    def resting_card_x(self, window, label):
+        seen = []
+
+        def check():
+            seen.append(self.card_x(window, label))
+            return len(seen) > 3 and len(set(seen[-4:])) == 1
+
+        self.eventually(check, f"the card {label} to settle")
+        return seen[-1]
+
     def test_hover_pauses_toast_timers(self):
         self.notify("one", app="AppA")
         self.eventually(lambda: "AppA: one" in self.labels("toasts", kind="card"), "the toast")
@@ -17,6 +30,31 @@ class Notifications(ShellCase):
         self.eventually(lambda: "https://example.com/x" in self.labels("toasts", kind="link"), "the link")
         self.click("toasts", "https://example.com/x")
         self.called("xdg-open [https://example.com/x]")
+
+    def test_short_toast_swipe_returns_in_place(self):
+        self.notify("one", app="AppA")
+        self.eventually(lambda: "AppA: one" in self.labels("toasts", kind="card"), "the toast")
+        x = self.resting_card_x("toasts", "AppA: one")
+        self.ui("drag", "toasts", "AppA: one", 60, 0)
+        self.eventually(lambda: self.card_x("toasts", "AppA: one") == x, "the toast to snap back")
+
+    def test_short_panel_swipe_returns_in_place(self):
+        self.notify("one", app="AppA")
+        self.open("notifications")
+        self.eventually(lambda: "AppA: one" in self.labels("notifications", kind="card"), "the card")
+        x = self.resting_card_x("notifications", "AppA: one")
+        self.ui("drag", "notifications", "AppA: one", -60, 0)
+        self.eventually(lambda: self.card_x("notifications", "AppA: one") == x, "the card to snap back")
+
+    def test_short_stacked_swipe_returns_in_place(self):
+        for summary in ("s0", "s1", "s2"):
+            self.notify(summary, app="Stack")
+        self.open("notifications")
+        self.click("notifications", "Expand")
+        self.eventually(lambda: "Stack: s1" in self.labels("notifications", kind="card"), "the expanded card")
+        x = self.resting_card_x("notifications", "Stack: s1")
+        self.ui("drag", "notifications", "Stack: s1", 60, 0)
+        self.eventually(lambda: self.card_x("notifications", "Stack: s1") == x, "the card to snap back")
 
     def test_swipe_dismisses_toast(self):
         self.notify("one", app="AppA")
