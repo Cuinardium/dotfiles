@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Widgets
 import Quickshell.Services.Notifications
 import qs.style
+import qs.style.motions
 import qs.components
 
 // Summary + body, with the `image` hint either as a square thumbnail on the
@@ -86,6 +87,11 @@ ColumnLayout {
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 mipmap: true
+                opacity: probe.status === Image.Ready ? 1 : 0
+
+                Behavior on opacity {
+                    Anim { type: Anim.Reveal }
+                }
             }
         }
     }
@@ -98,12 +104,18 @@ ColumnLayout {
         color: Qt.alpha(Theme.primary, 0.12)
 
         Image {
+            id: wide
             anchors.fill: parent
             source: root.wideImage ? root.imageSource : ""
             sourceSize.width: 640
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             mipmap: true
+            opacity: wide.status === Image.Ready ? 1 : 0
+
+            Behavior on opacity {
+                Anim { type: Anim.Reveal }
+            }
         }
     }
 }

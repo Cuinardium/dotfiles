@@ -76,7 +76,7 @@ ColumnLayout {
                 rotation: root.expanded ? 180 : 0
 
                 Behavior on rotation {
-                    Anim { type: Anim.DefaultSpatial }
+                    Anim { type: Anim.Resize }
                 }
             }
         }

@@ -5,6 +5,7 @@ import Quickshell.Widgets
 
 import qs.components
 import qs.style
+import qs.style.motions
 
 import "../../services/launcher/FuzzyMatch.js" as Fuzzy
 
@@ -77,6 +78,11 @@ Item {
                     sourceSize.height: 80
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
+                    opacity: thumb.status === Image.Ready ? 1 : 0
+
+                    Behavior on opacity {
+                        Anim { type: Anim.Reveal }
+                    }
                 }
 
                 // The preview can fail (image selection read while the source

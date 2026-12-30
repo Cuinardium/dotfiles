@@ -125,7 +125,7 @@ ColumnLayout {
         visible: Layout.preferredHeight > 0
 
         Behavior on Layout.preferredHeight {
-            Anim { type: Anim.DefaultSpatial }
+            Anim { type: Anim.Resize }
         }
 
         Rectangle {

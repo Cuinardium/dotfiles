@@ -79,7 +79,7 @@ Item {
 
                 Behavior on opacity {
                     Anim {
-                        type: Anim.StandardSmall
+                        type: Anim.Reveal
                     }
                 }
             }
@@ -154,7 +154,7 @@ Item {
 
             Behavior on opacity {
                 Anim {
-                    type: Anim.StandardSmall
+                    type: Anim.Hover
                 }
             }
 

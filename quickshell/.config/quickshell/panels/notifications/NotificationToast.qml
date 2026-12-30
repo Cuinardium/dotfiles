@@ -81,16 +81,16 @@ PanelWindow {
 
         add: Transition {
             ParallelAnimation {
-                Anim { property: "x"; from: list.width + toast.rightMargin; to: 0; type: Anim.DefaultSpatial }
-                Anim { property: "opacity"; from: 0; to: 1; type: Anim.StandardSmall }
+                Anim { property: "x"; from: list.width + toast.rightMargin; to: 0; type: Anim.Panel }
+                Anim { property: "opacity"; from: 0; to: 1; type: Anim.Fade }
             }
         }
         remove: Transition {
             SequentialAnimation {
                 PropertyAction { target: list; property: "removing"; value: true }
                 ParallelAnimation {
-                    Anim { property: "x"; to: list.width + toast.rightMargin; type: Anim.Standard }
-                    Anim { property: "opacity"; to: 0; type: Anim.Standard }
+                    Anim { property: "x"; to: list.width + toast.rightMargin; type: Anim.Panel }
+                    Anim { property: "opacity"; to: 0; type: Anim.Fade }
                 }
                 PropertyAction { target: list; property: "removing"; value: false }
             }
@@ -99,9 +99,9 @@ PanelWindow {
         // would otherwise leave that card half faded or off to the side.
         displaced: Transition {
             ParallelAnimation {
-                Anim { property: "y"; type: Anim.DefaultSpatial }
-                Anim { property: "x"; to: 0; type: Anim.DefaultSpatial }
-                Anim { property: "opacity"; to: 1; type: Anim.StandardSmall }
+                Anim { property: "y"; type: Anim.Reflow }
+                Anim { property: "x"; to: 0; type: Anim.Reflow }
+                Anim { property: "opacity"; to: 1; type: Anim.Fade }
             }
         }
 

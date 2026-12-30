@@ -37,7 +37,7 @@ Item {
         color: Qt.alpha(Theme.primary, root.active ? 0.28 : 0.15)
 
         Behavior on color {
-            Anim { type: Anim.StandardSmall }
+            Anim { type: Anim.Tint }
         }
     }
 

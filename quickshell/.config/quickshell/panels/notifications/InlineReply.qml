@@ -21,7 +21,7 @@ Item {
     visible: implicitHeight > 0
 
     Behavior on implicitHeight {
-        Anim { type: Anim.DefaultSpatial }
+        Anim { type: Anim.Resize }
     }
 
     onOpenChanged: {

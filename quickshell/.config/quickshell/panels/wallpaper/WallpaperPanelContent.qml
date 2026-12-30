@@ -545,7 +545,7 @@ Item {
                 id: scrollAnim
                 target: grid
                 property: "contentY"
-                type: Anim.Standard
+                type: Anim.Scroll
             }
 
             // A wheel or drag takes over from a running keyboard scroll.
@@ -571,18 +571,18 @@ Item {
             add: Transition {
                 // Not for a tab's whole grid being filled in at once.
                 enabled: !root._refilling
-                Anim { property: "opacity"; from: 0; to: 1; type: Anim.Standard }
-                Anim { property: "scale"; from: 0.85; to: 1; type: Anim.FastSpatial }
+                Anim { property: "opacity"; from: 0; to: 1; type: Anim.Fade }
+                Anim { property: "scale"; from: 0.85; to: 1; type: Anim.Reflow }
             }
             remove: Transition {
-                Anim { property: "opacity"; to: 0; type: Anim.StandardSmall }
-                Anim { property: "scale"; to: 0.85; type: Anim.StandardSmall }
+                Anim { property: "opacity"; to: 0; type: Anim.Fade }
+                Anim { property: "scale"; to: 0.85; type: Anim.Reflow }
             }
             displaced: Transition {
-                Anim { properties: "x,y"; type: Anim.FastSpatial }
+                Anim { properties: "x,y"; type: Anim.Reflow }
                 // A displaced cell caught mid-add would stay half faded.
-                Anim { property: "opacity"; to: 1; type: Anim.StandardSmall }
-                Anim { property: "scale"; to: 1; type: Anim.StandardSmall }
+                Anim { property: "opacity"; to: 1; type: Anim.Fade }
+                Anim { property: "scale"; to: 1; type: Anim.Reflow }
             }
 
             highlightFollowsCurrentItem: false
@@ -613,10 +613,10 @@ Item {
                 border.color: Theme.primary
 
                 Behavior on x {
-                    Anim { type: Anim.FastSpatial }
+                    Anim { type: Anim.Highlight }
                 }
                 Behavior on y {
-                    Anim { type: Anim.FastSpatial }
+                    Anim { type: Anim.Highlight }
                 }
             }
 
@@ -689,10 +689,10 @@ Item {
                     opacity: cell.otherOrientation ? 0.45 : 1
 
                     Behavior on scale {
-                        Anim { type: Anim.FastSpatial }
+                        Anim { type: Anim.Highlight }
                     }
                     Behavior on opacity {
-                        Anim { type: Anim.StandardSmall }
+                        Anim { type: Anim.Fade }
                     }
 
                     Image {
@@ -710,7 +710,7 @@ Item {
                         opacity: img.status === Image.Ready ? 1 : 0
 
                         Behavior on opacity {
-                            Anim { type: Anim.Standard }
+                            Anim { type: Anim.Reveal }
                         }
                     }
 
@@ -814,7 +814,7 @@ Item {
                     color: Qt.alpha(Theme.primary, 0.06)
 
                     Behavior on width {
-                        Anim { type: Anim.FastSpatial }
+                        Anim { type: Anim.Resize }
                     }
 
                     // While fetching, the pill itself fills up as images land.
@@ -829,7 +829,7 @@ Item {
                         visible: opacity > 0
 
                         Behavior on opacity {
-                            Anim { type: Anim.StandardSmall }
+                            Anim { type: Anim.Fade }
                         }
                     }
 
@@ -1024,12 +1024,10 @@ Item {
                         border.color: chosen?.primary ?? "transparent"
 
                         Behavior on x {
-                            Anim { type: Anim.FastSpatial }
+                            Anim { type: Anim.Highlight }
                         }
                         Behavior on border.color {
-                            ColorAnimation {
-                                duration: Tokens.appearance.animDurations.small
-                            }
+                            Anim { type: Anim.Tint }
                         }
                     }
                 }

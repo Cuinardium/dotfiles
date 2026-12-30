@@ -221,12 +221,12 @@ Item {
 
                 Behavior on y {
                     Anim {
-                        type: Anim.FastSpatial
+                        type: Anim.Highlight
                     }
                 }
                 Behavior on opacity {
                     Anim {
-                        type: Anim.StandardSmall
+                        type: Anim.Fade
                     }
                 }
             }
@@ -282,7 +282,7 @@ Item {
 
             Behavior on opacity {
                 Anim {
-                    type: Anim.StandardSmall
+                    type: Anim.Fade
                 }
             }
 
@@ -320,7 +320,7 @@ Item {
                 id: stripScroll
                 target: feedStrip
                 property: "contentX"
-                type: Anim.Standard
+                type: Anim.Scroll
             }
 
             Row {
@@ -368,7 +368,7 @@ Item {
                 Behavior on x {
                     enabled: root.animate
                     Anim {
-                        type: Anim.FastSpatial
+                        type: Anim.Highlight
                     }
                 }
             }

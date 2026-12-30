@@ -58,10 +58,10 @@ Item {
             scale: root.selected ? 1.06 : 1
 
             Behavior on opacity {
-                Anim { type: Anim.Standard }
+                Anim { type: Anim.Reveal }
             }
             Behavior on scale {
-                Anim { type: Anim.FastSpatial }
+                Anim { type: Anim.Highlight }
             }
         }
 

@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell.Services.Notifications
 import qs.style
+import qs.style.motions
 import qs.components
 
 // One notification card: header, body, actions, reply field and progress.
@@ -50,7 +51,8 @@ Item {
     }
 
     transform: Translate { x: root.swipeX }
-    opacity: Math.max(0.0, 1.0 - Math.abs(swipeX) / (width * 0.6))
+    // A new card is laid out at width 0; keep the division finite for that frame.
+    opacity: width > 0 ? Math.max(0.0, 1.0 - Math.abs(swipeX) / (width * 0.6)) : 1.0
 
     // ── Background ──────────────────────────────────────────────────────────
     Rectangle {
@@ -149,32 +151,28 @@ Item {
         }
     }
 
-    NumberAnimation {
+    Anim {
         id: snapBackAnim
         target: root
         property: "swipeX"
         to: 0
-        duration: 300
-        easing.type: Easing.OutBack
-        easing.overshoot: 0.8
+        type: Anim.Highlight
     }
 
-    NumberAnimation {
+    Anim {
         id: swipeOutAnim
         target: root
         property: "swipeX"
-        duration: 220
-        easing.type: Easing.InCubic
+        type: Anim.Panel
         onFinished: collapseAnim.start()
     }
 
-    NumberAnimation {
+    Anim {
         id: collapseAnim
         target: root
         property: "_heightFactor"
         to: 0
-        duration: 200
-        easing.type: Easing.InCubic
+        type: Anim.Reflow
         onFinished: {
             if (root.notification) root.notification.dismiss()
             root.dismissed()

@@ -64,13 +64,14 @@ Item {
     // Visible cards swipe out one by one, then everything else (off-screen
     // delegates, collapsed stacks) goes at once.
     function clearAll(): void {
+        const step = 80;
         let delay = 0;
         for (let i = notifList.count - 1; i >= 0; i--) {
             const group = notifList.itemAtIndex(i);
             if (group)
-                delay = group.dismissVisible(delay, 80);
+                delay = group.dismissVisible(delay, step);
         }
-        clearRest.interval = delay + 450;
+        clearRest.interval = delay + Motion.specs[Anim.Panel].duration + Motion.specs[Anim.Reflow].duration;
         clearRest.restart();
     }
 
@@ -154,25 +155,21 @@ Item {
                     border.color: Theme.primary
 
                     Behavior on y {
-                        Anim { type: Anim.DefaultSpatial }
+                        Anim { type: Anim.Highlight }
                     }
                     Behavior on height {
-                        Anim { type: Anim.DefaultSpatial }
+                        Anim { type: Anim.Highlight }
                     }
                 }
 
                 remove: Transition {
                     ParallelAnimation {
-                        NumberAnimation { property: "opacity"; to: 0; duration: 200; easing.type: Easing.OutCubic }
-                        NumberAnimation { property: "_heightFactor"; to: 0; duration: 200; easing.type: Easing.InCubic }
+                        Anim { property: "opacity"; to: 0; type: Anim.Fade }
+                        Anim { property: "_heightFactor"; to: 0; type: Anim.Reflow }
                     }
                 }
                 displaced: Transition {
-                    NumberAnimation {
-                        properties: "y"
-                        duration: 250
-                        easing.type: Easing.OutCubic
-                    }
+                    Anim { property: "y"; type: Anim.Reflow }
                 }
 
                 delegate: NotificationGroup {

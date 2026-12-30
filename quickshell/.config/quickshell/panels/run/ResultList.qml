@@ -86,7 +86,7 @@ ListView {
         id: scrollAnim
         target: list
         property: "contentY"
-        type: Anim.Standard
+        type: Anim.Scroll
     }
 
     // A wheel or drag takes over from a running keyboard scroll.
@@ -103,7 +103,7 @@ ListView {
 
         Behavior on y {
             Anim {
-                type: Anim.FastSpatial
+                type: Anim.Highlight
             }
         }
     }
@@ -119,9 +119,8 @@ ListView {
         view: list
     }
 
-    // Rows fade and rise in and the rest slide to their place. Removed rows
-    // go at once: fading them out in place had the survivors sliding over
-    // them.
+    // Rows fade in and the rest slide to their place. Removed rows go at once:
+    // fading them out in place had the survivors sliding over them.
     // `displaced` also finishes the fade: an add interrupted by a displace
     // would otherwise leave the row half transparent.
     add: list.transitions ? addTransition : null
@@ -130,31 +129,31 @@ ListView {
             property: "opacity"
             from: 0
             to: 1
-            type: Anim.StandardSmall
+            type: Anim.Fade
         }
     }
     move: list.transitions ? moveTransition : null
     readonly property Transition moveTransition: Transition {
         Anim {
             property: "y"
-            type: Anim.Standard
+            type: Anim.Reflow
         }
         Anim {
             property: "opacity"
             to: 1
-            type: Anim.StandardSmall
+            type: Anim.Fade
         }
     }
     displaced: list.transitions ? displacedTransition : null
     readonly property Transition displacedTransition: Transition {
         Anim {
             property: "y"
-            type: Anim.Standard
+            type: Anim.Reflow
         }
         Anim {
             property: "opacity"
             to: 1
-            type: Anim.StandardSmall
+            type: Anim.Fade
         }
     }
 

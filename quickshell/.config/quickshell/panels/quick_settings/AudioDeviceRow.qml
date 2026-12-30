@@ -75,7 +75,7 @@ ColumnLayout {
                 rotation: root.expanded ? 180 : 0
 
                 Behavior on rotation {
-                    Anim { type: Anim.DefaultSpatial }
+                    Anim { type: Anim.Resize }
                 }
             }
         }
@@ -88,7 +88,7 @@ ColumnLayout {
         visible: Layout.preferredHeight > 0
 
         Behavior on Layout.preferredHeight {
-            Anim { id: resizeAnim; type: Anim.DefaultSpatial }
+            Anim { id: resizeAnim; type: Anim.Resize }
         }
 
         Column {

@@ -34,7 +34,7 @@ Item {
     property bool _animateHeight: false
     Behavior on implicitHeight {
         enabled: root._animateHeight
-        Anim { type: Anim.DefaultSpatial }
+        Anim { type: Anim.Resize }
     }
     clip: root._animateHeight
 
@@ -48,7 +48,7 @@ Item {
 
     Timer {
         id: heightAnimEnd
-        interval: Tokens.appearance.animDurations.defaultSpatial
+        interval: Motion.specs[Anim.Resize].duration
         onTriggered: root._animateHeight = false
     }
 
@@ -72,10 +72,11 @@ Item {
 
     // Group clear: swipe the visible cards, then drop the hidden rest at once.
     function clear(): void {
+        const step = 80;
         const hidden = root.members.slice(cards.count);
-        const end = root.dismissVisible(0, 80);
+        const end = root.dismissVisible(0, step);
         restTimer.pending = hidden;
-        restTimer.interval = end + 450;
+        restTimer.interval = end + Motion.specs[Anim.Panel].duration + Motion.specs[Anim.Reflow].duration;
         restTimer.restart();
     }
 

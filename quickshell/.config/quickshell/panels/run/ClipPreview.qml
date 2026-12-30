@@ -31,7 +31,7 @@ ClippingRectangle {
 
         Behavior on opacity {
             Anim {
-                type: Anim.StandardSmall
+                type: Anim.Reveal
             }
         }
     }

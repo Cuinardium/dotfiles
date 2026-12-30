@@ -71,7 +71,7 @@ GridView {
         id: scrollAnim
         target: grid
         property: "contentY"
-        type: Anim.Standard
+        type: Anim.Scroll
     }
     onMovementStarted: scrollAnim.stop()
 
@@ -87,12 +87,12 @@ GridView {
 
         Behavior on x {
             Anim {
-                type: Anim.FastSpatial
+                type: Anim.Highlight
             }
         }
         Behavior on y {
             Anim {
-                type: Anim.FastSpatial
+                type: Anim.Highlight
             }
         }
     }
@@ -133,7 +133,7 @@ GridView {
 
                 Behavior on scale {
                     Anim {
-                        type: Anim.FastSpatial
+                        type: Anim.Highlight
                     }
                 }
 
