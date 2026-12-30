@@ -93,6 +93,11 @@ Item {
     readonly property var folder: root.folderIndex >= 0 ? root.sources[root.folderIndex] : null
     readonly property bool isFeed: root.folder?.feed ?? false
 
+    // Derived bindings can lag a folderKey write, so read the new source by key.
+    function sourceForKey(key: string): var {
+        return root.sources.find(s => s.key === key) ?? null;
+    }
+
     // The folder's images, then a placeholder ({ skeleton: i }) per image a
     // fetch still has on its way.
     readonly property var images: Wallpapers.imagesOf(root.folder)
@@ -162,9 +167,10 @@ Item {
     // (reaching the end, an empty feed): those wait out a fetch that just came
     // back empty, and only run while the picker is up.
     function fetchMore(auto: bool): void {
-        if (!root.isFeed || (auto && !root.open))
+        const folder = root.sourceForKey(root.folderKey);
+        if (!folder?.feed || (auto && !root.open))
             return;
-        Wallpapers.fetchMore(root.folder.name, root.target, grid.columns, auto);
+        Wallpapers.fetchMore(folder.name, root.target, grid.columns, auto);
     }
 
     function inLastRow(index: int): bool {
@@ -196,14 +202,14 @@ Item {
         const current = Wallpapers.monitors[root.screenName] ?? "";
         const source = root.sources.find(s => s.images.some(img => img.path === current));
         if (!source) {
-            if (root.folderIndex < 0 && root.sources.length)
+            if (!root.sourceForKey(root.folderKey) && root.sources.length)
                 root.folderKey = root.sources[0].key;
             grid.currentIndex = 0;
             return;
         }
         root.folderKey = source.key;
         root.syncImages();
-        root.land(root.images.findIndex(img => img.path === current));
+        root.land(source.images.findIndex(img => img.path === current));
     }
 
     // Selects `index` and jumps the view to it (no scroll animation: it's a
@@ -228,12 +234,13 @@ Item {
     // Lands on `key` if the listing has it, else on the current wallpaper.
     function selectOnOpen(key: string): void {
         root._opening = true;
-        if (key && root.sources.some(s => s.key === key)) {
+        const source = key ? root.sourceForKey(key) : null;
+        if (source) {
             // Lands even when that tab is already the current one (no
             // onFolderKeyChanged then): a feed opens on its newest image.
             root.folderKey = key;
             root.syncImages();
-            root.land(root.isFeed ? root.realCount - 1 : 0);
+            root.land(source.feed ? source.images.length - 1 : 0);
         } else
             root.selectCurrent();
         root._opening = false;
@@ -282,13 +289,16 @@ Item {
     }
 
     onFolderKeyChanged: {
+        const folder = root.sourceForKey(root.folderKey);
+        const isFeed = folder?.feed ?? false;
+        const realCount = folder?.images.length ?? 0;
         root.syncImages();
         // Feed lists read oldest→newest, so a feed opens on its newest image.
         root._followArrival = false;
-        root.land(root.isFeed ? root.realCount - 1 : 0);
+        root.land(isFeed ? realCount - 1 : 0);
         // Switching to an empty feed is asking for its images. Only a switch
         // made here, though: opening the panel never fetches on its own.
-        if (root.isFeed && root.realCount === 0 && !root._opening) {
+        if (isFeed && realCount === 0 && !root._opening) {
             root._followArrival = true;
             root.fetchMore(true);
         }
@@ -350,8 +360,9 @@ Item {
 
     // Idempotent: calling it again with nothing new does nothing.
     function syncImages(): void {
-        const items = root.images;
-        const key = root.folder?.key ?? "";
+        const source = root.sourceForKey(root.folderKey);
+        const items = Wallpapers.imagesOf(source);
+        const key = source?.key ?? "";
         if (key !== root._syncedKey) {
             root._syncedKey = key;
             root._refilling = true;
@@ -384,6 +395,9 @@ Item {
     }
 
     Keys.onPressed: event => {
+        // Ctrl/Alt/Super chords are never ours (Esc bubbles to the panel).
+        if (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))
+            return;
         switch (event.key) {
         case Qt.Key_Left:
         case Qt.Key_H:
