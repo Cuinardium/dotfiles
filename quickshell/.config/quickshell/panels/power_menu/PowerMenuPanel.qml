@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 import qs.panels
+import qs.style
 
 PanelShell {
     id: panel
@@ -10,8 +11,8 @@ PanelShell {
     edge: "left"
 
     cardDepth: 64
-    flareRadius: 33
-    cornerRadius: 33
+    flareRadius: Math.min(33, Surfaces.edgeFlare)
+    cornerRadius: Math.min(33, Surfaces.edgeFlare)
     cardLength: buttons.implicitHeight + panel.flareRadius * 2 + panel.cornerRadius
 
     content: Item {

@@ -19,7 +19,7 @@ StyledRect {
 
     property bool menuOpen: false
 
-    color: Vocalinux.active ? Qt.alpha(Theme.primary, 0.24) : Qt.alpha(Theme.background, 0.24)
+    color: Vocalinux.active ? Qt.alpha(Theme.primary, 0.24) : Surfaces.pill.color
 
     Accessible.role: Accessible.Button
     Accessible.name: qsTr("Voice typing")
@@ -44,7 +44,7 @@ StyledRect {
     // SwapMotion already owns icon.opacity, so the busy pulse drives scale.
     PulseMotion {
         running: Vocalinux.processing
-        period: Tokens.appearance.animDurations.expressiveSlowSpatial * 2
+        period: Tokens.appearance.animDurations.pulse * 2
         onStepped: k => icon.scale = 1 - 0.18 * k
 
         onRunningChanged: {

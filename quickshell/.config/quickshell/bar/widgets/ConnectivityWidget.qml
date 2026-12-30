@@ -15,7 +15,7 @@ StyledRect {
     implicitWidth: layout.implicitWidth + Tokens.appearance.padding.small * 2
     implicitHeight: layout.implicitHeight + Tokens.appearance.padding.small
     Layout.alignment: Qt.AlignVCenter
-    color: root.panelOpen ? Qt.alpha(Theme.primary, 0.24) : Qt.alpha(Theme.background, 0.24)
+    color: root.panelOpen ? Qt.alpha(Theme.primary, 0.24) : Surfaces.pill.color
 
     Accessible.role: Accessible.Button
     Accessible.name: qsTr("Quick settings")

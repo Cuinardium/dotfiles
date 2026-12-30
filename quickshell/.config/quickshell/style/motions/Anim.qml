@@ -1,57 +1,38 @@
 import QtQuick
 import qs.style
 
+// Every animation in the shell. Pick the type by what is happening, never by
+// how long it should take: Motion.qml decides that.
 PropertyAnimation {
     enum Type {
-        StandardSmall = 0,
+        // Movement: position, size, scale, rotation.
+        Panel = 0,  // a panel or a toast comes or goes
+        Popup,      // a menu or a dialog comes or goes
+        Resize,     // something grows or shrinks around its content
+        Highlight,  // a selection moves, a control reacts
+        Page,       // one page slides in for another
+        Reflow,     // the items of a list make room
+        Scroll,     // a view scrolls by itself
+        // Fades: opacity and colour.
+        Fade,       // something appears or disappears
+        Hover,      // the pointer comes or goes, or presses
+        Tint,       // a colour follows a state
+        Reveal,     // a loaded image shows up
+
+        // By size, on their way out: use the ones above.
+        StandardSmall,
         Standard,
         StandardLarge,
-        StandardExtraLarge,
-        EmphasizedSmall,
         Emphasized,
-        EmphasizedLarge,
-        EmphasizedExtraLarge,
         FastSpatial,
         DefaultSpatial,
         SlowSpatial
     }
 
     property int type: Anim.Standard
+    readonly property var _spec: Motion.specs[type]
 
-    duration: {
-        if (type < Anim.StandardSmall || type > Anim.SlowSpatial)
-            return Tokens.appearance.animDurations.normal;
-
-        if (type === Anim.FastSpatial)
-            return Tokens.appearance.animDurations.expressiveFastSpatial;
-        if (type === Anim.DefaultSpatial)
-            return Tokens.appearance.animDurations.expressiveDefaultSpatial;
-        if (type === Anim.SlowSpatial)
-            return Tokens.appearance.animDurations.expressiveSlowSpatial;
-
-        const durationMap = {
-            [Anim.StandardSmall]: "small",
-            [Anim.Standard]: "normal",
-            [Anim.StandardLarge]: "large",
-            [Anim.StandardExtraLarge]: "extraLarge",
-            [Anim.EmphasizedSmall]: "small",
-            [Anim.Emphasized]: "normal",
-            [Anim.EmphasizedLarge]: "large",
-            [Anim.EmphasizedExtraLarge]: "extraLarge",
-        };
-        return Tokens.appearance.animDurations[durationMap[type]] ?? Tokens.appearance.animDurations.normal;
-    }
-    easing.type: Easing.Bezier
-    easing.bezierCurve: {
-        if (type === Anim.FastSpatial)
-            return Tokens.appearance.curves.expressiveFastSpatial;
-        if (type === Anim.DefaultSpatial)
-            return Tokens.appearance.curves.expressiveDefaultSpatial;
-        if (type === Anim.SlowSpatial)
-            return Tokens.appearance.curves.expressiveSlowSpatial;
-
-        if (type >= Anim.EmphasizedSmall && type <= Anim.EmphasizedExtraLarge)
-            return Tokens.appearance.curves.emphasized;
-        return Tokens.appearance.curves.standard;
-    }
+    duration: _spec.duration
+    easing.type: Easing.BezierSpline
+    easing.bezierCurve: _spec.curve
 }

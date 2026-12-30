@@ -1,0 +1,233 @@
+{
+ "bar/widgets/AgentWidget.qml": {
+  "alpha": 1
+ },
+ "bar/widgets/ConnectivityWidget.qml": {
+  "alpha": 1
+ },
+ "bar/widgets/NotificationButton.qml": {
+  "space": 2,
+  "alpha": 1
+ },
+ "bar/widgets/PowerButton.qml": {
+  "easing": 1,
+  "animation": 2,
+  "alpha": 1
+ },
+ "bar/widgets/PrivacyWidget.qml": {
+  "alpha": 1
+ },
+ "bar/widgets/StereoWidget.qml": {
+  "radius": 1,
+  "space": 3,
+  "font": 1,
+  "alpha": 2
+ },
+ "bar/widgets/VocalinuxWidget.qml": {
+  "alpha": 1
+ },
+ "bar/widgets/agents/AgentGlyph.qml": {
+  "font": 1
+ },
+ "bar/widgets/workspace/WorkspacePill.qml": {
+  "alpha": 2
+ },
+ "bar/widgets/workspace/WorkspaceSlidingBackground.qml": {
+  "alpha": 1
+ },
+ "components/ActionButton.qml": {
+  "space": 1
+ },
+ "components/BranchChip.qml": {
+  "space": 1,
+  "font": 1,
+  "alpha": 1
+ },
+ "components/ChipGroup.qml": {
+  "space": 1,
+  "alpha": 2
+ },
+ "components/FetchBar.qml": {
+  "duration": 1,
+  "easing": 1,
+  "animation": 1,
+  "alpha": 1
+ },
+ "components/KeyHints.qml": {
+  "space": 2,
+  "font": 1,
+  "alpha": 2
+ },
+ "components/MarqueeText.qml": {
+  "duration": 1,
+  "animation": 1
+ },
+ "components/PopupMenu.qml": {
+  "space": 1,
+  "alpha": 1
+ },
+ "components/ProgressIcon.qml": {
+  "alpha": 1
+ },
+ "components/SlidingPill.qml": {
+  "alpha": 1
+ },
+ "components/StyledSlider.qml": {
+  "radius": 1,
+  "alpha": 1
+ },
+ "components/StyledSwitch.qml": {
+  "alpha": 1
+ },
+ "components/StyledText.qml": {
+  "animation": 1
+ },
+ "components/TabStrip.qml": {
+  "radius": 1,
+  "space": 2,
+  "alpha": 1
+ },
+ "components/TrayGrid.qml": {
+  "radius": 1,
+  "space": 2,
+  "alpha": 1
+ },
+ "panels/notifications/CardBody.qml": {
+  "space": 1,
+  "alpha": 2
+ },
+ "panels/notifications/CardHeader.qml": {
+  "space": 1
+ },
+ "panels/notifications/InlineReply.qml": {
+  "space": 1,
+  "alpha": 1
+ },
+ "panels/notifications/NotificationActionButton.qml": {
+  "space": 1,
+  "alpha": 1
+ },
+ "panels/notifications/NotificationCard.qml": {
+  "duration": 3,
+  "easing": 3,
+  "animation": 3,
+  "space": 4,
+  "alpha": 3
+ },
+ "panels/notifications/NotificationGroup.qml": {
+  "space": 2,
+  "alpha": 1
+ },
+ "panels/notifications/NotificationToast.qml": {
+  "space": 2
+ },
+ "panels/notifications/NotificationsPanel.qml": {
+  "space": 1
+ },
+ "panels/notifications/NotificationsPanelContent.qml": {
+  "duration": 3,
+  "easing": 3,
+  "animation": 3
+ },
+ "panels/polkit/PolkitDialogContent.qml": {
+  "duration": 6,
+  "easing": 2,
+  "animation": 6,
+  "alpha": 3
+ },
+ "panels/power_menu/PowerMenuButtons.qml": {
+  "font": 1,
+  "alpha": 1
+ },
+ "panels/quick_settings/AudioDeviceRow.qml": {
+  "space": 2
+ },
+ "panels/quick_settings/BluetoothDeviceRow.qml": {
+  "easing": 2,
+  "animation": 2,
+  "space": 1
+ },
+ "panels/quick_settings/BluetoothPage.qml": {
+  "space": 1
+ },
+ "panels/quick_settings/MainPage.qml": {
+  "space": 2,
+  "alpha": 1
+ },
+ "panels/quick_settings/PageHeader.qml": {
+  "space": 2
+ },
+ "panels/quick_settings/RadioTile.qml": {
+  "space": 2,
+  "alpha": 2
+ },
+ "panels/quick_settings/WifiNetworkRow.qml": {
+  "space": 1,
+  "alpha": 1
+ },
+ "panels/quick_settings/WifiPage.qml": {
+  "space": 1
+ },
+ "panels/run/AppGrid.qml": {
+  "space": 2,
+  "alpha": 1
+ },
+ "panels/run/CalcCard.qml": {
+  "space": 1,
+  "alpha": 2
+ },
+ "panels/run/ClipPreview.qml": {
+  "alpha": 1
+ },
+ "panels/run/KindPicker.qml": {
+  "space": 2,
+  "alpha": 1
+ },
+ "panels/run/ModeTabs.qml": {
+  "space": 2
+ },
+ "panels/run/PromptBox.qml": {
+  "alpha": 2
+ },
+ "panels/run/ResultList.qml": {
+  "space": 1,
+  "alpha": 1
+ },
+ "panels/run/ResultRow.qml": {
+  "space": 3,
+  "alpha": 1
+ },
+ "panels/run/RunPanel.qml": {
+  "space": 4
+ },
+ "panels/run/SearchField.qml": {
+  "alpha": 2
+ },
+ "panels/slideshow/FeedCard.qml": {
+  "space": 1,
+  "alpha": 5
+ },
+ "panels/slideshow/SessionCard.qml": {
+  "easing": 2,
+  "animation": 2,
+  "space": 2,
+  "alpha": 2
+ },
+ "panels/slideshow/SlideshowPanel.qml": {
+  "space": 4
+ },
+ "panels/slideshow/SlideshowPanelContent.qml": {
+  "space": 1,
+  "alpha": 3
+ },
+ "panels/wallpaper/WallpaperPanel.qml": {
+  "space": 4
+ },
+ "panels/wallpaper/WallpaperPanelContent.qml": {
+  "duration": 1,
+  "animation": 2,
+  "radius": 1,
+  "space": 7,
+  "alpha": 13
+ }
+}

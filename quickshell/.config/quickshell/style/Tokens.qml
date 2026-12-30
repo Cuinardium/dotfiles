@@ -11,26 +11,27 @@ Singleton {
     // =========================================================================
 
     component CurveTokens: QtObject {
+        readonly property bool calm: StyleConfig.motion !== "lively"
+        readonly property var _calmSpatial: [0.27, 1.06, 0.18, 1, 1, 1]
+
         readonly property var emphasized: [0.05, 0, 2.0 / 15.0, 0.06, 1.0 / 6.0, 0.4, 5.0 / 24.0, 0.82, 0.25, 1, 1, 1]
-        readonly property var emphasizedAccel: [0.3, 0, 0.8, 0.15, 1, 1]
-        readonly property var emphasizedDecel: [0.05, 0.7, 0.1, 1, 1, 1]
         readonly property var standard: [0.2, 0, 0, 1, 1, 1]
         readonly property var standardAccel: [0.3, 0, 1, 1, 1, 1]
         readonly property var standardDecel: [0, 0, 0, 1, 1, 1]
-        readonly property var expressiveFastSpatial: [0.42, 1.67, 0.21, 0.9, 1, 1]
-        readonly property var expressiveDefaultSpatial: [0.38, 1.21, 0.22, 1, 1, 1]
-        readonly property var expressiveSlowSpatial: [0.39, 1.29, 0.35, 0.98, 1, 1]
-        readonly property var expressiveFastEffects: [0.31, 0.94, 0.34, 1, 1, 1]
-        readonly property var expressiveDefaultEffects: [0.34, 0.8, 0.34, 1, 1, 1]
-        readonly property var expressiveSlowEffects: [0.34, 0.88, 0.34, 1, 1, 1]
+        readonly property var fastSpatial: calm ? _calmSpatial : [0.42, 1.67, 0.21, 0.9, 1, 1]
+        readonly property var defaultSpatial: calm ? _calmSpatial : [0.38, 1.21, 0.22, 1, 1, 1]
+        readonly property var slowSpatial: calm ? _calmSpatial : [0.39, 1.29, 0.35, 0.98, 1, 1]
+        readonly property var fastEffects: [0.31, 0.94, 0.34, 1, 1, 1]
+        readonly property var defaultEffects: [0.34, 0.8, 0.34, 1, 1, 1]
+        readonly property var slowEffects: [0.34, 0.88, 0.34, 1, 1, 1]
     }
 
     component RoundingTokens: QtObject {
-        readonly property int extraSmall: 5
-        readonly property int small: 12
-        readonly property int normal: 17
-        readonly property int large: 25
-        readonly property int full: 1000
+        readonly property int extraSmall: Math.round(5 * StyleConfig.roundness)
+        readonly property int small: Math.round(12 * StyleConfig.roundness)
+        readonly property int normal: Math.round(17 * StyleConfig.roundness)
+        readonly property int large: Math.round(25 * StyleConfig.roundness)
+        readonly property int full: StyleConfig.roundness > 0 ? 1000 : 0
     }
 
     component SpacingTokens: QtObject {
@@ -65,16 +66,28 @@ Singleton {
     }
 
     component AnimDurationTokens: QtObject {
-        readonly property int small: 200
-        readonly property int normal: 400
-        readonly property int large: 600
-        readonly property int extraLarge: 1000
-        readonly property int expressiveFastSpatial: 350
-        readonly property int expressiveDefaultSpatial: 500
-        readonly property int expressiveSlowSpatial: 650
-        readonly property int expressiveFastEffects: 150
-        readonly property int expressiveDefaultEffects: 200
-        readonly property int expressiveSlowEffects: 300
+        id: durations
+
+        readonly property int small: _ms(200)
+        readonly property int normal: _ms(400)
+        readonly property int large: _ms(600)
+        readonly property int fastSpatial: _moving(350)
+        readonly property int defaultSpatial: _moving(500)
+        readonly property int slowSpatial: _moving(650)
+        readonly property int fastEffects: _ms(150)
+        readonly property int defaultEffects: _ms(200)
+        readonly property int slowEffects: _ms(300)
+        // Half a beat of a "busy" pulse.
+        readonly property int pulse: _ms(650)
+
+        // Never 0: whatever waits for the animation to end needs one to run.
+        function _ms(base: int): int {
+            return Math.max(1, Math.round(base / StyleConfig.speed));
+        }
+
+        function _moving(base: int): int {
+            return StyleConfig.motion === "reduced" ? 1 : durations._ms(base);
+        }
     }
 
     component AppearanceGroup: QtObject {

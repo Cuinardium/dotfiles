@@ -90,14 +90,14 @@ ColumnLayout {
                         target: deviceIcon
                         property: "scale"
                         to: 0.82
-                        duration: Tokens.appearance.animDurations.expressiveSlowSpatial
+                        duration: Tokens.appearance.animDurations.pulse
                         easing.type: Easing.InOutSine
                     }
                     NumberAnimation {
                         target: deviceIcon
                         property: "scale"
                         to: 1
-                        duration: Tokens.appearance.animDurations.expressiveSlowSpatial
+                        duration: Tokens.appearance.animDurations.pulse
                         easing.type: Easing.InOutSine
                     }
                 }

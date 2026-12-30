@@ -16,11 +16,11 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: Tokens.appearance.rounding.full
-        color: root.menuOpen ? Qt.alpha(Theme.error, 0.24) : Qt.alpha(Theme.background, 0.24)
+        color: root.menuOpen ? Qt.alpha(Theme.error, 0.24) : Surfaces.pill.color
 
         Behavior on color {
             ColorAnimation {
-                duration: Tokens.appearance.animDurations.expressiveFastEffects
+                duration: Tokens.appearance.animDurations.fastEffects
                 easing.type: Easing.Bezier
                 easing.bezierCurve: Tokens.appearance.curves.standard
             }
@@ -33,7 +33,7 @@ Item {
             fill: root.menuOpen ? 1 : 0
 
             Behavior on color {
-                ColorAnimation { duration: Tokens.appearance.animDurations.expressiveFastEffects }
+                ColorAnimation { duration: Tokens.appearance.animDurations.fastEffects }
             }
         }
 

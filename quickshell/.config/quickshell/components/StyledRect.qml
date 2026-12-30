@@ -5,8 +5,8 @@ import qs.style.motions
 Rectangle {
     id: root
 
-    color: Qt.alpha(Theme.background, 0.24)
-    radius: Tokens.appearance.rounding.full
+    color: Surfaces.pill.color
+    radius: Surfaces.pill.radius
 
     Behavior on color {
         Anim {}

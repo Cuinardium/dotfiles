@@ -12,7 +12,7 @@ PanelShell {
     cardDepth: 320
     cardLength: Math.round(screen.height * 0.8)
     // Past the rounded corners on the left; a little air on the edge side.
-    leftPadding: panel.cornerRadius
+    leftPadding: Math.max(panel.rightPadding, panel.cornerRadius)
     rightPadding: 14
 
     uiInfo: ({ keyboardActive: content.keyboardActive, current: content.currentGroup })

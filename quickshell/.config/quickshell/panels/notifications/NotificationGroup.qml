@@ -48,7 +48,7 @@ Item {
 
     Timer {
         id: heightAnimEnd
-        interval: Tokens.appearance.animDurations.expressiveDefaultSpatial
+        interval: Tokens.appearance.animDurations.defaultSpatial
         onTriggered: root._animateHeight = false
     }
 

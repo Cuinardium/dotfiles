@@ -229,10 +229,10 @@ PopupWindow {
         id: card
 
         anchors.fill: parent
-        color: Qt.alpha(Theme.surface, 0.96)
-        radius: Tokens.appearance.rounding.normal
+        color: Surfaces.menu.color
+        radius: Surfaces.menu.radius
         border.width: 1
-        border.color: Qt.alpha(Theme.outline, 0.2)
+        border.color: Surfaces.menu.borderColor
         implicitHeight: column.implicitHeight + Tokens.appearance.padding.small * 2
 
         Column {

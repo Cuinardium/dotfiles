@@ -123,7 +123,7 @@ QtObject {
     property color tertiary_fixed: jsonColors.tertiary_fixed
     property color tertiary_fixed_dim: jsonColors.tertiary_fixed_dim
 
-    property int animationDuration: 600
+    property int animationDuration: Tokens.appearance.animDurations.large
 
     Behavior on background {
         ColorAnimation {

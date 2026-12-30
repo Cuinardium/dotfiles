@@ -217,9 +217,8 @@ class Instance:
         shutil.copytree(QA / "overlay", self.config, dirs_exist_ok=True)
         self._patch("Ipc.qml", r"^    UiIpc \{\}$", "    UiIpc {}\n    TraceIpc {}")
         if slow != 1:
-            tokens = self.config / "style/Tokens.qml"
-            head, block, tail = re.split(r"(component AnimDurationTokens: QtObject \{.*?\})", tokens.read_text(), flags=re.S)
-            tokens.write_text(head + re.sub(r"(: )(\d+)", lambda m: m[1] + str(round(int(m[2]) * slow)), block) + tail)
+            style = self.config / "style/style.json"
+            style.write_text(json.dumps(json.loads(style.read_text()) | {"speed": 1 / slow}))
 
     def _patch(self, file, pattern, replacement):
         path = self.config / file

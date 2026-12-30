@@ -100,12 +100,12 @@ Item {
                     onRunningChanged: if (!running) stateIcon.scale = 1
                     NumberAnimation {
                         to: 0.82
-                        duration: Tokens.appearance.animDurations.expressiveSlowSpatial
+                        duration: Tokens.appearance.animDurations.pulse
                         easing.type: Easing.InOutSine
                     }
                     NumberAnimation {
                         to: 1
-                        duration: Tokens.appearance.animDurations.expressiveSlowSpatial
+                        duration: Tokens.appearance.animDurations.pulse
                         easing.type: Easing.InOutSine
                     }
                 }

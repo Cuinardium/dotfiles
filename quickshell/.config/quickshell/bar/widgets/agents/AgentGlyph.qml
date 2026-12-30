@@ -128,7 +128,7 @@ Item {
     // The busy pulse from VocalinuxWidget, on scale.
     PulseMotion {
         running: root.agentState === "working"
-        period: Tokens.appearance.animDurations.expressiveSlowSpatial * 2
+        period: Tokens.appearance.animDurations.pulse * 2
         onStepped: k => glyph.scale = 1 - 0.18 * k
 
         onRunningChanged: {

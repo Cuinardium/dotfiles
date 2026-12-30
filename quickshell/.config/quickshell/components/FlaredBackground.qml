@@ -13,11 +13,10 @@ Shape {
 
     // "left" | "right" | "bottom"
     property string edge: "bottom"
-    property real flareRadius: Tokens.appearance.rounding.normal
-    property real cornerRadius: Tokens.appearance.rounding.normal
+    property real flareRadius: 0
+    property real cornerRadius: 0
     property real overshoot: 0
-    property color effectColor: Theme.surface
-    property real alpha: 0.9
+    property color color: Surfaces.panel.color
 
     preferredRendererType: Shape.CurveRenderer
 
@@ -48,7 +47,7 @@ Shape {
     }
 
     ShapePath {
-        fillColor: Qt.alpha(background.effectColor, background.alpha)
+        fillColor: background.color
         strokeWidth: -1
 
         PathSvg {

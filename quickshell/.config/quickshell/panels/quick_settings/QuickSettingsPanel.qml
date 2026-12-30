@@ -174,10 +174,10 @@ PanelWindow {
             height: panel.bodyHeight + panel.padding * 2
             y: panel.headroom - (panel.open ? 0 : panel.dropDistance)
             opacity: panel.open ? 1 : 0
-            radius: Tokens.appearance.rounding.large
-            color: Qt.alpha(Theme.background, 0.48)
+            radius: Surfaces.panel.radius
+            color: Surfaces.panel.color
             border.width: 1
-            border.color: Qt.alpha(Theme.outline, 0.2)
+            border.color: Surfaces.panel.borderColor
 
             Behavior on y {
                 Anim { type: Anim.DefaultSpatial }

@@ -6,13 +6,29 @@ QtQuick desktop shell (bar, panels, menus) for Hyprland. Entry point: `shell.qml
 bar/          bar + widgets (workspaces, agent scratchpad, audio, clock, ...)
 panels/       run menu, power menu, notifications
 components/   shared styled QML primitives
-style/        theme + motion tokens (matugen generated)
+style/        colours, sizes, surfaces and motion (see Look and motion)
 MachineConfig.qml   reads machine.json (machine-local values)
 notifications.json  per-app notification rules (see below)
 Shortcuts.qml       GlobalShortcut handlers (see below)
 Ipc.qml             `qs ipc` targets (see below)
 docs/plans/         plans for upcoming features
 ```
+
+## Look and motion
+
+`style/style.json` changes the whole shell, live:
+
+| Setting | Values | What it does |
+|---|---|---|
+| `motion` | `lively`, `calm`, `reduced` | movement overshoots a little, doesn't, or only fades remain |
+| `speed` | 0.05 to 10 | 2 is twice as fast |
+| `roundness` | 0 to 1.5 | multiplies every corner; 0 is square |
+| `opacity` | 0 and up | multiplies how opaque panels, menus and bar pills are |
+
+Components never pick numbers. They say what something is and `style/` decides:
+`Anim { type: Anim.Panel }` for motion (the types are listed in
+`style/motions/Anim.qml`), `Surfaces.menu.radius` for backgrounds, `Tokens` for
+the rest. `bun test style` fails when a fixed value is added outside `style/`.
 
 ## Shortcuts and IPC
 

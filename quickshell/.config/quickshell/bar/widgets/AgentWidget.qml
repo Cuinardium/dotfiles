@@ -29,7 +29,7 @@ StyledRect {
     clip: true
     // The whole pill lights up while the workspace is open, like the robot
     // alone used to.
-    color: Agents.workspaceOpen ? Qt.alpha(Theme.primary, 0.24) : Qt.alpha(Theme.background, 0.24)
+    color: Agents.workspaceOpen ? Qt.alpha(Theme.primary, 0.24) : Surfaces.pill.color
 
     Behavior on implicitWidth {
         Anim { type: Anim.DefaultSpatial }

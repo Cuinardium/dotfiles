@@ -17,7 +17,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: Tokens.appearance.rounding.full
-        color: root.panelOpen ? Qt.alpha(Theme.primary, 0.24) : Qt.alpha(Theme.background, 0.24)
+        color: root.panelOpen ? Qt.alpha(Theme.primary, 0.24) : Surfaces.pill.color
 
         MaterialIcon {
             id: icon

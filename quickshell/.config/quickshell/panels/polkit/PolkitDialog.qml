@@ -59,10 +59,10 @@ PanelWindow {
         anchors.centerIn: parent
         width: 400
         height: content.implicitHeight + Tokens.appearance.spacing.larger * 2
-        radius: Tokens.appearance.rounding.large
-        color: Qt.alpha(Theme.background, 0.48)
+        radius: Surfaces.panel.radius
+        color: Surfaces.panel.color
         border.width: 1
-        border.color: Qt.alpha(Theme.outline, 0.2)
+        border.color: Surfaces.panel.borderColor
         opacity: dialog.open ? 1 : 0
         scale: dialog.open ? 1 : 0.94
 

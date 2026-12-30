@@ -39,8 +39,8 @@ PanelWindow {
     // reconfigures the layer surface.
     property real maxCardDepth: shell.cardDepth
 
-    property real flareRadius: 64
-    property real cornerRadius: 32
+    property real flareRadius: Surfaces.edgeFlare
+    property real cornerRadius: Surfaces.edgeRadius
     // Part of the card past the screen edge, so the slide's overshoot never
     // opens a gap between the card and the edge.
     readonly property real overshoot: 10
@@ -188,8 +188,7 @@ PanelWindow {
                 flareRadius: shell.flareRadius
                 cornerRadius: shell.cornerRadius
                 overshoot: shell.overshoot
-                effectColor: Theme.background
-                alpha: 0.48
+                color: Surfaces.panel.color
             }
 
             // The shape's straight body, minus the padding: where content goes.
