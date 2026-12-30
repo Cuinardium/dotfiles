@@ -31,10 +31,12 @@ Item {
     }
 
     property real _heightFactor: 1.0
-    implicitHeight: (inner.implicitHeight + 24) * _heightFactor
+    implicitHeight: (inner.implicitHeight + 24) * Math.max(0, _heightFactor)
     clip: collapseAnim.running
 
     property real swipeX: 0
+    // Out of sight, whatever is left of the swipe: the gap can close.
+    onOpacityChanged: root._closeGap()
     property real _lastDragX: 0
 
     onNotificationChanged: {
@@ -164,7 +166,6 @@ Item {
         target: root
         property: "swipeX"
         type: Anim.Panel
-        onFinished: collapseAnim.start()
     }
 
     Anim {
@@ -191,6 +192,13 @@ Item {
             return
         swipeOutAnim.to = root.width * 1.5 * direction
         swipeOutAnim.start()
+        // A long drag may have taken it out of sight already.
+        root._closeGap()
+    }
+
+    function _closeGap(): void {
+        if (root.opacity === 0 && swipeOutAnim.running && !collapseAnim.running)
+            collapseAnim.start();
     }
 
     function startDismiss(delay) {

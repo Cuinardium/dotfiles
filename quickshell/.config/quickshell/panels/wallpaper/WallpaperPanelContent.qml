@@ -716,15 +716,16 @@ Item {
 
                     // Placeholder while decoding.
                     Rectangle {
+                        id: decoding
+
                         anchors.fill: parent
                         color: Qt.alpha(Theme.primary, 0.10)
                         visible: img.status !== Image.Ready
 
-                        SequentialAnimation on opacity {
+                        PulseMotion {
                             running: img.status === Image.Loading
-                            loops: Animation.Infinite
-                            Anim { from: 1; to: 0.4; type: Anim.StandardLarge }
-                            Anim { from: 0.4; to: 1; type: Anim.StandardLarge }
+                            period: Tokens.appearance.animDurations.large * 2
+                            onStepped: k => decoding.opacity = 1 - 0.6 * k
                         }
 
                         MaterialIcon {
@@ -942,16 +943,17 @@ Item {
                             model: 4
 
                             Rectangle {
+                                id: blank
+
                                 width: chips.chipWidth
                                 height: chips.height
                                 radius: Tokens.appearance.rounding.full
                                 color: Qt.alpha(Theme.on_surface, 0.08)
 
-                                SequentialAnimation on opacity {
+                                PulseMotion {
                                     running: root.palette === undefined
-                                    loops: Animation.Infinite
-                                    Anim { from: 1; to: 0.4; type: Anim.StandardLarge }
-                                    Anim { from: 0.4; to: 1; type: Anim.StandardLarge }
+                                    period: Tokens.appearance.animDurations.large * 2
+                                    onStepped: k => blank.opacity = 1 - 0.6 * k
                                 }
                             }
                         }

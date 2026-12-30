@@ -10,8 +10,6 @@
   "alpha": 1
  },
  "bar/widgets/PowerButton.qml": {
-  "easing": 1,
-  "animation": 2,
   "alpha": 1
  },
  "bar/widgets/PrivacyWidget.qml": {
@@ -79,9 +77,6 @@
  "components/StyledSwitch.qml": {
   "alpha": 1
  },
- "components/StyledText.qml": {
-  "animation": 1
- },
  "components/TabStrip.qml": {
   "radius": 1,
   "space": 2,
@@ -108,9 +103,6 @@
   "alpha": 1
  },
  "panels/notifications/NotificationCard.qml": {
-  "duration": 3,
-  "easing": 3,
-  "animation": 3,
   "space": 4,
   "alpha": 3
  },
@@ -124,15 +116,9 @@
  "panels/notifications/NotificationsPanel.qml": {
   "space": 1
  },
- "panels/notifications/NotificationsPanelContent.qml": {
-  "duration": 3,
-  "easing": 3,
-  "animation": 3
- },
  "panels/polkit/PolkitDialogContent.qml": {
-  "duration": 6,
-  "easing": 2,
-  "animation": 6,
+  "duration": 4,
+  "animation": 4,
   "alpha": 3
  },
  "panels/power_menu/PowerMenuButtons.qml": {
@@ -143,8 +129,6 @@
   "space": 2
  },
  "panels/quick_settings/BluetoothDeviceRow.qml": {
-  "easing": 2,
-  "animation": 2,
   "space": 1
  },
  "panels/quick_settings/BluetoothPage.qml": {
@@ -208,8 +192,6 @@
   "alpha": 5
  },
  "panels/slideshow/SessionCard.qml": {
-  "easing": 2,
-  "animation": 2,
   "space": 2,
   "alpha": 2
  },
@@ -225,7 +207,7 @@
  },
  "panels/wallpaper/WallpaperPanelContent.qml": {
   "duration": 1,
-  "animation": 2,
+  "animation": 1,
   "radius": 1,
   "space": 7,
   "alpha": 13

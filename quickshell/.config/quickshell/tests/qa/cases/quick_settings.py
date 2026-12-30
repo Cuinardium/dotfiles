@@ -117,7 +117,8 @@ class QuickSettings(ShellCase):
         for name, label, check in steps:
             with self.subTest(name):
                 report = self.record_quick(f"test-quick-{name}", "ui", "click", "quick", label, "left")
-                cut = [p for p in report["problems"] if p["kind"] == "cut off"]
+                # The devices are uncovered as their list opens; the rest must stay whole.
+                cut = [p for p in report["problems"] if p["kind"] == "cut off" and "AudioDeviceRow" not in p["item"]]
                 self.assertEqual(cut, [], f"{label} {name}: {cut}")
                 if check:
                     self.eventually(check, f"{label} {name}")

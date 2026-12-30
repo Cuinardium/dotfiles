@@ -27,7 +27,7 @@ Item {
 
     // Driven by the list's remove transition.
     property real _heightFactor: 1.0
-    implicitHeight: column.implicitHeight * _heightFactor
+    implicitHeight: column.implicitHeight * Math.max(0, _heightFactor)
 
     // Only the expand/collapse toggle animates the height; a card's own
     // swipe-and-collapse already animates it and must not be chased.
@@ -76,7 +76,7 @@ Item {
         const hidden = root.members.slice(cards.count);
         const end = root.dismissVisible(0, step);
         restTimer.pending = hidden;
-        restTimer.interval = end + Motion.specs[Anim.Panel].duration + Motion.specs[Anim.Reflow].duration;
+        restTimer.interval = end + Motion.specs[Anim.Panel].duration / 2 + Motion.specs[Anim.Reflow].duration;
         restTimer.restart();
     }
 

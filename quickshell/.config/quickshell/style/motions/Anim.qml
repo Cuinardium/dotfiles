@@ -18,19 +18,10 @@ PropertyAnimation {
         Fade,       // something appears or disappears
         Hover,      // the pointer comes or goes, or presses
         Tint,       // a colour follows a state
-        Reveal,     // a loaded image shows up
-
-        // By size, on their way out: use the ones above.
-        StandardSmall,
-        Standard,
-        StandardLarge,
-        Emphasized,
-        FastSpatial,
-        DefaultSpatial,
-        SlowSpatial
+        Reveal      // a loaded image shows up
     }
 
-    property int type: Anim.Standard
+    required property int type
     readonly property var _spec: Motion.specs[type]
 
     duration: _spec.duration

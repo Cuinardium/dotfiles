@@ -37,12 +37,9 @@ Rectangle {
             color: Theme.on_primary
             font.pointSize: Tokens.appearance.fontSize.normal
 
-            // The same scale pulse as the dictation widget.
-            PulseMotion {
+            BusyPulse {
+                target: glyph
                 running: root.busy
-                period: Tokens.appearance.animDurations.pulse * 2
-                onStepped: k => glyph.scale = 1 - 0.18 * k
-                onRunningChanged: if (!running) glyph.scale = 1
             }
         }
         StyledText {

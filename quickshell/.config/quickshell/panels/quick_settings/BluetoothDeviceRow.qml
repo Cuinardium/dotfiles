@@ -6,6 +6,7 @@ import Quickshell.Bluetooth
 import qs.components
 import qs.services
 import qs.style
+import qs.style.motions
 
 ColumnLayout {
     id: root
@@ -77,29 +78,9 @@ ColumnLayout {
                 font.pointSize: Tokens.appearance.fontSize.normal
 
                 // Busy pulse, same as the voice typing button.
-                SequentialAnimation {
+                BusyPulse {
+                    target: deviceIcon
                     running: root.busy
-                    loops: Animation.Infinite
-
-                    onRunningChanged: {
-                        if (!running)
-                            deviceIcon.scale = 1;
-                    }
-
-                    NumberAnimation {
-                        target: deviceIcon
-                        property: "scale"
-                        to: 0.82
-                        duration: Tokens.appearance.animDurations.pulse
-                        easing.type: Easing.InOutSine
-                    }
-                    NumberAnimation {
-                        target: deviceIcon
-                        property: "scale"
-                        to: 1
-                        duration: Tokens.appearance.animDurations.pulse
-                        easing.type: Easing.InOutSine
-                    }
                 }
             }
 

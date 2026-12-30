@@ -42,15 +42,9 @@ StyledRect {
     }
 
     // SwapMotion already owns icon.opacity, so the busy pulse drives scale.
-    PulseMotion {
+    BusyPulse {
+        target: icon
         running: Vocalinux.processing
-        period: Tokens.appearance.animDurations.pulse * 2
-        onStepped: k => icon.scale = 1 - 0.18 * k
-
-        onRunningChanged: {
-            if (!running)
-                icon.scale = 1;
-        }
     }
 
     StateLayer {

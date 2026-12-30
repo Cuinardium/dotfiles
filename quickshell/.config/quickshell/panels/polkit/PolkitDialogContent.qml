@@ -92,13 +92,9 @@ FocusScope {
             color: Theme.primary
             font.pointSize: Tokens.appearance.fontSize.extraLarge
 
-            // Busy: the same scale pulse as the bar's widgets.
-            SequentialAnimation on scale {
+            BusyPulse {
+                target: lock
                 running: Polkit.checking
-                loops: Animation.Infinite
-                alwaysRunToEnd: true
-                NumberAnimation { to: 0.85; duration: 450; easing.type: Easing.InOutSine }
-                NumberAnimation { to: 1; duration: 450; easing.type: Easing.InOutSine }
             }
         }
 

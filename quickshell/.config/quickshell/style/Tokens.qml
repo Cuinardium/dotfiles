@@ -14,10 +14,7 @@ Singleton {
         readonly property bool calm: StyleConfig.motion !== "lively"
         readonly property var _calmSpatial: [0.27, 1.06, 0.18, 1, 1, 1]
 
-        readonly property var emphasized: [0.05, 0, 2.0 / 15.0, 0.06, 1.0 / 6.0, 0.4, 5.0 / 24.0, 0.82, 0.25, 1, 1, 1]
         readonly property var standard: [0.2, 0, 0, 1, 1, 1]
-        readonly property var standardAccel: [0.3, 0, 1, 1, 1, 1]
-        readonly property var standardDecel: [0, 0, 0, 1, 1, 1]
         readonly property var fastSpatial: calm ? _calmSpatial : [0.42, 1.67, 0.21, 0.9, 1, 1]
         readonly property var defaultSpatial: calm ? _calmSpatial : [0.38, 1.21, 0.22, 1, 1, 1]
         readonly property var slowSpatial: calm ? _calmSpatial : [0.39, 1.29, 0.35, 0.98, 1, 1]
@@ -68,7 +65,6 @@ Singleton {
     component AnimDurationTokens: QtObject {
         id: durations
 
-        readonly property int small: _ms(200)
         readonly property int normal: _ms(400)
         readonly property int large: _ms(600)
         readonly property int fastSpatial: _moving(350)

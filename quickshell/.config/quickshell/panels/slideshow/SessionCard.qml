@@ -92,22 +92,9 @@ Item {
                 color: Theme.on_surface_variant
                 font.pointSize: Tokens.appearance.fontSize.larger
 
-                // Busy pulse (as in VocalinuxWidget) while the first image is
-                // on its way.
-                SequentialAnimation on scale {
+                BusyPulse {
+                    target: stateIcon
                     running: root.loading
-                    loops: Animation.Infinite
-                    onRunningChanged: if (!running) stateIcon.scale = 1
-                    NumberAnimation {
-                        to: 0.82
-                        duration: Tokens.appearance.animDurations.pulse
-                        easing.type: Easing.InOutSine
-                    }
-                    NumberAnimation {
-                        to: 1
-                        duration: Tokens.appearance.animDurations.pulse
-                        easing.type: Easing.InOutSine
-                    }
                 }
             }
         }

@@ -63,6 +63,20 @@ class Notifications(ShellCase):
         self.eventually(lambda: self.ipc("notifications", "list") == [], "the notification to be dismissed")
         self.eventually(lambda: "AppA: one" not in self.labels("toasts", kind="card"), "the toast to leave")
 
+    def test_swipe_closes_the_gap_in_the_panel(self):
+        # Short enough to be seen leaving, and long enough to be gone by itself.
+        for distance in (130, 290):
+            with self.subTest(distance):
+                for app in ("AppA", "AppB"):
+                    self.notify("one", app=app)
+                self.open("notifications")
+                y = self.elements("notifications", label="AppB: one")[0]["y"]
+                self.ui("drag", "notifications", "AppB: one", distance, 0)
+                self.eventually(lambda: [e["y"] for e in self.elements("notifications", label="AppA: one")] == [y], "the gap to close")
+                self.assertEqual(self.labels("notifications", kind="card"), ["AppA: one"])
+                self.ipc("panels", "closeAll")
+                self.ipc("notifications", "clear")
+
     def test_close_button_dismisses_toast(self):
         self.notify("two", app="AppA")
         self.eventually(lambda: "AppA: two" in self.labels("toasts", kind="card"), "the toast")

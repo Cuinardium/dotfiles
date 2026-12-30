@@ -12,7 +12,6 @@ Singleton {
 
     // Indexed by Anim.Type, in its order.
     readonly property var specs: [
-        // By purpose
         root._spec("defaultSpatial"), // Panel
         root._spec("fastSpatial"), // Popup
         root._spec("defaultSpatial"), // Resize
@@ -24,15 +23,7 @@ Singleton {
         root._spec("defaultEffects"), // Fade
         root._spec("fastEffects"), // Hover
         root._spec("defaultEffects"), // Tint
-        root._spec("slowEffects"), // Reveal
-        // By size
-        { duration: root._durations.small, curve: root._curves.standard }, // StandardSmall
-        { duration: root._durations.normal, curve: root._curves.standard }, // Standard
-        { duration: root._durations.large, curve: root._curves.standard }, // StandardLarge
-        { duration: root._durations.normal, curve: root._curves.emphasized }, // Emphasized
-        root._spec("fastSpatial"), // FastSpatial
-        root._spec("defaultSpatial"), // DefaultSpatial
-        root._spec("slowSpatial") // SlowSpatial
+        root._spec("slowEffects") // Reveal
     ]
 
     function _spec(name: string): var {

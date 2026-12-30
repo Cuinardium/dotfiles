@@ -71,7 +71,7 @@ Item {
             if (group)
                 delay = group.dismissVisible(delay, step);
         }
-        clearRest.interval = delay + Motion.specs[Anim.Panel].duration + Motion.specs[Anim.Reflow].duration;
+        clearRest.interval = delay + Motion.specs[Anim.Panel].duration / 2 + Motion.specs[Anim.Reflow].duration;
         clearRest.restart();
     }
 
