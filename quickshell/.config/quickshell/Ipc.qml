@@ -402,6 +402,10 @@ Item {
         // kind: "claude" | "opencode" | "pi"; dir: "" for the newest agent's.
         // prompt: the session's first message, "" for none (ipc needs all three).
         function launch(kind: string, dir: string, prompt: string): void {
+            if (!Agents.kinds.includes(kind))
+                return;
+            // Same validation and fallback as Agents.launch, so history matches the launch.
+            AgentsLaunch.trackLaunch(dir || Agents.lastDir, kind);
             Agents.launch(kind, dir, prompt);
         }
     }

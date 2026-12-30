@@ -379,6 +379,8 @@ Singleton {
     }
 
     function trackLaunch(dir: string, kind: string): void {
+        // Finish loading first: saving the empty defaults over the file would lose history.
+        cacheFile.waitForJob();
         const history = Object.assign({}, cache.history);
         const data = history[dir] || { launches: 0, lastLaunch: Date.now() };
         history[dir] = { launches: data.launches + 1, lastLaunch: Date.now() };
