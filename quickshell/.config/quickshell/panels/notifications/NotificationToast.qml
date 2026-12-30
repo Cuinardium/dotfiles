@@ -47,7 +47,7 @@ PanelWindow {
     HyprlandFocusGrab {
         active: Toasts.replying && toast.visible
         windows: [toast]
-        onCleared: Toasts.replying = false
+        onCleared: Toasts.closeReplies()
     }
 
     Item {
@@ -116,10 +116,14 @@ PanelWindow {
                 Toasts.remove(card.modelData);
                 Notifications.activate(card.modelData);
             }
-            onReplyOpenChanged: Toasts.replying = card.replyOpen
-            Component.onDestruction: {
-                if (card.replyOpen)
-                    Toasts.replying = false;
+            onReplyOpenChanged: Toasts.setReplyOpen(card, card.replyOpen)
+            Component.onDestruction: Toasts.setReplyOpen(card, false)
+
+            Connections {
+                target: Toasts
+                function onCloseReplies(): void {
+                    card.closeReply();
+                }
             }
         }
     }

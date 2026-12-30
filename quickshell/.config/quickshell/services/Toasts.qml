@@ -27,8 +27,17 @@ Singleton {
 
     // Set by the toast window: pointer over the stack, or a reply field open.
     property bool hovered: false
-    property bool replying: false
+    // Toast cards whose reply field is open; panel cards never register here.
+    property var _replying: []
+    readonly property bool replying: root._replying.length > 0
     readonly property bool paused: hovered || replying
+
+    signal closeReplies()
+
+    function setReplyOpen(card: var, open: bool): void {
+        const others = root._replying.filter(c => c !== card);
+        root._replying = open ? [...others, card] : others;
+    }
 
     // id -> { deadline (ms, 0 = paused or none), remaining (ms, 0 = none), history }
     property var _meta: ({})

@@ -201,4 +201,9 @@ Item {
         dismissTimer.interval = delay
         dismissTimer.start()
     }
+
+    function closeReply(): void {
+        if (reply.open)
+            reply.open = false;
+    }
 }
