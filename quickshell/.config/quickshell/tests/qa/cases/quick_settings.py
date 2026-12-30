@@ -1,3 +1,6 @@
+import json
+
+from qalib import capture
 from qalib.case import ShellCase
 
 
@@ -74,6 +77,43 @@ class QuickSettings(ShellCase):
             with self.subTest(click=label):
                 self.assertFalse(self.ipc("ui", "click", "quick", label, "left")["ok"])
         self.assertEqual(self.info("quick")["page"], "main")
+
+    def record_quick(self, name, *words):
+        return capture.record(self.qa, "quick", [list(words)], name=name)
+
+    def test_expanding_lists_do_not_cut_off_their_rows(self):
+        self.addCleanup(self.reset_audio)
+        self.ipc("audio", "setOutput", "QA Speakers")
+        self.eventually(lambda: self.current_output() == "QA Speakers", "QA Speakers as output")
+        self.open("quick")
+        self.ensure_output_expanded(False)
+        steps = (
+            ("output-expand", "Output devices", self.output_expanded),
+            ("output-collapse", "Output devices", lambda: not self.output_expanded()),
+            ("tray-expand", "Background apps", None),
+            ("tray-collapse", "Background apps", None),
+        )
+        for name, label, check in steps:
+            with self.subTest(name):
+                report = self.record_quick(f"test-quick-{name}", "ui", "click", "quick", label, "left")
+                cut = [p for p in report["problems"] if p["kind"] == "cut off"]
+                self.assertEqual(cut, [], f"{label} {name}: {cut}")
+                if check:
+                    self.eventually(check, f"{label} {name}")
+
+    def test_card_top_is_never_clipped_while_sliding(self):
+        for name, *words in (("open", "panels", "open", "quick"), ("close", "panels", "close", "quick")):
+            with self.subTest(name):
+                report = self.record_quick(f"test-quick-slide-{name}", *words)
+                self.assertEqual([p for p in report["problems"] if p["kind"] == "cut off"], [])
+                trace = json.loads((self.qa.dir / "trace.json").read_text())
+                card = next(i for i, item in enumerate(trace["items"])
+                            if item["path"] == "QQuickRectangle" and item["text"] == "")
+                parts = [change[6] for _, changes, _ in trace["frames"]
+                         for change in changes if change[0] == card and len(change) > 1]
+                self.assertTrue(any(p > 0 for p in parts))
+                clipped = [p for p in parts if 0 < p < 1]
+                self.assertEqual(clipped, [], f"the card was clipped during {name}")
 
     def test_output_row_expands_and_collapses(self):
         self.addCleanup(self.reset_audio)

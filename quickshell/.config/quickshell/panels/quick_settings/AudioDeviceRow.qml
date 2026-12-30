@@ -18,6 +18,8 @@ ColumnLayout {
     property var current: null
     property var devices: []
     property bool expanded: false
+    // The list is sliding open or shut.
+    readonly property bool resizing: resizeAnim.running
 
     signal muteToggled()
     signal selected(var node)
@@ -86,7 +88,7 @@ ColumnLayout {
         visible: Layout.preferredHeight > 0
 
         Behavior on Layout.preferredHeight {
-            Anim { type: Anim.DefaultSpatial }
+            Anim { id: resizeAnim; type: Anim.DefaultSpatial }
         }
 
         Column {

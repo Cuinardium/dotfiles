@@ -14,6 +14,7 @@ ColumnLayout {
     id: root
 
     property bool expanded: false
+    readonly property bool resizing: grid.resizing
 
     signal menuRequested(Item tile, var item)
     // An app was activated (its window usually comes up): the panel gets out
@@ -85,6 +86,8 @@ ColumnLayout {
     }
 
     TrayGrid {
+        id: grid
+
         Layout.fillWidth: true
         Layout.preferredHeight: implicitHeight
         items: Tray.items

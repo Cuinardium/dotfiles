@@ -20,7 +20,7 @@ PanelWindow {
     anchors.top: true
     anchors.right: true
     margins.right: Tokens.appearance.padding.larger
-    margins.top: Tokens.appearance.padding.smaller
+    margins.top: Tokens.appearance.padding.smaller - panel.headroom
 
     // Respects the bar's zone (so it opens below it) without reserving one.
     exclusionMode: ExclusionMode.Normal
@@ -34,6 +34,8 @@ PanelWindow {
     readonly property int maxHeight: Math.round(screen.height * 0.7)
     // How far the card travels while dropping in.
     readonly property int dropDistance: 16
+    // Window above the card's resting place, or the drop would start cut off.
+    readonly property int headroom: panel.dropDistance
 
     // "main" | "wifi" | "bluetooth"
     property string page: "main"
@@ -43,16 +45,17 @@ PanelWindow {
     readonly property real pageHeight: panel.page === "main" ? mainPage.implicitHeight : (subLoader.item?.implicitHeight ?? 0)
     property real bodyHeight: Math.min(panel.pageHeight, panel.maxHeight - panel.padding * 2)
 
-    // Content changes resize the card; opening doesn't (it starts at size).
+    // Content changes resize the card; opening doesn't (it starts at size). Nor
+    // do lists sliding open: chasing a moving height would cut off the last row.
     Behavior on bodyHeight {
-        enabled: panel.open && card.opacity === 1
+        enabled: panel.open && card.opacity === 1 && !(panel.page === "main" && mainPage.resizing)
         Anim { type: Anim.DefaultSpatial }
     }
 
     readonly property bool isVisibleOrAnimating: panel.open || card.opacity > 0
 
     implicitWidth: panel.totalWidth
-    implicitHeight: panel.maxHeight
+    implicitHeight: panel.maxHeight + panel.headroom
     focusable: true
     visible: panel.isVisibleOrAnimating
     color: "transparent"
@@ -169,7 +172,7 @@ PanelWindow {
 
             width: panel.totalWidth
             height: panel.bodyHeight + panel.padding * 2
-            y: panel.open ? 0 : -panel.dropDistance
+            y: panel.headroom - (panel.open ? 0 : panel.dropDistance)
             opacity: panel.open ? 1 : 0
             radius: Tokens.appearance.rounding.large
             color: Qt.alpha(Theme.background, 0.48)

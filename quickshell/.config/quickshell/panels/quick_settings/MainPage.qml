@@ -15,6 +15,9 @@ Flickable {
     signal trayMenuRequested(Item tile, var item)
     signal dismissRequested()
 
+    // A list in it is sliding open or shut, so its height is already moving.
+    readonly property bool resizing: outputRow.resizing || inputRow.resizing || tray.resizing
+
     implicitHeight: content.implicitHeight
     contentHeight: content.implicitHeight
     boundsBehavior: Flickable.StopAtBounds
@@ -79,6 +82,8 @@ Flickable {
                 spacing: 0
 
                 AudioDeviceRow {
+                    id: outputRow
+
                     Layout.fillWidth: true
                     label: qsTr("Output")
                     icon: "volume_up"
@@ -91,6 +96,8 @@ Flickable {
                 }
 
                 AudioDeviceRow {
+                    id: inputRow
+
                     Layout.fillWidth: true
                     label: qsTr("Input")
                     icon: "mic"
@@ -128,6 +135,8 @@ Flickable {
         }
 
         TraySection {
+            id: tray
+
             Layout.fillWidth: true
             Layout.topMargin: Tokens.appearance.spacing.smaller - content.spacing
 

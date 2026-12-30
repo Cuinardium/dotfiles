@@ -38,8 +38,11 @@ Item {
     implicitHeight: root.expanded ? root.rowCount * root.cellHeight : (root.items.length > 0 ? root.tileSize : 0)
     clip: true
 
+    // Growing or shrinking on its own.
+    readonly property bool resizing: resizeAnim.running
+
     Behavior on implicitHeight {
-        Anim { type: Anim.DefaultSpatial }
+        Anim { id: resizeAnim; type: Anim.DefaultSpatial }
     }
 
     Grid {
