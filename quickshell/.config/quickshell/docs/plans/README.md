@@ -84,5 +84,7 @@ repeat them.
 - `bun test` (from the config root) for the pure `.js` libraries; `tests/load.js`
   loads a `.pragma library` file without a QML engine. Logic worth testing goes
   into such a library rather than staying inside a singleton.
-- Exercise the feature through `qs ipc call ...` where possible; check visuals
-  with `grim -g "<x>,<y> <w>x<h>"` on the focused monitor.
+- Try the feature and look at it in a throwaway desktop, not the real one:
+  `tests/qa/qa` runs tests, takes screenshots and turns animations into contact
+  sheets ([tests/qa/README.md](../../tests/qa/README.md)). New behaviour gets a
+  test in `tests/qa/cases/`.

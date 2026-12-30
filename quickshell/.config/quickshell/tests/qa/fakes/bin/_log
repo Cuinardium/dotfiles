@@ -1,0 +1,6 @@
+#!/bin/sh
+# Stands in for a command: notes how it was called.
+line=$(basename "$0")
+for a; do line="$line [$a]"; done
+# One line per call, whatever is in it.
+printf '%s\n' "$line" | sed ':a;N;$!ba;s/\n/\\n/g' >> "$QA_DIR/calls.log"

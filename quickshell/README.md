@@ -34,6 +34,12 @@ can do in the shell to its call.
 
 Panels open on the monitor that has focus when they open.
 
+## Testing
+
+`~/.config/quickshell/tests/qa/qa test` tries the shell in a throwaway copy of
+the desktop; the same tool takes screenshots and checks animations. See
+[tests/qa/README.md](.config/quickshell/tests/qa/README.md).
+
 ## Launcher: agent picker
 
 The launcher has a fourth mode, `agents` (`>` as the first character of a

@@ -1,0 +1,17 @@
+#!/bin/sh
+# Notes the call as `_log` does, then answers with canned data.
+name=$(basename "$0")
+line=$name
+for a; do line="$line [$a]"; done
+# One line per call, whatever is in it.
+printf '%s\n' "$line" | sed ':a;N;$!ba;s/\n/\\n/g' >> "$QA_DIR/calls.log"
+case "$name $1" in
+"wallpaper library") cat "$QA_DIR/library.json" ;;
+"wallpaper fetch") sleep 1 ;;
+"slideshow feeds") echo '[{"name":"alpha","sources":1,"mode":"floating","interval_s":5,"crop":false},{"name":"beta","sources":2,"mode":"tiled","interval_s":10,"crop":true}]' ;;
+"slideshow list") cat "$QA_DIR/sessions.json" ;;
+"cliphist list") printf '3\tthird clip\n2\tsecond clip\n1\tfirst clip\n' ;;
+"cliphist decode") printf 'decoded %s' "$2" ;;
+"zoxide "*) printf '20 %s\n10 %s\n' "$HOME/projects/website" "$HOME/projects/api" ;;
+"set-theme "*) echo '{"chosen":0,"auto":0,"pinned":null,"candidates":[{"primary":"#ffb4ab","secondary":"#e7bdb8","tertiary":"#e0c38c","surface":"#1a1110","usable":true,"hue":"red"},{"primary":"#a0d0ff","secondary":"#b9c8da","tertiary":"#d4bee6","surface":"#101418","usable":true,"hue":"blue"}]}' ;;
+esac
