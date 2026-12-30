@@ -29,7 +29,7 @@ Rectangle {
     opacity: isFocused ? 1 : 0
 
     // --- Animaciones ---
-    Behavior on opacity { Anim { type: Anim.DefaultSpatial } }
-    Behavior on x       { Anim { type: Anim.SlowSpatial    } }
-    Behavior on width   { Anim { type: Anim.SlowSpatial    } }
+    Behavior on opacity { Anim { type: Anim.Fade      } }
+    Behavior on x       { Anim { type: Anim.Highlight } }
+    Behavior on width   { Anim { type: Anim.Highlight } }
 }

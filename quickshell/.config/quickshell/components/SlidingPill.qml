@@ -31,13 +31,13 @@ Rectangle {
     Behavior on x {
         enabled: pill._animate
         Anim {
-            type: Anim.FastSpatial
+            type: Anim.Highlight
         }
     }
     Behavior on width {
         enabled: pill._animate
         Anim {
-            type: Anim.FastSpatial
+            type: Anim.Highlight
         }
     }
 }

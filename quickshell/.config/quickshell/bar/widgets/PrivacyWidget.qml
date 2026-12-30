@@ -24,10 +24,10 @@ StyledRect {
     color: Qt.alpha(root.activeColor, 0.12)
 
     Behavior on implicitWidth {
-        Anim { type: Anim.DefaultSpatial }
+        Anim { type: Anim.Resize }
     }
     Behavior on opacity {
-        Anim { type: Anim.StandardSmall }
+        Anim { type: Anim.Fade }
     }
 
     Accessible.role: Accessible.Indicator
@@ -43,7 +43,7 @@ StyledRect {
         scale: active ? 1 : 0.5
 
         Behavior on scale {
-            Anim { type: Anim.FastSpatial }
+            Anim { type: Anim.Highlight }
         }
     }
 

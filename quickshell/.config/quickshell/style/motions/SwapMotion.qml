@@ -1,5 +1,4 @@
 import QtQuick
-import qs.style
 
 Behavior {
     id: root
@@ -11,8 +10,7 @@ Behavior {
             target: item
             property: "opacity"
             to: 0
-            duration: Tokens.appearance.animDurations.small
-            easing.bezierCurve: Tokens.appearance.curves.standardAccel
+            type: Anim.Fade
         }
 
         // Instant swap
@@ -20,12 +18,11 @@ Behavior {
         }
 
         // Fade in
-        NumberAnimation {
+        Anim {
             target: item
             property: "opacity"
             to: 1
-            duration: Tokens.appearance.animDurations.normal
-            easing.bezierCurve: Tokens.appearance.curves.standardDecel
+            type: Anim.Fade
         }
     }
 }

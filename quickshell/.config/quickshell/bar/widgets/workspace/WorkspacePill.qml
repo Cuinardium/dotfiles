@@ -96,17 +96,17 @@ Item {
 
         Behavior on scale {
             Anim {
-                type: Anim.DefaultSpatial
+                type: Anim.Highlight
             }
         }
         Behavior on opacity {
             Anim {
-                type: Anim.DefaultSpatial
+                type: Anim.Fade
             }
         }
         Behavior on color {
             Anim {
-                type: Anim.DefaultSpatial
+                type: Anim.Tint
             }
         }
     }
@@ -127,17 +127,17 @@ Item {
 
         Behavior on scale {
             Anim {
-                type: Anim.DefaultSpatial
+                type: Anim.Highlight
             }
         }
         Behavior on opacity {
             Anim {
-                type: Anim.DefaultSpatial
+                type: Anim.Fade
             }
         }
         Behavior on color {
             Anim {
-                type: Anim.DefaultSpatial
+                type: Anim.Tint
             }
         }
     }

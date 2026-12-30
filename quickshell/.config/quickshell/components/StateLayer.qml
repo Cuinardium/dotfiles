@@ -62,7 +62,7 @@ Item {
 
             Behavior on opacity {
                 Anim {
-                    type: Anim.FastSpatial
+                    type: Anim.Hover
                 }
             }
         }
@@ -97,6 +97,7 @@ Item {
             ripple.x = mouse.x;
             ripple.y = mouse.y;
             ripple.width = 0;
+            releaseAnim.stop();
             ripple.opacity = root.pressOpacity;
             pressAnim.restart();
             root.pressed(mouse);
@@ -131,17 +132,16 @@ Item {
             target: ripple
             property: "width"
             to: ripple.maxSize
-            type: Anim.Emphasized
+            type: Anim.Highlight
         }
     }
 
-    ParallelAnimation {
+    // The ripple is there at once and lingers, or a quick click wouldn't show it.
+    Anim {
         id: releaseAnim
-        Anim {
-            target: ripple
-            property: "opacity"
-            to: 0
-            type: Anim.Standard
-        }
+        target: ripple
+        property: "opacity"
+        to: 0
+        type: Anim.Reveal
     }
 }

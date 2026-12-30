@@ -125,255 +125,59 @@ QtObject {
 
     property int animationDuration: Tokens.appearance.animDurations.large
 
-    Behavior on background {
-        ColorAnimation {
-            duration: animationDuration
-        }
+    component ColorFade: ColorAnimation {
+        duration: root.animationDuration
     }
-    Behavior on error {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on error_container {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on inverse_on_surface {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on inverse_primary {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on inverse_surface {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on on_background {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on on_error {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on on_error_container {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on on_primary {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on on_primary_container {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on on_primary_fixed {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on on_primary_fixed_variant {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on on_secondary {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on on_secondary_container {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on on_secondary_fixed {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on on_secondary_fixed_variant {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on on_surface {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on on_surface_variant {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on on_tertiary {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on on_tertiary_container {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on on_tertiary_fixed {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on on_tertiary_fixed_variant {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on outline {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on outline_variant {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on primary {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on primary_container {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on primary_fixed {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on primary_fixed_dim {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on scrim {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on secondary {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on secondary_container {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on secondary_fixed {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on secondary_fixed_dim {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on shadow {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on source_color {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on surface {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on surface_bright {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on surface_container {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on surface_container_high {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on surface_container_highest {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on surface_container_low {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on surface_container_lowest {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on surface_dim {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on surface_tint {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on surface_variant {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on tertiary {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on tertiary_container {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on tertiary_fixed {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
-    Behavior on tertiary_fixed_dim {
-        ColorAnimation {
-            duration: animationDuration
-        }
-    }
+
+    Behavior on background { ColorFade {} }
+    Behavior on error { ColorFade {} }
+    Behavior on error_container { ColorFade {} }
+    Behavior on inverse_on_surface { ColorFade {} }
+    Behavior on inverse_primary { ColorFade {} }
+    Behavior on inverse_surface { ColorFade {} }
+    Behavior on on_background { ColorFade {} }
+    Behavior on on_error { ColorFade {} }
+    Behavior on on_error_container { ColorFade {} }
+    Behavior on on_primary { ColorFade {} }
+    Behavior on on_primary_container { ColorFade {} }
+    Behavior on on_primary_fixed { ColorFade {} }
+    Behavior on on_primary_fixed_variant { ColorFade {} }
+    Behavior on on_secondary { ColorFade {} }
+    Behavior on on_secondary_container { ColorFade {} }
+    Behavior on on_secondary_fixed { ColorFade {} }
+    Behavior on on_secondary_fixed_variant { ColorFade {} }
+    Behavior on on_surface { ColorFade {} }
+    Behavior on on_surface_variant { ColorFade {} }
+    Behavior on on_tertiary { ColorFade {} }
+    Behavior on on_tertiary_container { ColorFade {} }
+    Behavior on on_tertiary_fixed { ColorFade {} }
+    Behavior on on_tertiary_fixed_variant { ColorFade {} }
+    Behavior on outline { ColorFade {} }
+    Behavior on outline_variant { ColorFade {} }
+    Behavior on primary { ColorFade {} }
+    Behavior on primary_container { ColorFade {} }
+    Behavior on primary_fixed { ColorFade {} }
+    Behavior on primary_fixed_dim { ColorFade {} }
+    Behavior on scrim { ColorFade {} }
+    Behavior on secondary { ColorFade {} }
+    Behavior on secondary_container { ColorFade {} }
+    Behavior on secondary_fixed { ColorFade {} }
+    Behavior on secondary_fixed_dim { ColorFade {} }
+    Behavior on shadow { ColorFade {} }
+    Behavior on source_color { ColorFade {} }
+    Behavior on surface { ColorFade {} }
+    Behavior on surface_bright { ColorFade {} }
+    Behavior on surface_container { ColorFade {} }
+    Behavior on surface_container_high { ColorFade {} }
+    Behavior on surface_container_highest { ColorFade {} }
+    Behavior on surface_container_low { ColorFade {} }
+    Behavior on surface_container_lowest { ColorFade {} }
+    Behavior on surface_dim { ColorFade {} }
+    Behavior on surface_tint { ColorFade {} }
+    Behavior on surface_variant { ColorFade {} }
+    Behavior on tertiary { ColorFade {} }
+    Behavior on tertiary_container { ColorFade {} }
+    Behavior on tertiary_fixed { ColorFade {} }
+    Behavior on tertiary_fixed_dim { ColorFade {} }
 
 }

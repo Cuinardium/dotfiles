@@ -32,7 +32,7 @@ Item {
         font.pointSize: Tokens.appearance.fontSize.normal
 
         Behavior on fill {
-            Anim { type: Anim.StandardSmall }
+            Anim { type: Anim.Fade }
         }
     }
 

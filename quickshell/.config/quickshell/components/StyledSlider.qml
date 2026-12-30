@@ -59,7 +59,7 @@ Item {
         scale: mouseArea.pressed ? 1.2 : mouseArea.containsMouse ? 1.1 : 1
 
         Behavior on scale {
-            Anim { type: Anim.FastSpatial }
+            Anim { type: Anim.Highlight }
         }
     }
 

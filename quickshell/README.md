@@ -20,7 +20,7 @@ docs/plans/         plans for upcoming features
 
 | Setting | Values | What it does |
 |---|---|---|
-| `motion` | `lively`, `calm`, `reduced` | movement overshoots a little, doesn't, or only fades remain |
+| `motion` | `lively`, `calm`, `reduced` | movement overshoots a little, doesn't, or is instant and only fades remain |
 | `speed` | 0.05 to 10 | 2 is twice as fast |
 | `roundness` | 0 to 1.5 | multiplies every corner; 0 is square |
 | `opacity` | 0 and up | multiplies how opaque panels, menus and bar pills are |

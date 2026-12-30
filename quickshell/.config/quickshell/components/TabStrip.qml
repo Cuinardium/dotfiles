@@ -106,7 +106,7 @@ Item {
             id: scroll
             target: flick
             property: "contentX"
-            type: Anim.Standard
+            type: Anim.Scroll
         }
 
         SlidingPill {
@@ -257,7 +257,7 @@ Item {
 
                 Behavior on opacity {
                     Anim {
-                        type: Anim.StandardSmall
+                        type: Anim.Fade
                     }
                 }
             }

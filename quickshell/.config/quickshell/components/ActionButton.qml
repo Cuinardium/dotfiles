@@ -38,12 +38,11 @@ Rectangle {
             font.pointSize: Tokens.appearance.fontSize.normal
 
             // The same scale pulse as the dictation widget.
-            SequentialAnimation on scale {
+            PulseMotion {
                 running: root.busy
-                loops: Animation.Infinite
+                period: Tokens.appearance.animDurations.pulse * 2
+                onStepped: k => glyph.scale = 1 - 0.18 * k
                 onRunningChanged: if (!running) glyph.scale = 1
-                Anim { to: 1.25; type: Anim.Standard }
-                Anim { to: 1; type: Anim.Standard }
             }
         }
         StyledText {

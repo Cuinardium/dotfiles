@@ -7,11 +7,6 @@ import qs.style.motions
 Text {
     id: root
 
-    property bool animate: false
-    property string animateProp: "scale"
-    property real animateFrom: 0
-    property real animateTo: 1
-    property int animateDuration: Tokens.appearance.animDurations.normal
     // Off while a pulse drives the colour (BeepMotion).
     property bool smoothColor: true
     color: Theme.on_surface
@@ -25,28 +20,7 @@ Text {
         enabled: root.smoothColor
 
         Anim {
+            type: Anim.Tint
         }
-    }
-
-    Behavior on text {
-        enabled: root.animate
-
-        SequentialAnimation {
-            Anim {
-                to: root.animateFrom
-                easing: Tokens.appearance.curves.standardAccel
-            }
-            PropertyAction {}
-            Anim {
-                to: root.animateTo
-                easing: Tokens.appearance.curves.standardDecel
-            }
-        }
-    }
-
-    component Anim: NumberAnimation {
-        target: root
-        property: root.animateProp
-        duration: root.animateDuration / 2
     }
 }

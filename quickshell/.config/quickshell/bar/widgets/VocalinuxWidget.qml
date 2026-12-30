@@ -33,7 +33,7 @@ StyledRect {
         fill: Vocalinux.listening ? 1 : 0
 
         Behavior on color {
-            Anim { type: Anim.StandardSmall }
+            Anim { type: Anim.Tint }
         }
 
         SwapMotion on text {

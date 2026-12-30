@@ -29,7 +29,7 @@ ClippingRectangle {
         color: bar.fillColor
 
         Behavior on width {
-            Anim { type: Anim.Standard }
+            Anim { type: Anim.Gauge }
         }
     }
 

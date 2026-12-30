@@ -32,7 +32,7 @@ StyledRect {
     color: Agents.workspaceOpen ? Qt.alpha(Theme.primary, 0.24) : Surfaces.pill.color
 
     Behavior on implicitWidth {
-        Anim { type: Anim.DefaultSpatial }
+        Anim { type: Anim.Resize }
     }
 
     Row {
@@ -53,7 +53,7 @@ StyledRect {
             implicitHeight: 32
 
             Behavior on implicitWidth {
-                Anim { type: Anim.DefaultSpatial }
+                Anim { type: Anim.Resize }
             }
 
             MaterialIcon {

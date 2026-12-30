@@ -32,7 +32,7 @@ Item {
         border.color: Theme.outline
 
         Behavior on color {
-            Anim { type: Anim.StandardSmall }
+            Anim { type: Anim.Tint }
         }
 
         Rectangle {
@@ -52,13 +52,13 @@ Item {
             color: root.checked ? Theme.on_primary : Theme.outline
 
             Behavior on x {
-                Anim { type: Anim.FastSpatial }
+                Anim { type: Anim.Highlight }
             }
             Behavior on size {
-                Anim { type: Anim.FastSpatial }
+                Anim { type: Anim.Highlight }
             }
             Behavior on color {
-                Anim { type: Anim.StandardSmall }
+                Anim { type: Anim.Tint }
             }
         }
     }

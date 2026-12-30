@@ -20,6 +20,7 @@ Singleton {
         root._spec("defaultSpatial"), // Page
         root._spec("fastSpatial"), // Reflow
         root._still(root._durations.normal, root._curves.standard), // Scroll
+        root._still(root._durations.normal, root._curves.standard), // Gauge
         root._spec("defaultEffects"), // Fade
         root._spec("fastEffects"), // Hover
         root._spec("defaultEffects"), // Tint

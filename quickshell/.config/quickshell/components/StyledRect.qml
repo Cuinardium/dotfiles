@@ -9,6 +9,6 @@ Rectangle {
     radius: Surfaces.pill.radius
 
     Behavior on color {
-        Anim {}
+        Anim { type: Anim.Tint }
     }
 }

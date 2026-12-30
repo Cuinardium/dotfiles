@@ -27,7 +27,7 @@ StyledRect {
     // ── Audio ─────────────────────────────────────────────────────────────
     property real animatedVolume: Audio.volume
     Behavior on animatedVolume {
-        Anim { type: Anim.Type.StandardSmall }
+        Anim { type: Anim.Gauge }
     }
 
     implicitWidth: layout.implicitWidth + Tokens.appearance.padding.small * 2
@@ -77,7 +77,7 @@ StyledRect {
                 : (!hasVolume ? "volume_mute" : (isLowVolume ? "volume_down" : "volume_up"))
             color: Audio.muted ? Theme.error : Theme.primary
 
-            Behavior on color { Anim { type: Anim.Type.StandardSmall } }
+            Behavior on color { Anim { type: Anim.Tint } }
 
             onClicked: Audio.toggleMute()
             onWheeled: wheel => {
@@ -104,10 +104,10 @@ StyledRect {
             color: Qt.alpha(Theme.primary, root.isActive ? 0.12 : 0.05)
 
             Behavior on Layout.preferredWidth {
-                Anim { type: Anim.Standard }
+                Anim { type: Anim.Resize }
             }
             Behavior on color {
-                Anim { type: Anim.Type.StandardSmall }
+                Anim { type: Anim.Tint }
             }
 
             // Standby: animated equalizer bars
@@ -116,7 +116,7 @@ StyledRect {
                 anchors.fill: parent
                 opacity: root.isActive ? 0 : 1
 
-                Behavior on opacity { Anim { type: Anim.Standard } }
+                Behavior on opacity { Anim { type: Anim.Fade } }
 
                 // One dash lit at a time, moving on every 800ms with a short
                 // crossfade: 0..1 is how far the current one has faded in.
@@ -162,7 +162,7 @@ StyledRect {
                 opacity: root.isActive ? 1 : 0
 
                 Behavior on opacity {
-                    Anim { type: Anim.Standard }
+                    Anim { type: Anim.Fade }
                 }
 
                 sourceComponent: Component {
@@ -199,9 +199,9 @@ StyledRect {
                 // bridge outer id into Row so delegate can reach it via parent
                 property int playerIndex: root.playerIndex
 
-                Behavior on height { Anim { type: Anim.Standard } }
+                Behavior on height { Anim { type: Anim.Resize } }
                 Behavior on opacity {
-                    Anim { type: Anim.Standard }
+                    Anim { type: Anim.Fade }
                 }
 
                 Repeater {
@@ -213,7 +213,7 @@ StyledRect {
                         radius: 1.5
                         color: index === parent.playerIndex
                             ? Theme.primary : Qt.alpha(Theme.primary, 0.2)
-                        Behavior on color { Anim { type: Anim.Type.StandardSmall } }
+                        Behavior on color { Anim { type: Anim.Tint } }
                     }
                 }
             }
@@ -232,13 +232,13 @@ StyledRect {
             opacity: root.isActive ? 1 : 0.25
             color: Theme.primary
 
-            Behavior on opacity { Anim { type: Anim.Standard } }
+            Behavior on opacity { Anim { type: Anim.Fade } }
 
             progress: root.hasProgress
                 ? root.activePlayer.position / root.activePlayer.length : 0
 
             Behavior on progress {
-                Anim { type: Anim.Standard }
+                Anim { type: Anim.Gauge }
             }
 
             // maintained imperatively by Connections handlers below

@@ -47,7 +47,7 @@ Item {
     implicitWidth: root.entered ? root.slot : 0
 
     Behavior on implicitWidth {
-        Anim { type: Anim.DefaultSpatial }
+        Anim { type: Anim.Resize }
     }
 
     Accessible.role: Accessible.Button
@@ -105,11 +105,11 @@ Item {
 
         Behavior on scale {
             enabled: root.agentState !== "working"
-            Anim { type: Anim.DefaultSpatial }
+            Anim { type: Anim.Highlight }
         }
         Behavior on color {
             enabled: root.agentState !== "waiting"
-            Anim { type: Anim.StandardSmall }
+            Anim { type: Anim.Tint }
         }
     }
 

@@ -1,5 +1,6 @@
 import QtQuick
 import qs.style
+import qs.style.motions
 import qs.components
 import qs
 
@@ -19,11 +20,7 @@ Item {
         color: root.menuOpen ? Qt.alpha(Theme.error, 0.24) : Surfaces.pill.color
 
         Behavior on color {
-            ColorAnimation {
-                duration: Tokens.appearance.animDurations.fastEffects
-                easing.type: Easing.Bezier
-                easing.bezierCurve: Tokens.appearance.curves.standard
-            }
+            Anim { type: Anim.Tint }
         }
 
         MaterialIcon {
@@ -33,7 +30,7 @@ Item {
             fill: root.menuOpen ? 1 : 0
 
             Behavior on color {
-                ColorAnimation { duration: Tokens.appearance.animDurations.fastEffects }
+                Anim { type: Anim.Tint }
             }
         }
 

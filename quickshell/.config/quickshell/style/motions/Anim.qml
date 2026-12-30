@@ -13,6 +13,7 @@ PropertyAnimation {
         Page,       // one page slides in for another
         Reflow,     // the items of a list make room
         Scroll,     // a view scrolls by itself
+        Gauge,      // a bar or a dial follows its value, never past it
         // Fades: opacity and colour.
         Fade,       // something appears or disappears
         Hover,      // the pointer comes or goes, or presses

@@ -42,7 +42,7 @@ Item {
     readonly property bool resizing: resizeAnim.running
 
     Behavior on implicitHeight {
-        Anim { id: resizeAnim; type: Anim.DefaultSpatial }
+        Anim { id: resizeAnim; type: Anim.Resize }
     }
 
     Grid {
@@ -54,7 +54,7 @@ Item {
         move: Transition {
             Anim {
                 properties: "x,y"
-                type: Anim.DefaultSpatial
+                type: Anim.Reflow
             }
         }
 
@@ -159,7 +159,7 @@ Item {
                     opacity: root.expanded ? (cell.passive ? 0.6 : 1) : 0
 
                     Behavior on opacity {
-                        Anim { type: Anim.StandardSmall }
+                        Anim { type: Anim.Fade }
                     }
                 }
             }
