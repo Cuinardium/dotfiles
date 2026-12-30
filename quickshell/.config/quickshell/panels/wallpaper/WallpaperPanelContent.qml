@@ -362,6 +362,7 @@ Item {
     function syncImages(): void {
         const source = root.sourceForKey(root.folderKey);
         const items = Wallpapers.imagesOf(source);
+        const realCount = source?.images.length ?? 0;
         const key = source?.key ?? "";
         if (key !== root._syncedKey) {
             root._syncedKey = key;
@@ -383,12 +384,12 @@ Item {
 
         // Asked for more by moving past the end (or into an empty feed): the
         // selection goes to the first image that lands.
-        if (root._followArrival && root.realCount > realBefore) {
+        if (root._followArrival && realCount > realBefore) {
             root._followArrival = false;
             grid.currentIndex = realBefore;
-        } else if (grid.currentIndex >= root.realCount && root.realCount > 0) {
+        } else if (grid.currentIndex >= realCount && realCount > 0) {
             // The placeholder it was on went away with nothing in its place.
-            grid.currentIndex = root.realCount - 1;
+            grid.currentIndex = realCount - 1;
         }
         if (!root.fetchingHere)
             root._followArrival = false;
